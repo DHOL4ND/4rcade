@@ -442,7 +442,7 @@ function orbitCore() {
 
   function drawMascotOrbiter(px, py, buddy, isDashing) {
     const theme = MASCOT_THEMES[buddy];
-    const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
     const evoScale = [0.85, 1.0, 1.08, 1.16, 1.25][evoLv - 1] || 1;
 
     ctx.save();

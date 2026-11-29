@@ -302,7 +302,7 @@ function snake() {
 
   function drawMascotHead(px, py, buddy) {
     const theme = MASCOT_THEMES[buddy];
-    const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
     window.DHOL_CREW?.drawEvolutionFx?.(x, px + 8, py + 8, evoLv, theme.primary, animT, 12);
 
     x.fillStyle = theme.glow;

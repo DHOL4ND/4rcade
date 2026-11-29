@@ -535,65 +535,52 @@ footer a:hover{text-decoration:underline}
 [data-buddy="rex"] .cabinet{box-shadow:10px 10px 0 var(--orange)}
 
 /* =========================================================
-   Mascot Evolution Tiers (Lv.1 Baby -> Lv.5 / Lv.10 / Lv.15 / Lv.20 Titan)
+   Mascot Evolution Tiers (Lv.1 Baby -> Lv.5 Titan)
    ========================================================= */
-.crew-card .mascot-stage{height:102px;display:grid;place-items:center;margin:2px 0 8px}
+.crew-card .mascot-stage{height:98px;display:grid;place-items:center;margin:2px 0 8px}
 .crew-card .mascot-stage .mascot{margin:0}
 
-.mascot{transition:scale .55s cubic-bezier(.16,1,.3,1),filter .45s ease,transform .45s ease}
-.mascot .m-head,.mascot .m-body,.mascot .m-eye,.mascot .m-visor,.mascot .m-antenna,.mascot .m-ear,.mascot .m-wisp,.mascot .m-skirt,.mascot .m-bolt,.mascot .m-snout,.mascot .m-tail,.mascot .m-spikes,.mascot .m-goggles,.mascot .m-scarf,.mascot .m-arm{
-  transition:all .5s cubic-bezier(.16,1,.3,1);
-}
-.mascot .m-aura,.mascot .m-wings,.mascot .m-crown,.mascot .m-arms{
-  position:absolute;pointer-events:none;opacity:0;
-  transition:opacity .5s ease,transform .55s cubic-bezier(.16,1,.3,1),inset .45s ease;
-}
-.mascot.evolving{animation:evolveBurst .85s cubic-bezier(.16,1,.3,1)!important}
-@keyframes evolveBurst{
-  0%{filter:brightness(1) drop-shadow(0 0 0 transparent)}
-  40%{filter:brightness(2) drop-shadow(0 0 24px #ffd11a);transform:scale(1.18)}
-  100%{filter:brightness(1) drop-shadow(0 0 0 transparent);transform:scale(1)}
-}
+.mascot .m-aura,.mascot .m-wings,.mascot .m-crown,.mascot .m-arms{position:absolute;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
 
-/* Level Scaling: Lv.1 Baby -> Lv.5 Rookie -> Lv.10 Evolved -> Lv.15 Mega -> Lv.20 Titan */
-.mascot.baby,.mascot.lv-1{scale:.74}
-.mascot.rookie,.mascot.lv-2{scale:.92}
-.mascot.evolved,.mascot.lv-3{scale:1.03}
-.mascot.mega,.mascot.lv-4{scale:1.13}
-.mascot.titan,.mascot.lv-5{scale:1.26}
+/* Level Scaling: Baby (small & cute) -> Titan (huge & imposing) */
+.mascot.lv-1{scale:.74}
+.mascot.lv-2{scale:.92}
+.mascot.lv-3{scale:1.03}
+.mascot.lv-4{scale:1.13}
+.mascot.lv-5{scale:1.25}
 
-.crew-bar-avatar .mascot.baby,.cab-buddy-avatar .mascot.baby{scale:.56}
-.crew-bar-avatar .mascot.rookie,.cab-buddy-avatar .mascot.rookie{scale:.65}
-.crew-bar-avatar .mascot.evolved,.cab-buddy-avatar .mascot.evolved{scale:.70}
-.crew-bar-avatar .mascot.mega,.cab-buddy-avatar .mascot.mega{scale:.75}
-.crew-bar-avatar .mascot.titan,.cab-buddy-avatar .mascot.titan{scale:.80}
+.crew-bar-avatar .mascot.lv-1,.cab-buddy-avatar .mascot.lv-1{scale:.56}
+.crew-bar-avatar .mascot.lv-2,.cab-buddy-avatar .mascot.lv-2{scale:.65}
+.crew-bar-avatar .mascot.lv-3,.cab-buddy-avatar .mascot.lv-3{scale:.70}
+.crew-bar-avatar .mascot.lv-4,.cab-buddy-avatar .mascot.lv-4{scale:.75}
+.crew-bar-avatar .mascot.lv-5,.cab-buddy-avatar .mascot.lv-5{scale:.80}
 
 /* Lv.1 Baby Overrides: rounder, simpler, big innocent eyes, minimal gear */
-.mascot.bit.baby .m-ear,.mascot.bit.baby .m-badge{opacity:0;transform:scale(.2)}
-.mascot.bit.baby .m-antenna{height:7px;top:-2px}
-.mascot.bit.baby .m-head{border-radius:16px;height:40px}
-.mascot.bit.baby .m-body{height:17px;width:28px;left:24px}
-.mascot.bit.baby .m-eye{width:9px;height:10px;border-radius:50%}
+.mascot.bit.lv-1 .m-ear,.mascot.bit.lv-1 .m-badge{display:none}
+.mascot.bit.lv-1 .m-antenna{height:7px;top:-2px}
+.mascot.bit.lv-1 .m-head{border-radius:16px;height:40px}
+.mascot.bit.lv-1 .m-body{height:17px;width:28px;left:24px}
+.mascot.bit.lv-1 .m-eye{width:9px;height:10px;border-radius:50%}
 
-.mascot.glow.baby .m-wisp,.mascot.glow.baby .m-skirt{opacity:0;transform:scale(.2)}
-.mascot.glow.baby .m-head{height:48px;border-radius:26px;width:44px;left:16px}
-.mascot.glow.baby .m-eye{width:12px;height:13px;top:14px}
+.mascot.glow.lv-1 .m-wisp,.mascot.glow.lv-1 .m-skirt{display:none}
+.mascot.glow.lv-1 .m-head{height:48px;border-radius:26px;width:44px;left:16px}
+.mascot.glow.lv-1 .m-eye{width:12px;height:13px;top:14px}
 
-.mascot.spark.baby .m-body{opacity:0;transform:scale(.3)}
-.mascot.spark.baby .m-bolt{height:10px;top:2px;width:7px}
-.mascot.spark.baby .m-head{top:16px;height:38px;border-radius:20px}
-.mascot.spark.baby .m-eye{width:11px;height:12px;top:11px}
+.mascot.spark.lv-1 .m-body{display:none}
+.mascot.spark.lv-1 .m-bolt{height:10px;top:2px;width:7px}
+.mascot.spark.lv-1 .m-head{top:16px;height:38px;border-radius:20px}
+.mascot.spark.lv-1 .m-eye{width:11px;height:12px;top:11px}
 
-.mascot.rex.baby .m-goggles,.mascot.rex.baby .m-scarf,.mascot.rex.baby .m-arm{opacity:0;transform:scale(.2)}
-.mascot.rex.baby .m-spikes i:nth-child(n+2){opacity:0}
-.mascot.rex.baby .m-head{border-radius:16px;height:35px;width:42px;left:17px}
-.mascot.rex.baby .m-snout{width:15px;height:10px;right:-3px}
-.mascot.rex.baby .m-body{height:20px;width:30px;left:21px}
-.mascot.rex.baby .m-tail{width:13px;height:7px}
+.mascot.rex.lv-1 .m-goggles,.mascot.rex.lv-1 .m-scarf,.mascot.rex.lv-1 .m-arm{display:none}
+.mascot.rex.lv-1 .m-spikes i:nth-child(n+2){display:none}
+.mascot.rex.lv-1 .m-head{border-radius:16px;height:35px;width:42px;left:17px}
+.mascot.rex.lv-1 .m-snout{width:15px;height:10px;right:-3px}
+.mascot.rex.lv-1 .m-body{height:20px;width:30px;left:21px}
+.mascot.rex.lv-1 .m-tail{width:13px;height:7px}
 
-/* Lv.10+ (Evolved / Mega / Titan) Armored Arms / Spectral Claws / Energy Gauntlets */
-.mascot.evolved .m-arms,.mascot.mega .m-arms,.mascot.titan .m-arms{opacity:1;inset:0}
-.mascot .m-arms i{position:absolute;top:40px;width:11px;height:16px;border-radius:3px;transition:all .45s ease}
+/* Lv.3+ Armored Arms / Spectral Claws / Energy Gauntlets */
+.mascot.lv-3 .m-arms,.mascot.lv-4 .m-arms,.mascot.lv-5 .m-arms{opacity:1;inset:0}
+.mascot .m-arms i{position:absolute;top:40px;width:11px;height:16px;border-radius:3px}
 .mascot .m-arms i:first-child{left:4px;transform:rotate(12deg)}
 .mascot .m-arms i:last-child{right:4px;transform:rotate(-12deg)}
 
@@ -602,18 +589,15 @@ footer a:hover{text-decoration:underline}
 .mascot.spark .m-arms i{background:var(--lime);border:2px solid var(--yellow);box-shadow:0 0 10px var(--yellow)}
 .mascot.rex .m-arms i{background:var(--orange);border:2px solid #ffd11a;box-shadow:0 0 8px var(--orange)}
 
-/* Lv.20 Titan Giant Robot / Titan Ghost / Titan Storm / Titan Monster Silhouette */
-.mascot.titan .m-arms i{top:34px;width:15px;height:24px;border-width:2px}
-.mascot.titan .m-arms i:first-child{left:-2px}
-.mascot.titan .m-arms i:last-child{right:-2px}
-.mascot.titan-robot .m-head{box-shadow:0 0 24px var(--cyan),inset 0 0 8px #fff4}
-.mascot.titan-robot .m-arms i:after{content:"";position:absolute;top:-6px;left:2px;width:7px;height:6px;background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
-.mascot.titan-ghost .m-head{box-shadow:0 0 28px var(--pink),0 0 12px var(--purple)}
-.mascot.titan-monster .m-head{box-shadow:0 0 26px var(--orange),0 0 14px var(--pink)}
+/* Lv.5 Titan Giant Cannons / Claws */
+.mascot.lv-5 .m-arms i{top:34px;width:15px;height:24px;border-width:2px}
+.mascot.lv-5 .m-arms i:first-child{left:-2px}
+.mascot.lv-5 .m-arms i:last-child{right:-2px}
+.mascot.bit.lv-5 .m-arms i:after{content:"";position:absolute;top:-6px;left:2px;width:7px;height:6px;background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
 
-/* Lv.15+ Wings (Jetpack Wings / Spectral Cape / Plasma Arcs / Dragon Wings) */
-.mascot.mega .m-wings,.mascot.titan .m-wings{opacity:1;inset:0;z-index:-1}
-.mascot .m-wings i{position:absolute;top:14px;width:24px;height:30px;transition:all .5s cubic-bezier(.16,1,.3,1)}
+/* Lv.4+ Wings (Jetpack Wings / Spectral Cape / Plasma Arcs / Dragon Wings) */
+.mascot.lv-4 .m-wings,.mascot.lv-5 .m-wings{opacity:1;inset:0;z-index:-1}
+.mascot .m-wings i{position:absolute;top:14px;width:24px;height:30px}
 .mascot .m-wings i:first-child{left:-16px;transform:skewY(-14deg)}
 .mascot .m-wings i:last-child{right:-16px;transform:scaleX(-1) skewY(-14deg)}
 
@@ -622,26 +606,26 @@ footer a:hover{text-decoration:underline}
 .mascot.spark .m-wings i{background:linear-gradient(135deg,var(--yellow),var(--lime));clip-path:polygon(100% 35%,0 0,38% 55%,8% 98%,100% 74%);filter:drop-shadow(0 0 10px var(--yellow))}
 .mascot.rex .m-wings i{background:linear-gradient(145deg,var(--orange),#ff218c);clip-path:polygon(100% 30%,0 0,25% 52%,5% 96%,100% 75%);filter:drop-shadow(0 0 10px var(--orange))}
 
-.mascot.titan .m-wings i{top:6px;width:32px;height:40px}
-.mascot.titan .m-wings i:first-child{left:-24px}
-.mascot.titan .m-wings i:last-child{right:-24px}
+.mascot.lv-5 .m-wings i{top:6px;width:32px;height:40px}
+.mascot.lv-5 .m-wings i:first-child{left:-24px}
+.mascot.lv-5 .m-wings i:last-child{right:-24px}
 
-/* Lv.10+ Crown / Horns / Titan Crest */
-.mascot.evolved .m-crown,.mascot.mega .m-crown,.mascot.titan .m-crown{opacity:1;top:-11px;left:50%;transform:translateX(-50%);width:42px;height:14px;display:flex;justify-content:space-between;align-items:flex-end}
-.mascot .m-crown i{display:block;width:9px;height:10px;background:var(--yellow);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 6px var(--yellow));transition:all .45s ease}
-.mascot.evolved .m-crown i:nth-child(2){opacity:0}
-.mascot.mega .m-crown i:nth-child(2){height:14px}
-.mascot.titan .m-crown{top:-15px;width:52px;height:18px}
-.mascot.titan .m-crown i{width:12px;height:14px}
-.mascot.titan .m-crown i:nth-child(2){width:15px;height:19px;background:#ffffff;box-shadow:0 0 12px var(--yellow)}
-.mascot.glow.evolved .m-crown i,.mascot.glow.mega .m-crown i,.mascot.glow.titan .m-crown i{background:var(--cyan)}
-.mascot.rex.titan .m-crown i{background:#ff218c}
+/* Lv.3+ Crown / Horns / Titan Crest */
+.mascot.lv-3 .m-crown,.mascot.lv-4 .m-crown,.mascot.lv-5 .m-crown{opacity:1;top:-11px;left:50%;transform:translateX(-50%);width:42px;height:14px;display:flex;justify-content:space-between;align-items:flex-end}
+.mascot .m-crown i{display:block;width:9px;height:10px;background:var(--yellow);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 6px var(--yellow))}
+.mascot.lv-3 .m-crown i:nth-child(2){opacity:0}
+.mascot.lv-4 .m-crown i:nth-child(2){height:14px}
+.mascot.lv-5 .m-crown{top:-15px;width:52px;height:18px}
+.mascot.lv-5 .m-crown i{width:12px;height:14px}
+.mascot.lv-5 .m-crown i:nth-child(2){width:15px;height:19px;background:#ffffff;box-shadow:0 0 12px var(--yellow)}
+.mascot.glow.lv-3 .m-crown i,.mascot.glow.lv-4 .m-crown i,.mascot.glow.lv-5 .m-crown i{background:var(--cyan)}
+.mascot.rex.lv-5 .m-crown i{background:#ff218c}
 
-/* Lv.10..Lv.20 Aura Field */
-.mascot.evolved .m-aura{opacity:.35;inset:-6px;border-radius:50%;border:1px dashed currentColor}
-.mascot.mega .m-aura{opacity:.65;inset:-10px;border-radius:50%;border:2px dashed currentColor;box-shadow:0 0 16px currentColor;animation:auraSpin 6s linear infinite}
-.mascot.titan .m-aura{opacity:.9;inset:-14px;border-radius:50%;border:2px solid currentColor;box-shadow:0 0 22px currentColor,inset 0 0 14px currentColor;animation:auraSpin 4s linear infinite}
-.mascot.titan .m-aura:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px dashed var(--yellow);animation:auraSpin 7s linear infinite reverse}
+/* Lv.3..Lv.5 Aura Field */
+.mascot.lv-3 .m-aura{opacity:.35;inset:-6px;border-radius:50%;border:1px dashed currentColor}
+.mascot.lv-4 .m-aura{opacity:.65;inset:-10px;border-radius:50%;border:2px dashed currentColor;box-shadow:0 0 16px currentColor;animation:auraSpin 6s linear infinite}
+.mascot.lv-5 .m-aura{opacity:.9;inset:-14px;border-radius:50%;border:2px solid currentColor;box-shadow:0 0 22px currentColor,inset 0 0 14px currentColor;animation:auraSpin 4s linear infinite}
+.mascot.lv-5 .m-aura:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px dashed var(--yellow);animation:auraSpin 7s linear infinite reverse}
 @keyframes auraSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 
 /* Evolution Stage & XP Progress Bars */
@@ -658,7 +642,7 @@ footer a:hover{text-decoration:underline}
 .crew-card.spark-card .crew-xp-fill{background:linear-gradient(90deg,var(--lime),var(--yellow))}
 .crew-card.rex-card .crew-xp-fill{background:linear-gradient(90deg,var(--orange),var(--pink))}
 .crew-evo-pips{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:1px}
-.crew-evo-pips i{display:block;height:3px;background:#1c2352;transition:background .3s ease,box-shadow .3s ease}
+.crew-evo-pips i{display:block;height:3px;background:#1c2352}
 .crew-evo-pips i.on{background:var(--yellow);box-shadow:0 0 6px var(--yellow)}
 
 .cab-buddy-level{font:8px "DM Mono",monospace;color:var(--yellow);letter-spacing:.05em}
@@ -670,4 +654,3 @@ footer a:hover{text-decoration:underline}
 [data-theme="light"] .crew-evo{background:#f4f6ff;border-color:#cfd7f6}
 [data-theme="light"] .crew-xp-bar,[data-theme="light"] .cab-xp-bar{background:#e2e7fb;border-color:#c6cff5}
 [data-theme="light"] .crew-evo-pips i{background:#d4dcf7}
-

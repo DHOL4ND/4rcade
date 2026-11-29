@@ -1,41 +1,18 @@
-/* DHØL ARCADE — Interactive Crew, Persistent Level/XP Progression (Lv.1..20+) & Passive Buffs */
+/* DHØL ARCADE — Interactive Crew, Evolution (Lv.1 Baby -> Lv.5 Titan) & Passive Buffs */
 (() => {
   const BUDDY_KEY = "dhol_buddy";
   const SCAN_KEY = "dhol_scanlines";
   const SFX_KEY = "dhol_sfx";
-  const LEVELS_KEY = "dhol_mascot_levels";
-  const LEGACY_XP_PREFIX = "dhol_xp_";
+  const XP_PREFIX = "dhol_xp_";
   const DAILY_XP_PREFIX = "dhol_daily_xp_";
 
-  // Thresholds at Levels 1, 5, 10, 15, 20 trigger visual evolution swaps (baby -> rookie -> evolved -> mega -> titan)
-  const EVO_STAGES = [
-    { tier: 1, minLevel: 1,  stageClass: "baby",    titanForms: {}, names: { bit: "BABY BIT",       glow: "BABY WISP",     spark: "BABY SPARK",    rex: "BABY REX" } },
-    { tier: 2, minLevel: 5,  stageClass: "rookie",  titanForms: {}, names: { bit: "SCORE BOT",      glow: "LAB PHANTOM",   spark: "VOLT IMP",      rex: "TURBO DINO" } },
-    { tier: 3, minLevel: 10, stageClass: "evolved", titanForms: {}, names: { bit: "CYBER MECH",     glow: "WRAITH KNIGHT", spark: "STORM STRIKER", rex: "RAPTOR ACE" } },
-    { tier: 4, minLevel: 15, stageClass: "mega",    titanForms: {}, names: { bit: "MEGA ROBOT",     glow: "PHANTOM LORD",  spark: "OVERLORD CORE", rex: "MECHA KAIJU" } },
-    {
-      tier: 5,
-      minLevel: 20,
-      stageClass: "titan",
-      titanForms: { bit: "titan-robot", glow: "titan-ghost", spark: "titan-storm", rex: "titan-monster" },
-      names: { bit: "TITAN ROBOT", glow: "TITAN GHOST", spark: "TITAN STORM", rex: "TITAN MONSTER" }
-    }
+  const LEVELS = [
+    { level: 1, xp: 0,    names: { bit: "BABY BIT",       glow: "BABY WISP",     spark: "BABY SPARK",    rex: "BABY REX" } },
+    { level: 2, xp: 500,  names: { bit: "SCORE BOT",      glow: "LAB PHANTOM",   spark: "VOLT IMP",      rex: "TURBO DINO" } },
+    { level: 3, xp: 1800, names: { bit: "CYBER MECH",     glow: "WRAITH KNIGHT", spark: "STORM STRIKER", rex: "RAPTOR ACE" } },
+    { level: 4, xp: 4500, names: { bit: "MEGA FRAME",     glow: "PHANTOM LORD",  spark: "OVERLORD CORE", rex: "MECHA KAIJU" } },
+    { level: 5, xp: 9500, names: { bit: "TITAN COLOSSUS", glow: "TITAN SPECTRE", spark: "TITAN STORM",   rex: "TITAN KAIJU" } }
   ];
-
-  const ALL_STAGE_CLASSES = ["baby", "rookie", "evolved", "mega", "titan", "lv-1", "lv-2", "lv-3", "lv-4", "lv-5", "titan-robot", "titan-ghost", "titan-storm", "titan-monster"];
-
-  function xpForLevel(lv) {
-    if (lv <= 1) return 0;
-    return Math.round(80 * Math.pow(lv - 1, 1.65));
-  }
-
-  function levelFromXp(xp) {
-    let lv = 1;
-    while (lv < 99 && xp >= xpForLevel(lv + 1)) {
-      lv++;
-    }
-    return lv;
-  }
 
   const GAMES = [
     { id: "neon", title: "Neon Invaders", short: "NEON", cat: "arcade", target: 1500, unit: "pts", isNew: false, tip: "Hold FIRE, grab SPREAD/RAPID/SHIELD drops & press SHIFT when Overdrive hits 100%!" },
@@ -113,122 +90,49 @@
     applyPassiveBuff(id);
   }
 
-  function loadMascotStore() {
-    const fallback = {
-      bit: { level: 1, xp: 0 },
-      glow: { level: 1, xp: 0 },
-      spark: { level: 1, xp: 0 },
-      rex: { level: 1, xp: 0 }
-    };
-    let parsed = null;
-    try {
-      const raw = localStorage.getItem(LEVELS_KEY);
-      if (raw) parsed = JSON.parse(raw);
-    } catch {}
-
-    const store = {};
-    let dirty = !parsed;
-    for (const id of CREW_ORDER) {
-      const entry = parsed?.[id];
-      let xp = Number(entry?.xp);
-      let level = Number(entry?.level);
-
-      if (!Number.isFinite(xp)) {
-        try { xp = Math.max(0, Math.floor(Number(localStorage.getItem(LEGACY_XP_PREFIX + id)) || 0)); } catch { xp = 0; }
-        dirty = true;
-      }
-      xp = Math.max(0, Math.floor(xp));
-
-      const computedLv = levelFromXp(xp);
-      if (!Number.isFinite(level) || level < 1) {
-        level = computedLv;
-        dirty = true;
-      } else if (computedLv > level) {
-        level = computedLv;
-        dirty = true;
-      } else if (level > computedLv && xp < xpForLevel(level)) {
-        // Respect explicit manual/saved level property in localStorage by syncing baseline XP
-        xp = xpForLevel(level);
-        dirty = true;
-      }
-      store[id] = { level: Math.floor(level), xp };
-    }
-
-    if (dirty) {
-      try { localStorage.setItem(LEVELS_KEY, JSON.stringify(store)); } catch {}
-    }
-    return store;
-  }
-
-  function saveMascotStore(store) {
-    try { localStorage.setItem(LEVELS_KEY, JSON.stringify(store)); } catch {}
-  }
-
   function getXp(id = getBuddy()) {
     const key = CREW[id] ? id : "bit";
-    return loadMascotStore()[key].xp;
-  }
-
-  function getLevel(id = getBuddy()) {
-    const key = CREW[id] ? id : "bit";
-    return loadMascotStore()[key].level;
-  }
-
-  function getEvoStageForLevel(level) {
-    let stage = EVO_STAGES[0];
-    for (const s of EVO_STAGES) {
-      if (level >= s.minLevel) stage = s;
-    }
-    return stage;
-  }
-
-  function getEvoTier(id = getBuddy()) {
-    return getEvoStageForLevel(getLevel(id)).tier;
+    try { return Math.max(0, Math.floor(Number(localStorage.getItem(XP_PREFIX + key)) || 0)); } catch { return 0; }
   }
 
   function getLevelInfo(id = getBuddy()) {
     const key = CREW[id] ? id : "bit";
-    const entry = loadMascotStore()[key];
-    const level = entry.level;
-    const xp = entry.xp;
-    const stage = getEvoStageForLevel(level);
-    const curFloor = xpForLevel(level);
-    const nextLevelXp = xpForLevel(level + 1);
-    const span = Math.max(1, nextLevelXp - curFloor);
-    const progressPct = Math.max(0, Math.min(100, Math.round(((xp - curFloor) / span) * 100)));
+    const xp = getXp(key);
+    let tier = LEVELS[0];
+    let nextTier = LEVELS[1];
+    for (let i = 0; i < LEVELS.length; i++) {
+      if (xp >= LEVELS[i].xp) {
+        tier = LEVELS[i];
+        nextTier = LEVELS[i + 1] || null;
+      }
+    }
+    const isMax = !nextTier;
+    const span = isMax ? 1 : (nextTier.xp - tier.xp);
+    const inTier = isMax ? 1 : (xp - tier.xp);
+    const progressPct = isMax ? 100 : Math.max(0, Math.min(100, Math.round((inTier / span) * 100)));
     return {
-      level,
-      tier: stage.tier,
-      stageClass: stage.stageClass,
-      titanClass: stage.titanForms[key] || "",
-      stageName: stage.names[key],
+      level: tier.level,
+      stageName: tier.names[key],
       xp,
-      nextXp: nextLevelXp,
+      nextXp: nextTier ? nextTier.xp : tier.xp,
       progressPct,
-      isTitan: stage.tier >= 5
+      isMax
     };
+  }
+
+  function getLevel(id = getBuddy()) {
+    return getLevelInfo(id).level;
   }
 
   function addXp(id, amount) {
     const key = CREW[id] ? id : getBuddy();
     const gain = Math.max(0, Math.floor(amount));
-    if (!gain) return { leveledUp: false, evolved: false, info: getLevelInfo(key) };
-
-    const store = loadMascotStore();
-    const beforeLv = store[key].level;
-    const beforeTier = getEvoStageForLevel(beforeLv).tier;
-
-    store[key].xp += gain;
-    store[key].level = Math.max(beforeLv, levelFromXp(store[key].xp));
-    saveMascotStore(store);
-
+    if (!gain) return { leveledUp: false, info: getLevelInfo(key) };
+    const before = getLevel(key);
+    const nextXp = getXp(key) + gain;
+    try { localStorage.setItem(XP_PREFIX + key, String(nextXp)); } catch {}
     const info = getLevelInfo(key);
-    return {
-      leveledUp: info.level > beforeLv,
-      evolved: info.tier > beforeTier,
-      prevLevel: beforeLv,
-      info
-    };
+    return { leveledUp: info.level > before, prevLevel: before, info };
   }
 
   function isScanlinesOn() {
@@ -309,83 +213,59 @@
     return pool[Math.floor(Math.random() * pool.length)] || GAMES[0];
   }
 
-  function stageClassesFor(id, level) {
-    const st = getEvoStageForLevel(level);
-    const classes = [st.stageClass, `lv-${st.tier}`];
-    if (st.titanForms[id]) classes.push(st.titanForms[id]);
-    return classes;
-  }
-
   function mascotHtml(id, level = getLevel(id)) {
-    const cls = stageClassesFor(id, level).join(" ");
+    const lv = Math.max(1, Math.min(5, level));
     const evoShell = `<span class="m-aura"></span><span class="m-wings"><i></i><i></i></span><span class="m-crown"><i></i><i></i><i></i></span><span class="m-arms"><i></i><i></i></span>`;
     if (id === "glow") {
-      return `<div class="mascot glow ${cls}" data-level="${level}">${evoShell}<span class="m-wisp l"></span><span class="m-wisp r"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span><span class="m-skirt"><i></i><i></i><i></i></span><span class="m-tail"></span></div>`;
+      return `<div class="mascot glow lv-${lv}">${evoShell}<span class="m-wisp l"></span><span class="m-wisp r"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span><span class="m-skirt"><i></i><i></i><i></i></span><span class="m-tail"></span></div>`;
     }
     if (id === "spark") {
-      return `<div class="mascot spark ${cls}" data-level="${level}">${evoShell}<span class="m-bolt l"></span><span class="m-bolt r"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span><span class="m-body"><i class="m-core">⚡</i></span></div>`;
+      return `<div class="mascot spark lv-${lv}">${evoShell}<span class="m-bolt l"></span><span class="m-bolt r"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span><span class="m-body"><i class="m-core">⚡</i></span></div>`;
     }
     if (id === "rex") {
-      return `<div class="mascot rex ${cls}" data-level="${level}">${evoShell}<span class="m-spikes"><i></i><i></i><i></i></span><span class="m-head"><span class="m-goggles"></span><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-snout"></i></span><span class="m-body"><i class="m-arm"></i><i class="m-scarf"></i></span><span class="m-tail"></span></div>`;
+      return `<div class="mascot rex lv-${lv}">${evoShell}<span class="m-spikes"><i></i><i></i><i></i></span><span class="m-head"><span class="m-goggles"></span><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-snout"></i></span><span class="m-body"><i class="m-arm"></i><i class="m-scarf"></i></span><span class="m-tail"></span></div>`;
     }
-    return `<div class="mascot bit ${cls}" data-level="${level}">${evoShell}<span class="m-antenna"></span><span class="m-ear l"></span><span class="m-ear r"></span><span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span><span class="m-body"><i class="m-badge"></i></span></div>`;
-  }
-
-  // Updates an existing mascot DOM node's CSS classes in place so CSS transitions smoothly animate baby -> titan
-  function syncMascotElement(host, id, level, triggerBurst = false) {
-    if (!host) return;
-    const existing = host.querySelector(`.mascot.${id}`);
-    if (!existing || !existing.querySelector(".m-aura")) {
-      host.innerHTML = mascotHtml(id, level);
-      return;
-    }
-    existing.classList.remove(...ALL_STAGE_CLASSES);
-    existing.classList.add(...stageClassesFor(id, level));
-    existing.dataset.level = String(level);
-    if (triggerBurst) {
-      existing.classList.remove("evolving");
-      void existing.offsetWidth;
-      existing.classList.add("evolving");
-    }
+    return `<div class="mascot bit lv-${lv}">${evoShell}<span class="m-antenna"></span><span class="m-ear l"></span><span class="m-ear r"></span><span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span><span class="m-body"><i class="m-badge"></i></span></div>`;
   }
 
   /* =========================================================
      CANVAS EVOLUTION HELPER (Used inside upgraded games)
+     Draws Lv.1 Baby -> Lv.5 Titan energy wings, aura & crown
      ========================================================= */
-  function drawEvolutionFx(ctx, x, y, tierOrLevel, color = "#08d9ff", t = 0, radius = 16) {
-    if (!ctx) return;
-    // Supports either tier (1..5) or raw level if >= 5 passed via getEvoTier
-    const tier = Math.max(1, Math.min(5, tierOrLevel));
-    if (tier <= 1) return;
+  function drawEvolutionFx(ctx, x, y, level, color = "#08d9ff", t = 0, radius = 16) {
+    if (!ctx || level <= 1) return;
     const sec = t / 1000;
     ctx.save();
     ctx.translate(x, y);
 
-    if (tier >= 3) {
+    // Lv.3+ Rotating Aura Ring
+    if (level >= 3) {
       ctx.save();
-      ctx.rotate(sec * (tier >= 5 ? 2.4 : 1.4));
+      ctx.rotate(sec * (level >= 5 ? 2.4 : 1.4));
       ctx.strokeStyle = color;
-      ctx.globalAlpha = tier >= 5 ? 0.72 : 0.4;
-      ctx.lineWidth = tier >= 5 ? 2.2 : 1.5;
-      ctx.setLineDash(tier >= 5 ? [7, 5] : [4, 7]);
+      ctx.globalAlpha = level >= 5 ? 0.72 : 0.4;
+      ctx.lineWidth = level >= 5 ? 2.2 : 1.5;
+      ctx.setLineDash(level >= 5 ? [7, 5] : [4, 7]);
       ctx.beginPath();
-      ctx.arc(0, 0, radius + (tier - 2) * 3.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, radius + (level - 2) * 3.5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    if (tier >= 4) {
-      const span = tier >= 5 ? radius * 1.45 : radius * 1.15;
+    // Lv.4+ Sweeping Mega / Titan Wings
+    if (level >= 4) {
+      const span = level >= 5 ? radius * 1.45 : radius * 1.15;
       const flap = Math.sin(sec * 7) * 2.5;
       ctx.fillStyle = color;
-      ctx.globalAlpha = tier >= 5 ? 0.55 : 0.38;
+      ctx.globalAlpha = level >= 5 ? 0.55 : 0.38;
+      // Left wing
       ctx.beginPath();
       ctx.moveTo(-radius * 0.45, -2);
       ctx.lineTo(-span, -radius * 0.8 + flap);
       ctx.lineTo(-span * 0.75, radius * 0.5 + flap * 0.5);
       ctx.closePath();
       ctx.fill();
-
+      // Right wing
       ctx.beginPath();
       ctx.moveTo(radius * 0.45, -2);
       ctx.lineTo(span, -radius * 0.8 + flap);
@@ -394,7 +274,8 @@
       ctx.fill();
     }
 
-    if (tier >= 5) {
+    // Lv.5 Titan Gold Halo + Crown Spikes
+    if (level >= 5) {
       ctx.globalAlpha = 0.92;
       ctx.fillStyle = "#ffd11a";
       const cy = -radius - 4;
@@ -653,7 +534,7 @@
       card.dataset.buddy = id;
       card.setAttribute("aria-pressed", isActive ? "true" : "false");
 
-      // Sync card mascot CSS classes in-place so transitions animate smoothly between evolution stages
+      // Sync card mascot sprite to its current Evolution Level (Lv.1 Baby -> Lv.5 Titan)
       let stage = card.querySelector(".mascot-stage");
       const curMascot = card.querySelector(".mascot");
       if (!stage && curMascot) {
@@ -662,7 +543,7 @@
         curMascot.replaceWith(stage);
       }
       if (stage) {
-        syncMascotElement(stage, id, lvl.level);
+        stage.innerHTML = mascotHtml(id, lvl.level);
       }
 
       let metaHtml = "";
@@ -691,8 +572,8 @@
         actionHtml = `<a class="crew-action" href="game.html?game=${encodeURIComponent(daily.game.id)}">${daily.done ? "REPLAY DAILY →" : "ACCEPT CHALLENGE →"}</a>`;
       }
 
-      const xpLabel = `${lvl.xp.toLocaleString("en-US")}/${lvl.nextXp.toLocaleString("en-US")} XP`;
-      const pipsHtml = [1, 2, 3, 4, 5].map(n => `<i class="${n <= lvl.tier ? "on" : ""}"></i>`).join("");
+      const xpLabel = lvl.isMax ? "MAX TITAN" : `${lvl.xp.toLocaleString("en-US")}/${lvl.nextXp.toLocaleString("en-US")} XP`;
+      const pipsHtml = [1, 2, 3, 4, 5].map(n => `<i class="${n <= lvl.level ? "on" : ""}"></i>`).join("");
       const evoHtml = `
         <div class="crew-evo">
           <div class="crew-evo-top">
@@ -700,7 +581,7 @@
             <span class="crew-evo-xp">${xpLabel}</span>
           </div>
           <div class="crew-xp-bar"><span class="crew-xp-fill" style="width:${lvl.progressPct}%"></span></div>
-          <div class="crew-evo-pips" aria-label="Evolution stage ${lvl.tier} of 5 (thresholds: Lv.1, 5, 10, 15, 20)">${pipsHtml}</div>
+          <div class="crew-evo-pips" aria-label="Evolution tier ${lvl.level} of 5">${pipsHtml}</div>
         </div>
       `;
 
@@ -780,7 +661,7 @@
     const info = CREW[id];
     const lvl = getLevelInfo(id);
     const daily = getDailyChallenge();
-    const xpLabel = `${lvl.xp}/${lvl.nextXp} XP`;
+    const xpLabel = lvl.isMax ? "MAX TITAN" : `${lvl.xp}/${lvl.nextXp} XP`;
 
     bar.dataset.buddy = id;
     bar.innerHTML = `
@@ -831,7 +712,7 @@
       cabinet.insertAdjacentElement("afterend", panel);
     }
 
-    function updatePanel(customLine = null, celebrate = false, evolved = false) {
+    function updatePanel(customLine = null, celebrate = false, levelUp = false) {
       const id = getBuddy();
       const info = CREW[id];
       const lvl = getLevelInfo(id);
@@ -856,29 +737,11 @@
         ? (isScanlinesOn() ? "▤ CRT ON" : "▢ CRT OFF")
         : `🏆 DAILY: ${daily.game.short}`;
 
-      const xpLabel = `${lvl.xp}/${lvl.nextXp} XP`;
-      const alreadyRendered = panel.dataset.rendered === "1" && panel.dataset.buddy === id;
+      const xpLabel = lvl.isMax ? "MAX TITAN" : `${lvl.xp}/${lvl.nextXp} XP`;
 
       panel.dataset.buddy = id;
-      panel.dataset.rendered = "1";
       panel.classList.toggle("celebrate", celebrate);
-      panel.classList.toggle("levelup", evolved);
-
-      if (alreadyRendered) {
-        // Update CSS classes & text in-place so CSS transitions smoothly animate baby -> titan!
-        const av = panel.querySelector(".cab-buddy-avatar");
-        syncMascotElement(av, id, lvl.level, evolved);
-        const lvNode = panel.querySelector(".cab-buddy-level");
-        const txtNode = panel.querySelector(".cab-buddy-text");
-        const fillNode = panel.querySelector(".cab-xp-fill");
-        const xpNode = panel.querySelector(".cab-xp-txt");
-        if (lvNode) lvNode.textContent = `LV.${lvl.level} · ${lvl.stageName}`;
-        if (txtNode && customLine) txtNode.textContent = customLine;
-        if (fillNode) fillNode.style.width = `${lvl.progressPct}%`;
-        if (xpNode) xpNode.textContent = xpLabel;
-        return;
-      }
-
+      panel.classList.toggle("levelup", levelUp);
       panel.innerHTML = `
         <div class="cab-buddy-avatar" aria-hidden="true">${mascotHtml(id, lvl.level)}</div>
         <div class="cab-buddy-speech">
@@ -932,22 +795,20 @@
     function awardPlayXp(rawGain) {
       const id = getBuddy();
       const res = addXp(id, rawGain);
-      if (res.evolved) {
+      if (res.leveledUp) {
         window.DHOL_SFX?.play("victory");
         updatePanel(`EVOLVED TO LV.${res.info.level} ${res.info.stageName}!`, true, true);
-      } else if (res.leveledUp) {
-        window.DHOL_SFX?.play("powerup");
-        updatePanel(`${CREW[id].name} REACHED LV.${res.info.level}! (${res.info.stageName})`, true, false);
       } else {
         const fill = panel.querySelector(".cab-xp-fill");
         const txt = panel.querySelector(".cab-xp-txt");
         if (fill) fill.style.width = `${res.info.progressPct}%`;
-        if (txt) txt.textContent = `${res.info.xp}/${res.info.nextXp} XP`;
+        if (txt) txt.textContent = res.info.isMax ? "MAX TITAN" : `${res.info.xp}/${res.info.nextXp} XP`;
       }
     }
 
     updatePanel();
 
+    // Live-refresh ticker, XP reward & buddy celebration when #high updates on a new record
     const highEl = document.getElementById("high");
     if (highEl && !highEl.dataset.buddyObserved) {
       highEl.dataset.buddyObserved = "1";
@@ -960,7 +821,7 @@
           playMascotSfx(id);
           if (id === "bit") syncBitTicker(true);
 
-          let xpRes = addXp(id, 35);
+          const xpRes = addXp(id, 35);
           const daily = getDailyChallenge();
           let dailyBonus = false;
           if (currentGame?.id === daily.game.id && daily.done) {
@@ -968,23 +829,18 @@
               const dKey = `${DAILY_XP_PREFIX}${daily.seed}_${id}`;
               if (!localStorage.getItem(dKey)) {
                 localStorage.setItem(dKey, "1");
-                const dRes = addXp(id, 120);
-                xpRes = {
-                  leveledUp: xpRes.leveledUp || dRes.leveledUp,
-                  evolved: xpRes.evolved || dRes.evolved,
-                  info: dRes.info
-                };
+                addXp(id, 120);
                 dailyBonus = true;
               }
             } catch {}
           }
 
-          if (xpRes.evolved) {
+          if (xpRes.leveledUp) {
             window.DHOL_SFX?.play("victory");
             updatePanel(`EVOLVED TO LV.${xpRes.info.level} ${xpRes.info.stageName}!`, true, true);
           } else {
             const extra = dailyBonus ? "+155 XP (DAILY!)" : "+35 RECORD XP";
-            updatePanel(`${CREW[id].name}: NEW RECORD ${nextVal}! (${extra})`, true, false);
+            updatePanel(`${CREW[id].name}: NEW RECORD ${nextVal}! (${extra})`, true);
           }
         } else {
           lastVal = nextVal;
@@ -993,6 +849,7 @@
       obs.observe(highEl, { childList: true, characterData: true, subtree: true });
     }
 
+    // Track in-game HUD score progress for steady non-trivial XP earning
     const mountEl = document.getElementById("mount");
     if (mountEl && !mountEl.dataset.xpObserved) {
       mountEl.dataset.xpObserved = "1";
@@ -1008,6 +865,7 @@
         if (!scoreNode) return;
         const val = parseInt(String(scoreNode.textContent).replace(/[^0-9]/g, ""), 10) || 0;
         if (val < lastScore) {
+          // New run / restart detected
           lastScore = val;
           sessionXp = 0;
           carryXp = 0;
@@ -1051,13 +909,11 @@
     getActiveBuff: getBuddy,
     getXp,
     getLevel,
-    getEvoTier,
     getLevelInfo,
     drawEvolutionFx
   };
 
   document.addEventListener("DOMContentLoaded", () => {
-    loadMascotStore();
     setScanlines(isScanlinesOn());
     hydrateHomeCardScores();
     applyPassiveBuff();

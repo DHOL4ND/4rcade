@@ -263,7 +263,7 @@ function turbo() {
     const theme = RACER_THEMES[buddy];
     const flameLen = nitroT > 0 ? 30 + Math.sin(animT * 45) * 6 : 16 + Math.sin(animT * 30) * 3;
 
-    const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
     const evoScale = [0.85, 1.0, 1.07, 1.14, 1.22][evoLv - 1] || 1;
 
     x.save();

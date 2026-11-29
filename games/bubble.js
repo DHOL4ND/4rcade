@@ -552,7 +552,7 @@ function bubble() {
     x.restore();
 
     // Mascot Pilot sitting behind cannon base
-    const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
     const evoScale = [0.85, 1.0, 1.08, 1.15, 1.24][evoLv - 1] || 1;
     x.save();
     x.translate(shooterX, shooterY + 6);

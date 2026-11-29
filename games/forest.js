@@ -1109,7 +1109,7 @@ function forest() {
         }
 
         ctx.save();
-        const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+        const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
         const evoScale = [0.84, 1.0, 1.08, 1.15, 1.24][evoLv - 1] || 1;
         window.DHOL_CREW?.drawEvolutionFx?.(ctx, px, py + bob, evoLv, theme.trail || "#08d9ff", globalTime * 1000, s * 1.1);
         ctx.translate(px, py + bob);

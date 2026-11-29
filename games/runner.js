@@ -320,7 +320,7 @@ function runner() {
     });
     x.globalAlpha = 1;
 
-    const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
     const evoScale = [0.84, 1.0, 1.08, 1.16, 1.24][evoLv - 1] || 1;
 
     x.save();

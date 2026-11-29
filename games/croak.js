@@ -361,7 +361,7 @@ function croak() {
     x.ellipse(0, 12 + hopArc * 0.65, 13 - hopArc * 0.25, 5, 0, 0, Math.PI * 2);
     x.fill();
 
-    const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
     const evoScale = [0.84, 1.0, 1.07, 1.14, 1.22][evoLv - 1] || 1;
     window.DHOL_CREW?.drawEvolutionFx?.(x, 0, 0, evoLv, theme.primary, t, 17);
 

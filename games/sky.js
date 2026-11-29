@@ -232,7 +232,7 @@ function sky() {
     const sy = 1 - p.squash * 0.16;
     const sx = 1 + p.squash * 0.14;
 
-    const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
     const evoScale = [0.84, 1.0, 1.08, 1.15, 1.24][evoLv - 1] || 1;
 
     x.save();

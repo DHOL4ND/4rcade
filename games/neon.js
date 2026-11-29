@@ -956,7 +956,7 @@ function neon() {
     const cy = ship.y + ship.h / 2;
     const flameH = 7 + Math.sin(animClock * 36) * 3;
 
-    const evoLv = window.DHOL_CREW?.getEvoTier?.(buddy) || 1;
+    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
     const evoScale = [0.84, 1.0, 1.08, 1.15, 1.24][evoLv - 1] || 1;
 
     ctx.save();
