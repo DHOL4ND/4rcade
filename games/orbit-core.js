@@ -4,6 +4,23 @@
  * Upload this file directly to /games/.
  */
 
+const key = "orbit-core";
+
+function readScore(id) {
+  try { return +localStorage.getItem("dhol_"+id)||0 } catch(e) { return 0 }
+}
+
+function save(score) {
+  const old = readScore(key);
+  if (score > old) {
+    try { localStorage.setItem("dhol_"+key, score) } catch(e) {}
+    const high = document.getElementById("high");
+    if (high) high.textContent = score;
+    return true;
+  }
+  return false;
+}
+
 export const gameInfo = {
   id: "orbit-core",
   title: "ORBIT//CORE",
@@ -12,7 +29,7 @@ export const gameInfo = {
   category: "arcade",
   art: "ORBIT//CORE",
   thumbnail: "",
-  version: "1.0.0"
+  version: "1.0.1"
 };
 
 export function init() {
@@ -26,6 +43,7 @@ export function init() {
           <span>SCORE <b id="oc-score">0</b></span>
           <span>TIME <b id="oc-time">0.0</b></span>
           <span>CORE <b id="oc-hp">100%</b></span>
+          <span>BEST <b>${readScore("orbit-core")}</b></span>
         </div>
         <div class="neon-wrap">
           <canvas id="orbit-core-canvas" class="game-canvas" width="720" height="480"></canvas>
@@ -129,25 +147,34 @@ export function init() {
   document.getElementById("oc-start").onclick = start;
   document.getElementById("oc-restart").onclick = reset;
 
-  document.getElementById("oc-pause").onclick = () => {
+  const pauseBtn = document.getElementById("oc-pause");
+  pauseBtn.onclick = () => {
     if (state === "playing") {
       state = "paused";
+      pauseBtn.textContent = "RESUME";
       message.classList.remove("hidden");
       message.innerHTML =
         `<div class="pixel-title small-title">PAUSED</div>
          <div class="message-sub">PRESS P TO CONTINUE</div>`;
     } else if (state === "paused") {
       state = "playing";
+      pauseBtn.textContent = "PAUSE";
       message.classList.add("hidden");
       last = performance.now();
     }
   };
 
-  document.getElementById("oc-left").onpointerdown = () => keys.left = true;
-  document.getElementById("oc-left").onpointerup = () => keys.left = false;
-  document.getElementById("oc-right").onpointerdown = () => keys.right = true;
-  document.getElementById("oc-right").onpointerup = () => keys.right = false;
-  document.getElementById("oc-dash").onclick = () => dash = .65;
+  const leftBtn = document.getElementById("oc-left");
+  const rightBtn = document.getElementById("oc-right");
+  leftBtn.onpointerdown = () => keys.left = true;
+  leftBtn.onpointerup = () => keys.left = false;
+  leftBtn.onpointercancel = () => keys.left = false;
+  leftBtn.onpointerleave = () => keys.left = false;
+  rightBtn.onpointerdown = () => keys.right = true;
+  rightBtn.onpointerup = () => keys.right = false;
+  rightBtn.onpointercancel = () => keys.right = false;
+  rightBtn.onpointerleave = () => keys.right = false;
+  document.getElementById("oc-dash").onclick = () => { if (state === "playing") dash = .65; };
 
   const keyDown = e => {
     const k = e.key.toLowerCase();
@@ -230,9 +257,11 @@ export function init() {
     if (coreHp <= 0) {
       coreHp = 0;
       state = "lost";
+      pauseBtn.textContent = "PAUSE";
+      const record = save(score);
       message.classList.remove("hidden");
       message.innerHTML = `
-        <div class="pixel-title">CORE LOST</div>
+        <div class="pixel-title">${record ? "NEW RECORD!" : "CORE LOST"}</div>
         <div class="final-score">${String(score).padStart(6, "0")}</div>
         <div class="message-sub">SURVIVED ${survived.toFixed(1)} SEC</div>
         <button class="action-btn" id="oc-again">TRY AGAIN</button>
@@ -372,8 +401,6 @@ export function init() {
     s: .5 + Math.random() * 1.8,
     a: .2 + Math.random() * .6
   }));
-  paddle = {};
-  ball = {};
   draw();
 
   return () => {

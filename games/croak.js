@@ -117,6 +117,7 @@ function croak(){
     // fractional, and pad/lane logic downstream assumes whole columns.
     const nc=Math.round(frog.col)+dc,nr=frog.row-dr; // dr positive means up on screen (row decreases)
     if(nc<0||nc>=COLS||nr<0||nr>=ROWS)return;
+    if(nr===GOAL_ROW&&!PADS.includes(nc))return;
     frog.col=nc;frog.row=nr;frog.dir=dc<0?-1:(dc>0?1:frog.dir);
     hopCooldown=0.13;frog.hopT=1;
 
@@ -351,6 +352,9 @@ function croak(){
       else if(d==="down")tryMove(0,-1);
       else if(d==="left")tryMove(-1,0);
       else if(d==="right")tryMove(1,0);
+    }else if((e.key==="Enter"||e.key===" ")&&!run){
+      e.preventDefault();
+      start();
     }
   };
   document.querySelectorAll(".touch button").forEach(b=>b.onclick=()=>{

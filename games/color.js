@@ -91,11 +91,12 @@ function color(){
   const colors=["#ff218c","#08d9ff","#8cf126","#ffd11a"];
   const names=["PINK","CYAN","LIME","GOLD"];
   const symbols=["◆","●","▲","■"];
-  let board=[],sel=null,score=0,combo=1,moves=30,running=false,locked=false;
+  let board=[],sel=null,score=0,combo=1,moves=30,running=false,locked=false,runId=0;
 
   const el=id=>document.getElementById(id);
 
   function start(){
+    runId++;
     board=makeBoard();
     sel=null;score=0;combo=1;moves=30;running=true;locked=false;
     el("cs").textContent=0;el("combo").textContent="x1";el("moves").textContent=30;
@@ -209,6 +210,7 @@ function color(){
   }
 
   function resolveMatches(matched,done){
+    const token=runId;
     if(!matched.length){done();return}
     const gained=matched.length*30*combo;
     score+=gained;
@@ -220,6 +222,7 @@ function color(){
     });
     showToast("+"+gained+" POINTS","good");
     setTimeout(()=>{
+      if(token!==runId)return;
       matched.forEach(i=>board[i]=null);
       collapse();
       const next=findMatches(board);

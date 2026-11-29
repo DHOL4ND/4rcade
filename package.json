@@ -1,0 +1,16 @@
+{
+  "name": "dhol-arcade",
+  "version": "1.2.1",
+  "description": "DHØL ARCADE — a browser arcade collection of retro-neon games.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js games.js game.js app.js",
+    "lint": "node --check server.js games.js game.js app.js && node --check games/neon.js games/forest.js games/color.js games/sky.js games/turbo.js games/snake.js games/runner.js games/bubble.js games/croak.js games/break-void.js games/orbit-core.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

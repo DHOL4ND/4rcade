@@ -64,8 +64,10 @@ function turbo(){
   const player={x:0,y:465,w:58,h:94};
 
   document.onkeydown=e=>{
-    if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a"){lane=Math.max(0,lane-1);e.preventDefault()}
-    if(e.key==="ArrowRight"||e.key.toLowerCase()==="d"){lane=Math.min(2,lane+1);e.preventDefault()}
+    const k=e.key.toLowerCase();
+    if(e.key==="ArrowLeft"||k==="a"){lane=Math.max(0,lane-1);e.preventDefault()}
+    if(e.key==="ArrowRight"||k==="d"){lane=Math.min(2,lane+1);e.preventDefault()}
+    if((k==="enter"||k===" ")&&!run){e.preventDefault();start()}
   };
 
   function laneX(l){return 65+l*130+65}
@@ -236,7 +238,10 @@ function turbo(){
 
   document.getElementById("ts").onclick=start;
   document.querySelectorAll(".turbo-touch button").forEach(b=>b.onclick=()=>{
+    if(!run){start();return}
     if(b.dataset.lane==="left")lane=Math.max(0,lane-1);
     else lane=Math.min(2,lane+1);
   });
+  drawRoad(0);
+  drawCar(laneX(lane),player.y,1,"#ff218c","#08d9ff",true);
 }

@@ -46,12 +46,13 @@ export function destroy() {}
 
 function snake(){
   shell(`
-    <div class="hud"><span>SCORE <b id="ss">0</b></span><span>LENGTH <b id="len">1</b></span><span>BEST <b>${readScore("snake")}</b></span></div>
+    <div class="hud"><span>SCORE <b id="ss">0</b></span><span>LENGTH <b id="len">3</b></span><span>BEST <b>${readScore("snake")}</b></span></div>
     <div class="neon-wrap"><canvas id="sc" class="game-canvas" width="420" height="420"></canvas><div class="center-message" id="so"><div class="pixel-title small-title">PIXEL<br>SNAKE</div><div class="message-sub">GROW. DON'T BITE.</div><div class="snake-hint">◆ EAT PINK · GROW CYAN · SURVIVE</div><button class="action-btn" id="sn">START</button></div></div>
     <div class="touch"><button data-d="up">↑</button><button data-d="left">←</button><button data-d="down">↓</button><button data-d="right">→</button></div>
   `,`Controls: Arrow keys / WASD. Mobile players can use the direction buttons.`);
   const c=document.getElementById("sc"),x=c.getContext("2d"),s=document.getElementById("ss"),len=document.getElementById("len"),o=document.getElementById("so");let snake,dir,next,food,score,timer,run=false;
-  function start(){clearInterval(timer);snake=[[10,10],[9,10],[8,10]];dir=[1,0];next=[1,0];food=randomFood();score=0;run=true;o.classList.add("hidden");timer=setInterval(step,105);draw()}
+  function initBoard(){snake=[[10,10],[9,10],[8,10]];dir=[1,0];next=[1,0];food=randomFood();score=0;s.textContent="0";len.textContent=snake.length}
+  function start(){clearInterval(timer);initBoard();run=true;o.classList.add("hidden");timer=setInterval(step,105);draw()}
   function randomFood(){let f;do f=[Math.floor(Math.random()*21),Math.floor(Math.random()*21)];while(snake&&snake.some(p=>p[0]===f[0]&&p[1]===f[1]));return f}
   function step(){dir=next;const h=[snake[0][0]+dir[0],snake[0][1]+dir[1]];if(h[0]<0||h[0]>=21||h[1]<0||h[1]>=21||snake.some(p=>p[0]===h[0]&&p[1]===h[1]))return end();snake.unshift(h);if(h[0]===food[0]&&h[1]===food[1]){score+=100;food=randomFood()}else snake.pop();s.textContent=score;len.textContent=snake.length;draw()}
   function draw(){
@@ -124,5 +125,5 @@ function snake(){
     const m={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]},n=m[d];
     if(n[0]!==-next[0]||n[1]!==-next[1]) next=n;
   }
-  document.onkeydown=e=>{const m={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};if(m[e.key])setDir(m[e.key])};document.querySelectorAll(".touch button").forEach(b=>b.onclick=()=>setDir(b.dataset.d));document.getElementById("sn").onclick=start;draw()
+  document.onkeydown=e=>{const k=e.key.toLowerCase();const m={arrowup:"up",w:"up",arrowdown:"down",s:"down",arrowleft:"left",a:"left",arrowright:"right",d:"right"};if(m[k]){e.preventDefault();if(!run)start();setDir(m[k])}else if((k==="enter"||k===" ")&&!run){e.preventDefault();start()}};document.querySelectorAll(".touch button").forEach(b=>b.onclick=()=>{if(!run)start();setDir(b.dataset.d)});document.getElementById("sn").onclick=start;initBoard();draw()
 }

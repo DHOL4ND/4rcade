@@ -79,12 +79,13 @@ function bubble(){
     const offset=(r%2)?CELL/2:0;
     return { x: MX+cIdx*CELL+offset+CELL/2, y: MY+r*ROWH+CELL/2 };
   }
+  function maxColsForRow(r){return COLS-(r%2?1:0)}
   function nearestCell(px,py){
     let r=Math.round((py-MY-CELL/2)/ROWH);
     r=Math.max(0,Math.min(ROWS-1,r));
     const offset=(r%2)?CELL/2:0;
     let cIdx=Math.round((px-MX-offset-CELL/2)/CELL);
-    cIdx=Math.max(0,Math.min(COLS-1,cIdx));
+    cIdx=Math.max(0,Math.min(maxColsForRow(r)-1,cIdx));
     return [r,cIdx];
   }
   function neighbors(r,cIdx){
@@ -94,7 +95,7 @@ function bubble(){
     return [[r,cIdx-1],[r,cIdx+1],[r-1,cIdx],[r-1,cIdx+1],[r+1,cIdx],[r+1,cIdx+1]];
   }
   function key2(r,cIdx){return r+","+cIdx}
-  function inBounds(r,cIdx){return r>=0&&r<ROWS&&cIdx>=0&&cIdx<COLS}
+  function inBounds(r,cIdx){return r>=0&&r<ROWS&&cIdx>=0&&cIdx<maxColsForRow(r)}
 
   function colorsInPlay(){
     const set=new Set();
@@ -131,7 +132,11 @@ function bubble(){
     const newGrid={};
     for(const k in grid){
       const [r,cIdx]=k.split(",").map(Number);
-      newGrid[(r+1)+","+cIdx]=grid[k];
+      const nr=r+1;
+      const nc=Math.min(cIdx,maxColsForRow(nr)-1);
+      if(newGrid[nr+","+nc]===undefined){
+        newGrid[nr+","+nc]=grid[k];
+      }
     }
     for(let cIdx=0;cIdx<COLS;cIdx++){
       if(Math.random()<0.78) newGrid["0,"+cIdx]=Math.floor(Math.random()*4);
@@ -383,9 +388,10 @@ function bubble(){
   c.addEventListener("pointermove",e=>setAimFromPointer(e.clientX));
   c.addEventListener("pointerdown",e=>{setAimFromPointer(e.clientX);fire()});
   document.onkeydown=e=>{
-    if(e.key==="ArrowLeft"){aim=Math.max(-1.15,aim-0.08)}
-    if(e.key==="ArrowRight"){aim=Math.min(1.15,aim+0.08)}
+    if(e.key==="ArrowLeft"){e.preventDefault();aim=Math.max(-1.15,aim-0.08)}
+    if(e.key==="ArrowRight"){e.preventDefault();aim=Math.min(1.15,aim+0.08)}
     if(e.key===" "){e.preventDefault();fire()}
+    if(e.key==="Enter"&&!run){e.preventDefault();start()}
   };
   document.querySelectorAll(".bubble-touch button").forEach(b=>b.onclick=()=>{
     const a=b.dataset.a;

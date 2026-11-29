@@ -64,12 +64,12 @@ function sky(){
 
   document.onkeydown=e=>{
     const k=e.key.toLowerCase();keys[k]=true;
-    if(["arrowleft","arrowright"," ","w","a","d"].includes(k))e.preventDefault();
+    if(["arrowleft","arrowright","arrowup"," ","w","a","d","enter"].includes(k))e.preventDefault();
+    if((k==="enter"||k===" ")&&!run)start();
   };
   document.onkeyup=e=>keys[e.key.toLowerCase()]=false;
 
-  function start(){
-    cancelAnimationFrame(raf);
+  function initState(){
     score=0;fuel=100;scroll=0;particles=[];
     p={x:250,y:450,vy:0,w:38,h:52,landed:false};
     plats=[];
@@ -77,6 +77,12 @@ function sky(){
       plats.push({x:30+Math.random()*380,y:520-i*68,w:95+Math.random()*55,h:9,pulse:Math.random()*6});
     }
     stars=Array.from({length:90},()=>({x:Math.random()*520,y:Math.random()*560,s:1+Math.random()*2,v:.2+Math.random()*.7}));
+    s.textContent="0";fuelEl.textContent="100";
+  }
+
+  function start(){
+    cancelAnimationFrame(raf);
+    initState();
     run=true;o.classList.add("hidden");last=performance.now();loop(last);
   }
 
@@ -243,5 +249,6 @@ function sky(){
     const set=(down)=>{if(b.dataset.sky==="left")keys.arrowleft=down;else if(b.dataset.sky==="right")keys.arrowright=down;else keys[" "]=down};
     b.onpointerdown=()=>set(true); b.onpointerup=()=>set(false); b.onpointercancel=()=>set(false); b.onpointerleave=()=>set(false);
   });
+  initState();
   draw();
 }

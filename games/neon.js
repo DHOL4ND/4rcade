@@ -554,6 +554,10 @@ function neon(){
     raf=requestAnimationFrame(loop);
   }
 
+  score=0;level=1;lives=3;boss=null;
+  stars=Array.from({length:80},()=>({x:Math.random()*W,y:Math.random()*H,s:.4+Math.random()*1.8,v:10+Math.random()*28}));
+  particles=[];bullets=[];enemies=[];
+  ship={x:W/2-22,y:H-62,w:44,h:22,speed:390,invuln:0};
   updateHud();
   draw();
 }

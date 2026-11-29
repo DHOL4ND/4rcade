@@ -1,78 +1,45 @@
 // DHØL Arcade — Automatic Game Discovery
-// v1.2.0 DHØL build: public GitHub discovery + local fallback.
+// Local server discovery + bundled fallback (no external API dependency).
 // Adding a new game requires only one new .js file in /games/.
-
-const OWNER = "DHOL4ND";
-const REPO = "4rcade";
-const BRANCH = "main";
-const GAMES_PATH = "games";
-
-const API_URL =
-  `https://api.github.com/repos/${OWNER}/${REPO}/contents/${GAMES_PATH}?ref=${BRANCH}`;
 
 const EXCLUDED = new Set(["_template.js"]);
 
 const LOCAL_FALLBACK_FILES = [
+  "break-void.js",
   "bubble.js",
   "color.js",
   "croak.js",
   "forest.js",
   "neon.js",
+  "orbit-core.js",
   "runner.js",
   "sky.js",
   "snake.js",
   "turbo.js"
 ];
 
-export async function discoverGames() {
-  // Production / GitHub Pages: discover whatever files actually exist in
-  // the repository. No token is required because the repo is public.
+let cachedGamesPromise = null;
+
+async function getGameFileList() {
   try {
-    const response = await fetch(API_URL, {
-      headers: { Accept: "application/vnd.github+json" },
-      cache: "no-store"
-    });
-
-    if (!response.ok) throw new Error(`GitHub API ${response.status}`);
-
-    const files = await response.json();
-
-    const jsFiles = files.filter(file =>
-      file.type === "file" &&
-      file.name.endsWith(".js") &&
-      !EXCLUDED.has(file.name)
-    );
-
-    const games = [];
-
-    for (const file of jsFiles) {
-      try {
-        const module = await import(`./games/${encodeURIComponent(file.name)}`);
-        if (module.gameInfo?.id && module.gameInfo?.title) {
-          games.push({
-            ...module.gameInfo,
-            file: file.name,
-            module
-          });
-        }
-      } catch (error) {
-        console.warn(`DHØL: skipped ${file.name}`, error);
+    const response = await fetch("/api/games", { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data.files) && data.files.length > 0) {
+        return data.files.filter(name =>
+          typeof name === "string" && name.endsWith(".js") && !EXCLUDED.has(name)
+        );
       }
     }
-
-    return games;
   } catch (error) {
-    // Local development fallback. This is generated once from the files
-    // already present in the package, so the Arcade still works in Live Server.
-    console.warn("DHØL: GitHub discovery unavailable; using local fallback.", error);
-    return discoverLocalGames();
+    console.warn("DHØL: local /api/games endpoint unavailable; using bundled list.", error);
   }
+  return LOCAL_FALLBACK_FILES;
 }
 
-async function discoverLocalGames() {
+async function loadGamesFromFiles(fileNames) {
   const games = [];
-
-  for (const file of LOCAL_FALLBACK_FILES) {
+  for (const file of fileNames) {
     try {
       const module = await import(`./games/${encodeURIComponent(file)}`);
       if (module.gameInfo?.id && module.gameInfo?.title) {
@@ -83,19 +50,30 @@ async function discoverLocalGames() {
         });
       }
     } catch (error) {
-      console.warn(`DHØL: local game unavailable: ${file}`, error);
+      console.warn(`DHØL: skipped ${file}`, error);
     }
   }
-
   return games;
 }
 
+export async function discoverGames() {
+  if (!cachedGamesPromise) {
+    cachedGamesPromise = (async () => {
+      const fileNames = await getGameFileList();
+      return loadGamesFromFiles(fileNames);
+    })();
+  }
+  return cachedGamesPromise;
+}
+
 export async function loadGame(id) {
+  if (!id) return null;
   const games = await discoverGames();
   return games.find(game => game.id === id) || null;
 }
 
 export async function renderLibrary(container, filter = "all") {
+  container.innerHTML = `<p class="empty-games">LOADING GAMES...</p>`;
   const games = await discoverGames();
 
   const visible = games.filter(game =>
@@ -152,17 +130,29 @@ if (document.getElementById("library")) {
     return validFilters.has(value) ? value : "all";
   };
 
-  const render = () =>
-    renderLibrary(
+  const syncFilterButtons = filter => {
+    document.querySelectorAll(".filter").forEach(item => {
+      item.classList.toggle(
+        "active",
+        item.dataset.filter === filter
+      );
+    });
+  };
+
+  const render = () => {
+    const activeFilter = getFilter();
+    syncFilterButtons(activeFilter);
+    return renderLibrary(
       document.getElementById("library"),
-      getFilter()
+      activeFilter
     );
+  };
 
   document.querySelectorAll(".filter").forEach(button => {
     button.addEventListener("click", () => {
       const filter = button.dataset.filter || "all";
 
-      history.replaceState(
+      history.pushState(
         null,
         "",
         location.pathname +
@@ -170,16 +160,12 @@ if (document.getElementById("library")) {
         (filter === "all" ? "" : "#" + filter)
       );
 
-      document.querySelectorAll(".filter").forEach(item => {
-        item.classList.toggle(
-          "active",
-          item.dataset.filter === filter
-        );
-      });
-
       render();
     });
   });
+
+  window.addEventListener("hashchange", render);
+  window.addEventListener("popstate", render);
 
   render();
 }

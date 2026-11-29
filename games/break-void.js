@@ -4,6 +4,23 @@
  * Upload this file to /games/ — do not edit games.js.
  */
 
+const key = "break-void";
+
+function readScore(id) {
+  try { return +localStorage.getItem("dhol_"+id)||0 } catch(e) { return 0 }
+}
+
+function save(score) {
+  const old = readScore(key);
+  if (score > old) {
+    try { localStorage.setItem("dhol_"+key, score) } catch(e) {}
+    const high = document.getElementById("high");
+    if (high) high.textContent = score;
+    return true;
+  }
+  return false;
+}
+
 export const gameInfo = {
   id: "break-void",
   title: "BREAK//VOID",
@@ -12,7 +29,7 @@ export const gameInfo = {
   category: "arcade",
   art: "BREAK//VOID",
   thumbnail: "",
-  version: "1.0.0"
+  version: "1.0.1"
 };
 
 export function init(runtime = {}) {
@@ -26,6 +43,7 @@ export function init(runtime = {}) {
           <span>SCORE <b id="bv-score">0</b></span>
           <span>LEVEL <b id="bv-level">1</b></span>
           <span>COMBO <b id="bv-combo">x1</b></span>
+          <span>BEST <b>${readScore("break-void")}</b></span>
         </div>
         <div class="neon-wrap">
           <canvas id="breakvoid-canvas" class="game-canvas" width="720" height="480"></canvas>
@@ -126,7 +144,7 @@ export function init(runtime = {}) {
     };
   }
 
-  function reset() {
+  function initPreview() {
     cancelAnimationFrame(raf);
     score = 0;
     level = 1;
@@ -141,7 +159,13 @@ export function init(runtime = {}) {
     resetBall();
     makeLevel();
     updateHud();
+    draw();
+  }
+
+  function reset() {
+    initPreview();
     state = "playing";
+    pauseBtn.textContent = "PAUSE";
     message.classList.add("hidden");
     last = performance.now();
     raf = requestAnimationFrame(loop);
@@ -150,9 +174,11 @@ export function init(runtime = {}) {
   function nextLevel() {
     if (level >= 20) {
       state = "victory";
+      pauseBtn.textContent = "PAUSE";
+      const record = save(score);
       message.classList.remove("hidden");
       message.innerHTML = `
-        <div class="pixel-title">VOID<br>BREACHED</div>
+        <div class="pixel-title">${record ? "NEW RECORD!" : "VOID<br>BREACHED"}</div>
         <div class="message-sub">20 LEVELS CLEARED</div>
         <div class="final-score">${String(score).padStart(6, "0")}</div>
         <button class="action-btn" id="bv-again">PLAY AGAIN</button>
@@ -195,16 +221,19 @@ export function init(runtime = {}) {
     else if (state === "lost") reset();
   }
 
+  const pauseBtn = document.getElementById("bv-pause");
   document.getElementById("bv-start").onclick = launch;
   document.getElementById("bv-restart").onclick = reset;
 
-  document.getElementById("bv-pause").onclick = () => {
+  pauseBtn.onclick = () => {
     if (state === "playing") {
       state = "paused";
+      pauseBtn.textContent = "RESUME";
       message.classList.remove("hidden");
       message.innerHTML = `<div class="pixel-title small-title">PAUSED</div><div class="message-sub">PRESS P TO CONTINUE</div>`;
     } else if (state === "paused") {
       state = "playing";
+      pauseBtn.textContent = "PAUSE";
       message.classList.add("hidden");
       last = performance.now();
     }
@@ -214,12 +243,18 @@ export function init(runtime = {}) {
     keys[k] = value;
   }
 
-  document.getElementById("bv-left").onpointerdown = () => setKey("left", true);
-  document.getElementById("bv-left").onpointerup = () => setKey("left", false);
-  document.getElementById("bv-right").onpointerdown = () => setKey("right", true);
-  document.getElementById("bv-right").onpointerup = () => setKey("right", false);
+  const leftBtn = document.getElementById("bv-left");
+  const rightBtn = document.getElementById("bv-right");
+  leftBtn.onpointerdown = () => setKey("left", true);
+  leftBtn.onpointerup = () => setKey("left", false);
+  leftBtn.onpointercancel = () => setKey("left", false);
+  leftBtn.onpointerleave = () => setKey("left", false);
+  rightBtn.onpointerdown = () => setKey("right", true);
+  rightBtn.onpointerup = () => setKey("right", false);
+  rightBtn.onpointercancel = () => setKey("right", false);
+  rightBtn.onpointerleave = () => setKey("right", false);
   document.getElementById("bv-fire").onclick = () => {
-    if (state === "menu") launch();
+    if (state === "menu" || state === "lost" || state === "victory") reset();
   };
 
   const keyDown = e => {
@@ -229,9 +264,9 @@ export function init(runtime = {}) {
       e.preventDefault();
     }
     if (k === "p") {
-      document.getElementById("bv-pause").click();
+      pauseBtn.click();
     }
-    if (k === "enter" && (state === "menu" || state === "lost" || state === "victory")) {
+    if ((k === "enter" || k === " ") && (state === "menu" || state === "lost" || state === "victory")) {
       reset();
     }
   };
@@ -287,9 +322,11 @@ export function init(runtime = {}) {
     if (ball.y > H + 20) {
       combo = 1;
       state = "lost";
+      pauseBtn.textContent = "PAUSE";
+      const record = save(score);
       message.classList.remove("hidden");
       message.innerHTML = `
-        <div class="pixel-title">VOID GOT YOU</div>
+        <div class="pixel-title">${record ? "NEW RECORD!" : "VOID GOT YOU"}</div>
         <div class="final-score">${String(score).padStart(6, "0")}</div>
         <button class="action-btn" id="bv-again">TRY AGAIN</button>
       `;
@@ -448,16 +485,8 @@ export function init(runtime = {}) {
     raf = requestAnimationFrame(loop);
   }
 
-  // Start on menu; this makes the card playable while preserving the Arcade shell.
-  reset();
-  state = "menu";
-  message.classList.remove("hidden");
-  message.innerHTML = `
-    <div class="pixel-title">BREAK<br>//VOID</div>
-    <div class="message-sub">BREAK THE GRID</div>
-    <button class="action-btn" id="bv-start-2">INSERT COIN / START</button>
-  `;
-  document.getElementById("bv-start-2").onclick = reset;
+  // Draw initial board behind the start screen without starting loop.
+  initPreview();
 
   return () => {
     cancelAnimationFrame(raf);
