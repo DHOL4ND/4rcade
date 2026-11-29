@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>try{var d=document.documentElement,t=localStorage.getItem("dhol_theme"),s=localStorage.getItem("dhol_scanlines"),b=localStorage.getItem("dhol_buddy");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="off")d.dataset.scanlines="off";if(b==="bit"||b==="glow"||b==="spark"||b==="rex")d.dataset.buddy=b;}catch(e){}</script>
 </head>
 <body>
 <div class="scanlines"></div><div class="pixel-field" aria-hidden="true"></div>
@@ -27,6 +28,13 @@
     <a href="#lab">PLAYTEST LAB</a>
     <a href="#about">ABOUT</a>
   </nav>
+  <form class="header-search" role="search" action="games.html" method="get">
+    <label class="sr-only" for="game-search">Search games by title or genre</label>
+    <input id="game-search" name="q" type="search" placeholder="SEARCH TITLE / GENRE..." autocomplete="off" spellcheck="false">
+    <button class="search-clear" type="button" aria-label="Clear search" hidden>×</button>
+    <div class="search-results" id="search-results" hidden></div>
+  </form>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light neon theme" aria-pressed="false">☀ LIGHT</button>
   <button class="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
 </header>
 
@@ -44,7 +52,12 @@
   </div>
   <div class="hero-right">
     <div class="hero-buddy">
-      <div class="mascot bit"><span class="m-antenna"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i></span><span class="m-body"></span></div>
+      <div class="mascot bit">
+        <span class="m-antenna"></span>
+        <span class="m-ear l"></span><span class="m-ear r"></span>
+        <span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span>
+        <span class="m-body"><i class="m-badge"></i></span>
+      </div>
       <div class="buddy-bubble">3 NEW GAMES<br>JUST DROPPED!</div>
     </div>
     <div class="hero-machine">
@@ -87,37 +100,61 @@
     <a class="see-all" href="games.html">VIEW ALL →</a>
   </div>
   <div class="game-cards">
-    <a class="game-card" href="game.html?game=neon">
-      <div class="game-art neon"><span>NEON</span><b>INVADERS</b><i>▲</i></div>
-      <div class="card-info"><div><h3>Neon Invaders</h3><p>SHOOTER · ARCADE</p></div><strong>★ 4.9</strong></div>
+    <a class="game-card" href="game.html?game=neon" data-game="neon">
+      <div class="game-art neon">
+        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><g fill="#ff218c"><rect x="64" y="28" width="18" height="12" rx="2"/><rect x="114" y="28" width="18" height="12" rx="2"/><rect x="164" y="28" width="18" height="12" rx="2"/><rect x="214" y="28" width="18" height="12" rx="2"/></g><g fill="#ffd11a"><rect x="88" y="54" width="16" height="10" rx="2"/><rect x="138" y="54" width="16" height="10" rx="2"/><rect x="188" y="54" width="16" height="10" rx="2"/><rect x="238" y="54" width="16" height="10" rx="2"/></g><rect x="158" y="76" width="4" height="26" rx="2" fill="#08d9ff"/><polygon points="160,114 140,144 160,138 180,144" fill="#08d9ff"/></svg>
+        <div class="game-art-title"><span>NEON</span><b>INVADERS</b></div>
+      </div>
+      <div class="card-info"><div><h3>Neon Invaders</h3><p>SHOOTER · ARCADE</p></div><strong>PLAY →</strong></div>
     </a>
-    <a class="game-card" href="game.html?game=forest">
-      <div class="game-art forest"><span>MYSTIC</span><b>FOREST</b><i>◆</i></div>
-      <div class="card-info"><div><h3>Mystic Forest</h3><p>ADVENTURE</p></div><strong>★ 4.6</strong></div>
+    <a class="game-card" href="game.html?game=forest" data-game="forest">
+      <div class="game-art forest">
+        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><rect x="92" y="30" width="36" height="36" rx="4" fill="#0f2922" stroke="#255442"/><rect x="134" y="30" width="36" height="36" rx="4" fill="#163b2a" stroke="#8cf126"/><polygon points="152,39 160,48 152,57 144,48" fill="#8cf126"/><rect x="176" y="30" width="36" height="36" rx="4" fill="#251438" stroke="#ff218c"/><path d="M188 42 L200 54 M200 42 L188 54" stroke="#ff218c" stroke-width="3"/><rect x="92" y="72" width="36" height="36" rx="4" fill="#0f2922" stroke="#08d9ff"/><circle cx="110" cy="85" r="7" fill="#dfe5f4" stroke="#08d9ff" stroke-width="2"/><rect x="176" y="72" width="36" height="36" rx="4" fill="#1d1438" stroke="#8d35ff"/><circle cx="194" cy="90" r="10" fill="none" stroke="#c46cff" stroke-width="3"/></svg>
+        <div class="game-art-title"><span>MYSTIC</span><b>FOREST</b></div>
+      </div>
+      <div class="card-info"><div><h3>Mystic Forest</h3><p>ADVENTURE</p></div><strong>PLAY →</strong></div>
     </a>
-    <a class="game-card" href="game.html?game=color">
-      <div class="game-art blocks"><span>COLOR</span><b>SWAP</b><i>▦</i></div>
-      <div class="card-info"><div><h3>Color Swap</h3><p>PUZZLE</p></div><strong>★ 4.5</strong></div>
+    <a class="game-card" href="game.html?game=color" data-game="color">
+      <div class="game-art blocks">
+        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><rect x="92" y="28" width="32" height="32" rx="4" fill="#1b2048" stroke="#ff218c" stroke-width="2"/><polygon points="108,35 117,44 108,53 99,44" fill="#ff218c"/><rect x="130" y="28" width="32" height="32" rx="4" fill="#1b2048" stroke="#08d9ff" stroke-width="2"/><circle cx="146" cy="44" r="8" fill="#08d9ff"/><rect x="168" y="28" width="32" height="32" rx="4" fill="#1b2048" stroke="#8cf126" stroke-width="2"/><polygon points="184,36 193,52 175,52" fill="#8cf126"/><rect x="130" y="66" width="32" height="32" rx="4" fill="#252c63" stroke="#ffffff" stroke-width="2"/><rect x="139" y="75" width="14" height="14" fill="#ffd11a"/><rect x="168" y="66" width="32" height="32" rx="4" fill="#1b2048" stroke="#ff218c" stroke-width="2"/><polygon points="184,73 193,82 184,91 175,82" fill="#ff218c"/></svg>
+        <div class="game-art-title"><span>COLOR</span><b>SWAP</b></div>
+      </div>
+      <div class="card-info"><div><h3>Color Swap</h3><p>PUZZLE</p></div><strong>PLAY →</strong></div>
     </a>
-    <a class="game-card" href="game.html?game=sky">
-      <div class="game-art sky"><span>SKY</span><b>BOUND</b><i>▲</i></div>
-      <div class="card-info"><div><h3>Skybound</h3><p>PLATFORMER</p></div><strong>★ 4.7</strong></div>
+    <a class="game-card" href="game.html?game=sky" data-game="sky">
+      <div class="game-art sky">
+        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><rect x="52" y="122" width="76" height="8" rx="3" fill="#8d35ff"/><rect x="184" y="100" width="76" height="8" rx="3" fill="#08d9ff"/><rect x="116" y="54" width="70" height="8" rx="3" fill="#ffd11a"/><rect x="148" y="74" width="22" height="28" rx="4" fill="#f4f5ff"/><rect x="152" y="78" width="14" height="9" rx="2" fill="#08d9ff"/><polygon points="145,103 149,117 153,103" fill="#ff218c"/><polygon points="165,103 169,117 173,103" fill="#08d9ff"/></svg>
+        <div class="game-art-title"><span>SKY</span><b>BOUND</b></div>
+      </div>
+      <div class="card-info"><div><h3>Skybound</h3><p>PLATFORMER</p></div><strong>PLAY →</strong></div>
     </a>
-    <a class="game-card" href="game.html?game=turbo">
-      <div class="game-art road"><span>TURBO</span><b>DASH</b><i>●</i></div>
-      <div class="card-info"><div><h3>Turbo Dash</h3><p>RACING</p></div><strong>★ 4.4</strong></div>
+    <a class="game-card" href="game.html?game=turbo" data-game="turbo">
+      <div class="game-art road">
+        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><polygon points="118,24 202,24 280,175 40,175" fill="#171d40"/><line x1="118" y1="24" x2="40" y2="175" stroke="#ff218c" stroke-width="3"/><line x1="202" y1="24" x2="280" y2="175" stroke="#08d9ff" stroke-width="3"/><line x1="160" y1="28" x2="160" y2="170" stroke="#ffd11a" stroke-width="3" stroke-dasharray="14 12"/><rect x="112" y="54" width="24" height="32" rx="4" fill="#08d9ff"/><rect x="186" y="70" width="24" height="32" rx="4" fill="#ffd11a"/><rect x="145" y="106" width="30" height="42" rx="5" fill="#ff218c"/></svg>
+        <div class="game-art-title"><span>TURBO</span><b>DASH</b></div>
+      </div>
+      <div class="card-info"><div><h3>Turbo Dash</h3><p>RACING</p></div><strong>PLAY →</strong></div>
     </a>
-    <a class="game-card" href="game.html?game=runner">
-      <div class="game-art stars"><span>STAR</span><b>RUNNER</b><i>★</i></div>
-      <div class="card-info"><div><h3>Star Runner</h3><p>ARCADE · NEW</p></div><strong>★ 4.8</strong></div>
+    <a class="game-card" href="game.html?game=runner" data-game="runner">
+      <div class="game-art stars">
+        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><path d="M0 132 Q55 92 115 132 T235 132 T320 132 L320 180 L0 180 Z" fill="#191645"/><rect x="0" y="132" width="320" height="4" fill="#08d9ff" opacity="0.6"/><polygon points="178,132 188,108 198,132" fill="#ff218c"/><polygon points="198,132 208,112 218,132" fill="#ff218c"/><polygon points="154,40 157,49 166,49 159,54 161,63 154,57 147,63 149,54 142,49 151,49" fill="#08d9ff"/><rect x="84" y="78" width="22" height="22" rx="3" fill="#ffd11a"/></svg>
+        <div class="game-art-title"><span>STAR</span><b>RUNNER</b></div>
+      </div>
+      <div class="card-info"><div><h3>Star Runner</h3><p>ARCADE · NEW</p></div><strong>PLAY →</strong></div>
     </a>
-    <a class="game-card" href="game.html?game=bubble">
-      <div class="game-art bubbles"><span>BUBBLE</span><b>BURST</b><i>●</i></div>
-      <div class="card-info"><div><h3>Bubble Burst</h3><p>PUZZLE · NEW</p></div><strong>★ 4.6</strong></div>
+    <a class="game-card" href="game.html?game=bubble" data-game="bubble">
+      <div class="game-art bubbles">
+        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><circle cx="96" cy="36" r="14" fill="#ff218c"/><circle cx="128" cy="36" r="14" fill="#ff218c"/><circle cx="160" cy="36" r="14" fill="#08d9ff"/><circle cx="192" cy="36" r="14" fill="#8cf126"/><circle cx="224" cy="36" r="14" fill="#ffd11a"/><circle cx="144" cy="64" r="14" fill="#ffd11a"/><circle cx="176" cy="64" r="14" fill="#ff218c"/><line x1="160" y1="136" x2="128" y2="82" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 5" opacity="0.5"/><circle cx="160" cy="136" r="13" fill="#ff218c"/></svg>
+        <div class="game-art-title"><span>BUBBLE</span><b>BURST</b></div>
+      </div>
+      <div class="card-info"><div><h3>Bubble Burst</h3><p>PUZZLE · NEW</p></div><strong>PLAY →</strong></div>
     </a>
-    <a class="game-card" href="game.html?game=croak">
-      <div class="game-art swamp"><span>CROAK</span><b>HOP</b><i>◆</i></div>
-      <div class="card-info"><div><h3>Croak Hop</h3><p>ADVENTURE · NEW</p></div><strong>★ 4.7</strong></div>
+    <a class="game-card" href="game.html?game=croak" data-game="croak">
+      <div class="game-art swamp">
+        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><rect x="0" y="50" width="320" height="54" fill="#0b2d56" opacity="0.85"/><circle cx="96" cy="32" r="13" fill="#185432" stroke="#8cf126" stroke-width="2"/><circle cx="160" cy="32" r="13" fill="#185432" stroke="#8cf126" stroke-width="2"/><circle cx="224" cy="32" r="13" fill="#185432" stroke="#8cf126" stroke-width="2"/><rect x="52" y="60" width="80" height="15" rx="4" fill="#8d5528"/><rect x="174" y="82" width="90" height="15" rx="4" fill="#8d5528"/><circle cx="160" cy="90" r="10" fill="#8cf126"/></svg>
+        <div class="game-art-title"><span>CROAK</span><b>HOP</b></div>
+      </div>
+      <div class="card-info"><div><h3>Croak Hop</h3><p>ADVENTURE · NEW</p></div><strong>PLAY →</strong></div>
     </a>
   </div>
 </section>
@@ -125,23 +162,46 @@
 <section class="section crew" id="crew">
   <div class="section-head">
     <div><span class="label">03 / MASCOTS</span><h2>MEET THE <em>CREW</em></h2></div>
-    <p>The pixel pals watching over your high scores.</p>
+    <p>Equip an active buddy — each brings live score tracking, mystery picks, FX toggles, or daily challenges.</p>
   </div>
   <div class="crew-grid">
-    <article class="crew-card">
-      <div class="mascot bit"><span class="m-antenna"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i></span><span class="m-body"></span></div>
+    <article class="crew-card bit-card">
+      <span class="crew-role">01 · SCOREKEEPER</span>
+      <div class="mascot bit">
+        <span class="m-antenna"></span>
+        <span class="m-ear l"></span><span class="m-ear r"></span>
+        <span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span>
+        <span class="m-body"><i class="m-badge"></i></span>
+      </div>
       <h3>BIT</h3><p>Keeps every high score honest.</p>
     </article>
-    <article class="crew-card">
-      <div class="mascot glow"><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i></span><span class="m-tail"></span></div>
+    <article class="crew-card glow-card">
+      <span class="crew-role">02 · LAB PHANTOM</span>
+      <div class="mascot glow">
+        <span class="m-wisp l"></span><span class="m-wisp r"></span>
+        <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span>
+        <span class="m-skirt"><i></i><i></i><i></i></span>
+        <span class="m-tail"></span>
+      </div>
       <h3>GLOW</h3><p>Haunts the Playtest Lab for fun.</p>
     </article>
-    <article class="crew-card">
-      <div class="mascot spark"><span class="m-antenna"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i></span><span class="m-body"></span></div>
+    <article class="crew-card spark-card">
+      <span class="crew-role">03 · POWER CORE</span>
+      <div class="mascot spark">
+        <span class="m-bolt l"></span><span class="m-bolt r"></span>
+        <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span>
+        <span class="m-body"><i class="m-core">⚡</i></span>
+      </div>
       <h3>SPARK</h3><p>Powers up every new release.</p>
     </article>
-    <article class="crew-card">
-      <div class="mascot rex"><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i></span><span class="m-body"></span><span class="m-tail"></span></div>
+    <article class="crew-card rex-card">
+      <span class="crew-role">04 · TURBO RACER</span>
+      <div class="mascot rex">
+        <span class="m-spikes"><i></i><i></i><i></i></span>
+        <span class="m-head"><span class="m-goggles"></span><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-snout"></i></span>
+        <span class="m-body"><i class="m-arm"></i><i class="m-scarf"></i></span>
+        <span class="m-tail"></span>
+      </div>
       <h3>REX</h3><p>Turbo Dash's biggest fan.</p>
     </article>
   </div>
@@ -160,5 +220,5 @@
 </main>
 
 <footer><div>♥<span> MADE FOR PLAY.<br>PLAYED BY YOU.<br>POWERED BY CREATIVITY.</span></div><strong>DHØL.</strong><div><a href="#about">ABOUT</a> · <a href="games.html">GAMES</a> · <a href="#lab">PLAYTEST LAB</a></div></footer>
-<script src="app.js"></script></body>
+<script src="sfx.js"></script><script src="crew.js"></script><script src="app.js"></script></body>
 </html>

@@ -1,4 +1,3 @@
-
 const key = "color";
 
 function readScore(id) {
@@ -16,6 +15,10 @@ function save(score) {
   return false;
 }
 
+function sfx(name) {
+  window.DHOL_SFX?.play(name);
+}
+
 function shell(html, help) {
   const mount = document.getElementById("mount");
   const controls = document.getElementById("controls");
@@ -31,18 +34,23 @@ export const gameInfo = {
   category: "puzzle",
   art: "COLOR",
   thumbnail: "",
-  version: "1.1.0"
+  version: "1.2.0"
 };
 
+let cleanupFn = null;
+
 export function init() {
-  color();
+  cleanupFn?.();
+  cleanupFn = color();
 }
 
 export function update() {}
 export function draw() {}
 export function input() {}
-export function destroy() {}
-
+export function destroy() {
+  cleanupFn?.();
+  cleanupFn = null;
+}
 
 function color(){
   shell(`
@@ -54,7 +62,7 @@ function color(){
           <span class="arrow">→</span>
           <span class="step"><b>2</b> SWAP</span>
           <span class="arrow">→</span>
-          <span class="step"><b>3</b> MATCH 3</span>
+          <span class="step"><b>3</b> MATCH 3+</span>
         </div>
       </div>
       <div class="color-legend">
@@ -76,56 +84,43 @@ function color(){
       <div class="color-toast" id="ct">MAKE A MATCH</div>
       <div class="center-message" id="co">
         <div class="pixel-title small-title">COLOR<br>SWAP</div>
-        <div class="message-sub">MATCH 3 OR MORE COLORS</div>
+        <div class="message-sub">MATCH 4+ OR COMBO FOR BONUS MOVES</div>
         <div class="mini-help"><span>CLICK A TILE</span><span>THEN AN ADJACENT TILE</span></div>
         <button class="action-btn" id="cstart">START PUZZLE</button>
       </div>
     </div>
 
     <div class="color-footer">
-      <div class="goal-card"><span class="goal-icon">✦</span><div><b>YOUR GOAL</b><small>Build combos to beat your high score.</small></div></div>
-      <button class="action-btn small" id="crestart">RESTART</button>
+      <div class="goal-card"><span class="goal-icon">✦</span><div><b>YOUR GOAL</b><small>Match 4+ tiles for +2 moves. Auto-hint after 4.5s idle.</small></div></div>
+      <div class="game-actions">
+        <button class="action-btn small ghost" id="chint">HINT</button>
+        <button class="action-btn small" id="crestart">RESTART</button>
+      </div>
     </div>
-  `,`Controls: click one tile, then an adjacent tile. Match 3 or more of the same color. Invalid swaps do not cost a move.`);
+  `,`Controls: Click one tile, then an adjacent tile. Match 4+ tiles or build x3+ cascades to earn bonus moves!`);
 
   const colors=["#ff218c","#08d9ff","#8cf126","#ffd11a"];
   const names=["PINK","CYAN","LIME","GOLD"];
   const symbols=["◆","●","▲","■"];
-  let board=[],sel=null,score=0,combo=1,moves=30,running=false,locked=false,runId=0;
+  let board=[],sel=null,score=0,combo=1,bestCombo=1,moves=30,running=false,locked=false,runId=0,hintPair=null,idleTimer=null,toastTimer=null;
 
   const el=id=>document.getElementById(id);
 
-  function start(){
-    runId++;
-    board=makeBoard();
-    sel=null;score=0;combo=1;moves=30;running=true;locked=false;
-    el("cs").textContent=0;el("combo").textContent="x1";el("moves").textContent=30;
-    el("ct").textContent="MAKE A MATCH";
-    el("ct").className="color-toast";
-    el("co").classList.add("hidden");
-    render();
+  function clearIdleHint(){
+    clearTimeout(idleTimer);
+    if(hintPair){
+      hintPair=null;
+      document.querySelectorAll(".color-tile.hint-pulse").forEach(t=>t.classList.remove("hint-pulse"));
+    }
   }
 
-  function makeBoard(){
-    for(let attempt=0;attempt<500;attempt++){
-      const b=Array.from({length:36},()=>Math.floor(Math.random()*4));
-      if(!findMatches(b).length && hasLegalMove(b)) return b;
-    }
-    // Deterministic safe fallback: build a board while avoiding immediate rows.
-    const b=Array(36).fill(0);
-    for(let i=0;i<36;i++){
-      const choices=[0,1,2,3].filter(v=>{
-        const r=Math.floor(i/6),c=i%6;
-        return !(c>=2 && b[i-1]===v && b[i-2]===v) &&
-               !(r>=2 && b[i-6]===v && b[i-12]===v);
-      });
-      b[i]=choices[Math.floor(Math.random()*choices.length)];
-    }
-    return hasLegalMove(b)?b:Array.from({length:36},(_,i)=>(i*7)%4);
+  function scheduleIdleHint(){
+    clearTimeout(idleTimer);
+    if(!running||locked)return;
+    idleTimer=setTimeout(()=>showHint(true),4500);
   }
 
-
-  function hasLegalMove(b){
+  function findLegalPair(b=board){
     for(let i=0;i<36;i++){
       const r=Math.floor(i/6),c=i%6;
       const swaps=[];
@@ -135,10 +130,56 @@ function color(){
         [b[i],b[j]]=[b[j],b[i]];
         const ok=findMatches(b).length>0;
         [b[i],b[j]]=[b[j],b[i]];
-        if(ok)return true;
+        if(ok)return [i,j];
       }
     }
-    return false;
+    return null;
+  }
+
+  function showHint(auto=false){
+    if(!running||locked)return;
+    const pair=findLegalPair(board);
+    if(!pair)return;
+    hintPair=pair;
+    document.querySelectorAll(".color-tile").forEach(t=>{
+      const i=+t.dataset.i;
+      t.classList.toggle("hint-pulse",i===pair[0]||i===pair[1]);
+    });
+    if(!auto){
+      sfx("step");
+      showToast("TRY THIS SWAP!","info");
+    }
+  }
+
+  function start(){
+    runId++;
+    clearIdleHint();
+    board=makeBoard();
+    sel=null;score=0;combo=1;bestCombo=1;moves=30;running=true;locked=false;
+    el("cs").textContent=0;el("combo").textContent="x1";el("moves").textContent=30;
+    el("ct").textContent="MAKE A MATCH";
+    el("ct").className="color-toast";
+    el("co").classList.add("hidden");
+    sfx("powerup");
+    render();
+    scheduleIdleHint();
+  }
+
+  function makeBoard(){
+    for(let attempt=0;attempt<500;attempt++){
+      const b=Array.from({length:36},()=>Math.floor(Math.random()*4));
+      if(!findMatches(b).length && findLegalPair(b)) return b;
+    }
+    const b=Array(36).fill(0);
+    for(let i=0;i<36;i++){
+      const choices=[0,1,2,3].filter(v=>{
+        const r=Math.floor(i/6),c=i%6;
+        return !(c>=2 && b[i-1]===v && b[i-2]===v) &&
+               !(r>=2 && b[i-6]===v && b[i-12]===v);
+      });
+      b[i]=choices[Math.floor(Math.random()*choices.length)];
+    }
+    return findLegalPair(b)?b:Array.from({length:36},(_,i)=>(i*7)%4);
   }
 
   function render(){
@@ -170,17 +211,24 @@ function color(){
 
   function pick(i){
     if(!running||locked)return;
+    clearIdleHint();
     if(sel===null){
       sel=i;
+      sfx("step");
       showToast("NOW PICK AN ADJACENT TILE","info");
       updateSelection();
+      scheduleIdleHint();
       return;
     }
     if(i===sel){
-      sel=null;showToast("SELECTION CLEARED","info");updateSelection();return;
+      sel=null;showToast("SELECTION CLEARED","info");updateSelection();scheduleIdleHint();return;
     }
     if(!isAdjacent(sel,i)){
-      showToast("PICK A TILE NEXT TO IT","bad");
+      sel=i;
+      sfx("step");
+      showToast("SELECTED NEW TILE — SWAP ADJACENT","info");
+      updateSelection();
+      scheduleIdleHint();
       return;
     }
 
@@ -191,36 +239,60 @@ function color(){
     if(!matched.length){
       [board[a],board[b]]=[board[b],board[a]];
       locked=false;
+      sfx("crash");
       showToast("NO MATCH — TRY ANOTHER SWAP","bad");
       render();
+      scheduleIdleHint();
       return;
     }
 
     moves--;
     combo=1;
-    resolveMatches(matched,()=>{
+    let earnedMoves=0;
+    if(matched.length>=4){
+      earnedMoves=2;
+      moves+=2;
+    }
+    resolveMatches(matched,earnedMoves,()=>{
       el("moves").textContent=moves;
       if(moves<=0)end(false);
-      else if(!hasLegalMove(board)){
-        showToast("NO MOVES — NEW BOARD","info");
+      else if(!findLegalPair(board)){
+        showToast("NO MOVES — FRESH BOARD","info");
         board=makeBoard();
-        locked=false;render();
-      }else{locked=false;render();}
+        locked=false;render();scheduleIdleHint();
+      }else{
+        locked=false;render();scheduleIdleHint();
+      }
     });
   }
 
-  function resolveMatches(matched,done){
+  function resolveMatches(matched,earnedMoves,done){
     const token=runId;
     if(!matched.length){done();return}
+    bestCombo=Math.max(bestCombo,combo);
     const gained=matched.length*30*combo;
     score+=gained;
     el("cs").textContent=score;
     el("combo").textContent="x"+combo;
+
+    if(combo>=3&&earnedMoves===0){
+      moves+=1;
+      el("moves").textContent=moves;
+      sfx("powerup");
+      showToast("+"+gained+" · COMBO +1 MOVE!","good");
+    } else if(earnedMoves>0&&combo===1){
+      sfx("powerup");
+      showToast("+"+gained+" · 4+ MATCH +2 MOVES!","good");
+    } else {
+      sfx(combo>=2?"clear":"pop");
+      showToast("+"+gained+(combo>1?" (x"+combo+")":" POINTS"),"good");
+    }
+
     matched.forEach(i=>{
       const tile=document.querySelector(`[data-i="${i}"]`);
       if(tile)tile.classList.add("clearing");
     });
-    showToast("+"+gained+" POINTS","good");
+
     setTimeout(()=>{
       if(token!==runId)return;
       matched.forEach(i=>board[i]=null);
@@ -230,7 +302,7 @@ function color(){
       if(next.length){
         el("combo").textContent="x"+combo;
         render();
-        resolveMatches(next,done);
+        resolveMatches(next,0,done);
       }else{
         el("combo").textContent="x"+Math.max(1,combo-1);
         render();
@@ -248,10 +320,12 @@ function color(){
         if(c<=3&&b[k+1]===v&&b[k+2]===v){
           m.add(k);m.add(k+1);m.add(k+2);
           if(c<=2&&b[k+3]===v)m.add(k+3);
+          if(c<=1&&b[k+4]===v)m.add(k+4);
         }
         if(r<=3&&b[k+6]===v&&b[k+12]===v){
           m.add(k);m.add(k+6);m.add(k+12);
           if(r<=2&&b[k+18]===v)m.add(k+18);
+          if(r<=1&&b[k+24]===v)m.add(k+24);
         }
       }
     }
@@ -273,8 +347,8 @@ function color(){
 
   function showToast(text,type){
     const t=el("ct");t.textContent=text;t.className="color-toast "+type;
-    clearTimeout(showToast.timer);
-    showToast.timer=setTimeout(()=>{t.textContent="MAKE A MATCH";t.className="color-toast"},1100);
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>{t.textContent="MAKE A MATCH";t.className="color-toast"},1200);
   }
 
   function hexRgb(hex){
@@ -284,16 +358,26 @@ function color(){
 
   function end(win=true){
     running=false;locked=false;
+    clearIdleHint();
+    sfx("gameover");
     const record=save(score);
     el("co").classList.remove("hidden");
     el("co").innerHTML=`
       <div class="pixel-title small-title">${record?"NEW RECORD!":(win?"PUZZLE COMPLETE":"OUT OF MOVES")}</div>
       <div class="final-score">${score}</div>
-      <div class="message-sub">${win?"BEST COMBO x"+combo:"NO MOVES LEFT — TRY AGAIN"}</div>
+      <div class="message-sub">BEST COMBO x${bestCombo}</div>
       <button class="action-btn" id="cagain">PLAY AGAIN</button>`;
     el("cagain").onclick=start;
   }
 
   el("cstart").onclick=start;
   el("crestart").onclick=start;
+  el("chint").onclick=()=>showHint(false);
+
+  return () => {
+    runId++;
+    running=false;
+    clearIdleHint();
+    clearTimeout(toastTimer);
+  };
 }

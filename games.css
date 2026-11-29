@@ -1,6 +1,56 @@
 :root{--gline:#252b55}
-.games-hero{padding:80px 7vw 45px;border-bottom:1px solid var(--gline)}
+.games-hero{padding:72px 7vw 42px;border-bottom:1px solid var(--gline)}
 .games-hero h1{font-family:"Press Start 2P";font-size:clamp(42px,6vw,76px);line-height:1.3;letter-spacing:-.06em;margin:18px 0}
-.games-hero h1 em{font-style:normal;color:var(--pink)}.games-hero p{color:var(--muted);max-width:550px;line-height:1.7}.game-filter{display:flex;gap:8px;flex-wrap:wrap;margin-top:35px}.filter{font:9px "DM Mono";padding:10px 13px;background:transparent;color:#c8c9d8;border:1px solid var(--gline);cursor:pointer}.filter.active,.filter:hover{background:var(--pink);border-color:var(--pink);color:#fff}
-.library{padding:45px 7vw 100px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.play-card{background:#10143a;border:1px solid var(--gline);padding:14px;transition:.2s}.play-card:hover{border-color:#565d91;transform:translateY(-4px)}.play-art{height:220px;position:relative;overflow:hidden;display:grid;place-items:center;border:1px solid #2c315a}.play-art h2{font-family:"Press Start 2P";font-size:23px;line-height:1.5;text-align:center;text-shadow:4px 4px #ff218c}.play-art .mini-score{position:absolute;top:12px;left:12px;font:9px "DM Mono";color:var(--yellow)}.play-meta{display:flex;justify-content:space-between;padding:17px 4px 4px}.play-meta h3{margin:0;font-size:18px}.play-meta p{margin:5px 0 0;font:9px "DM Mono";color:var(--pink)}.launch{font:9px "DM Mono";padding:10px 12px;background:var(--cyan);color:#07101b;align-self:center}.play-card[data-game="neon"] .play-art{background:radial-gradient(circle at 50% 55%,#7200a8,#12003a 55%,#060820)}.play-card[data-game="forest"] .play-art{background:linear-gradient(145deg,#092d37,#1f552d)}.play-card[data-game="color"] .play-art{background:linear-gradient(145deg,#48125f,#112e70)}.play-card[data-game="sky"] .play-art{background:linear-gradient(#3d28a8,#178bd0 65%,#17234d)}.play-card[data-game="turbo"] .play-art{background:linear-gradient(#2c396d,#0b1028)}.play-card[data-game="snake"] .play-art{background:linear-gradient(145deg,#122f2b,#08131c)}.play-card[data-game="runner"] .play-art{background:radial-gradient(circle at 30% 25%,#3a2a7a,#120a3a 60%,#070a20)}.play-card[data-game="bubble"] .play-art{background:linear-gradient(150deg,#0d3350,#12163d 65%)}.play-card[data-game="croak"] .play-art{background:linear-gradient(150deg,#0d2b1f,#0a2140 70%)}.play-card[data-game="break-void"] .play-art{background:radial-gradient(circle at 50% 45%,#361266,#090d29 70%)}.play-card[data-game="orbit-core"] .play-art{background:radial-gradient(circle at 50% 50%,#0b3b60,#140d3a 60%,#05081c)}.empty-games{grid-column:1/-1;font:10px "DM Mono";color:var(--muted);padding:24px 0}.game-dots{font-size:40px;letter-spacing:12px;color:var(--cyan);text-shadow:0 0 14px var(--cyan)}
-@media(max-width:700px){.library{grid-template-columns:1fr}.games-hero{padding:65px 6vw 35px}.play-art{height:200px}}
+.games-hero h1 em{font-style:normal;color:var(--pink)}.games-hero p{color:var(--muted);max-width:550px;line-height:1.7}
+.game-filter{display:flex;gap:8px;flex-wrap:wrap;margin-top:32px}
+.filter{font:9px "DM Mono";padding:10px 14px;background:transparent;color:#c8c9d8;border:1px solid var(--gline);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.filter.active,.filter:hover{background:var(--pink);border-color:var(--pink);color:#fff}
+
+.library{padding:42px 7vw 100px;display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.play-card{background:#10143a;border:1px solid var(--gline);padding:14px;display:flex;flex-direction:column;transition:transform .18s cubic-bezier(.16,1,.3,1),border-color .18s,box-shadow .18s}
+.play-card:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 12px 28px #05081c99,6px 6px 0 #1e2452}
+
+.play-art{position:relative;display:block;height:230px;overflow:hidden;border:1px solid #2c315a;text-decoration:none}
+.play-grid-bg{position:absolute;inset:0;background:linear-gradient(transparent 95%,#ffffff0c 96%),linear-gradient(90deg,transparent 95%,#ffffff0c 96%);background-size:24px 24px;opacity:.75;pointer-events:none}
+.play-art .card-scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .28s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.play-card:hover .play-art .card-scene{transform:scale(1.06)}
+.play-art-scrim{position:absolute;inset:0;background:linear-gradient(180deg,#05081c55 0%,transparent 35%,#05081ce8 100%);pointer-events:none}
+.play-art .mini-score{position:absolute;top:12px;left:14px;z-index:2;font:9px "DM Mono",monospace;letter-spacing:.08em;color:var(--yellow);text-shadow:0 1px 4px #000}
+.play-art-title{position:absolute;left:14px;right:14px;bottom:14px;z-index:2;pointer-events:none}
+.play-art h2{margin:0;font-family:"Press Start 2P";font-size:clamp(16px,2vw,22px);line-height:1.35;color:#f7f7fb;text-shadow:3px 3px 0 #ff218c}
+
+.play-meta{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 4px 4px;margin-top:auto}
+.play-copy{min-width:0}
+.play-meta h3{margin:0;font-size:18px;font-weight:700;color:var(--text)}
+.play-desc{margin:6px 0 8px;font-size:13px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.play-submeta{display:flex;align-items:center;gap:8px;font:9px "DM Mono",monospace;color:var(--pink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.play-best{color:var(--muted)}
+.play-best.has-best{color:var(--lime);font-weight:500}
+
+.launch{flex-shrink:0;font:9px "DM Mono",monospace;padding:11px 16px;background:var(--cyan);color:#07101b;font-weight:500;white-space:nowrap;transition:transform .15s,background .15s,color .15s}
+.launch:hover{background:var(--pink);color:#ffffff;transform:translateY(-1px)}
+.play-art:focus-visible,.launch:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+
+.play-card[data-game="neon"] .play-art{background:radial-gradient(circle at 50% 45%,#5e008f,#12003a 60%,#060820)}
+.play-card[data-game="forest"] .play-art{background:linear-gradient(145deg,#092d37,#163f24 65%,#081512)}
+.play-card[data-game="color"] .play-art{background:linear-gradient(145deg,#3e1054,#112760 65%,#080d28)}
+.play-card[data-game="sky"] .play-art{background:linear-gradient(#352299,#136da8 65%,#0f193b)}
+.play-card[data-game="turbo"] .play-art{background:linear-gradient(#263263,#0b1028)}
+.play-card[data-game="snake"] .play-art{background:linear-gradient(145deg,#0f2b27,#07111b)}
+.play-card[data-game="runner"] .play-art{background:radial-gradient(circle at 30% 25%,#3a2a7a,#120a3a 60%,#070a20)}
+.play-card[data-game="bubble"] .play-art{background:linear-gradient(150deg,#0d3350,#12163d 65%)}
+.play-card[data-game="croak"] .play-art{background:linear-gradient(150deg,#0d2b1f,#0a2140 70%)}
+.play-card[data-game="break-void"] .play-art{background:radial-gradient(circle at 50% 40%,#361266,#090d29 70%)}
+.play-card[data-game="orbit-core"] .play-art{background:radial-gradient(circle at 50% 50%,#0b3b60,#140d3a 60%,#05081c)}
+.empty-games{grid-column:1/-1;font:10px "DM Mono";color:var(--muted);padding:24px 0}
+
+[data-theme="light"]{--gline:#cdd4f5}
+[data-theme="light"] .filter{color:var(--text)}
+[data-theme="light"] .play-card{background:#ffffff}
+[data-theme="light"] .play-card:hover{border-color:var(--purple);box-shadow:0 12px 26px #10143a18,6px 6px 0 var(--purple)}
+[data-theme="light"] .play-art{color:#f7f7fb;--cyan:#08d9ff;--yellow:#ffd11a}
+[data-theme="light"] .play-best.has-best{color:#3b8c00}
+[data-theme="light"] .launch{color:#ffffff;background:var(--cyan)}
+[data-theme="light"] .launch:hover{background:var(--pink)}
+@media(max-width:860px){.library{grid-template-columns:1fr}}
+@media(max-width:700px){.games-hero{padding:65px 6vw 35px}.play-art{height:205px}.play-meta{flex-wrap:wrap}}

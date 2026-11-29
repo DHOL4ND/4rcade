@@ -234,3 +234,43 @@
 
 /* Pixel Snake v1.0.0 character polish */
 .snake-hint{margin:8px 0 12px;color:#8cf126;font:7px "DM Mono";letter-spacing:.04em}
+
+[data-theme="light"] .scorebox{background:#ffffff;border-color:var(--line)}
+[data-theme="light"] .cabinet{background:#ffffff;border-color:#b8c2ef}
+[data-theme="light"] .screen{border-color:#252944;color:#f7f7fb;--text:#f7f7fb;--muted:#a6a8c0;--pink:#ff218c;--cyan:#08d9ff;--purple:#8d35ff;--lime:#8cf126;--yellow:#ffd11a}
+
+/* =========================================================
+   v1.2.1 — Game Cabinet, Overlay, HUD & SFX Polish
+   ========================================================= */
+.heading-meta{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.sfx-toggle{background:#10143a;border:1px solid var(--gline);color:var(--cyan);font:9px "DM Mono",monospace;padding:0 13px;cursor:pointer;letter-spacing:.06em;transition:border-color .15s,color .15s}
+.sfx-toggle:hover{border-color:var(--pink);color:var(--pink)}
+.sfx-toggle.muted{color:var(--muted);border-color:#252a4c}
+[data-theme="light"] .sfx-toggle{background:#ffffff;border-color:var(--line)}
+
+.center-message{background:radial-gradient(circle,#0a0f33eb,#05081ce0 78%);backdrop-filter:blur(3px);padding:16px}
+.hud{flex-wrap:wrap;background:#090d28;border:1px solid #202650;padding:8px 12px;border-radius:2px}
+.game-touch button{cursor:pointer;transition:background .12s,border-color .12s,transform .1s}
+.game-touch button:hover{border-color:var(--cyan)}
+.game-touch button:active{background:#08d9ff;color:#05081c;transform:translateY(1px)}
+
+/* Color Swap hint & power-match polish */
+.color-tile.hint-pulse{border-color:#ffd11a;box-shadow:0 0 18px #ffd11a88,inset 0 0 12px #ffd11a33;animation:colorHint .55s ease-in-out infinite alternate}
+
+/* Mystic Forest thorns & hourglass bonus */
+.clean-forest .forest-cell.wall-cell{background:#18102b;border-color:#53266d;cursor:not-allowed}
+.clean-forest .forest-cell.wall-cell .forest-ground{background:repeating-linear-gradient(45deg,#1d1236 0 6px,#2a164c 6px 12px);border-color:#68318c}
+.clean-forest .forest-thorn{position:absolute;inset:0;display:grid;place-items:center;color:#ff218c;font-size:clamp(14px,2.5vw,22px);text-shadow:0 0 10px #ff218c66}
+.clean-forest .forest-clock{position:absolute;inset:0;display:grid;place-items:center;color:#ffd11a;font-size:clamp(14px,2.5vw,22px);text-shadow:0 0 12px #ffd11a;animation:forestGem 1s ease-in-out infinite alternate}
+.clean-forest .forest-game-hud{grid-template-columns:repeat(4,1fr)}
+.clean-forest .forest-game-hud>div:nth-child(4) b{color:#ff218c}
+
+/* Mystic Forest v2.0 Canvas & HUD */
+.forest-canvas-wrap{width:min(460px,100%);margin:auto}
+.forest-canvas-wrap .game-canvas{cursor:pointer}
+.forest-hud-bar{justify-content:center;gap:12px 18px}
+.forest-touch-bar .dash-touch-btn{background:#122548;border-color:var(--cyan);color:var(--cyan);font-size:15px}
+.forest-touch-bar .dash-touch-btn:active{background:var(--cyan);color:#07101b}
+
+
+

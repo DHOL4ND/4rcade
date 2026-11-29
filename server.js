@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = 3000;
 const HOST = "0.0.0.0";
 const GAMES_DIR = path.join(__dirname, "games");
 const EXCLUDED_GAMES = new Set(["_template.js"]);
@@ -30,6 +30,15 @@ app.use(express.static(__dirname, {
   extensions: ["html"]
 }));
 
-app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, () => {
   console.log(`DHØL ARCADE listening on http://${HOST}:${PORT}`);
 });
+
+const shutdown = () => {
+  server.closeAllConnections?.();
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 50).unref();
+};
+
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
