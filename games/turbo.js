@@ -103,7 +103,9 @@ function turbo() {
     bit: { name: "BIT FORMULA", body: "#08d9ff", accent: "#ffffff", flameA: "#08d9ff", flameB: "#ff218c" },
     glow: { name: "GLOW PHANTOM GT", body: "#ff218c", accent: "#ff9ed0", flameA: "#ff218c", flameB: "#8d35ff" },
     spark: { name: "SPARK VOLT", body: "#8cf126", accent: "#ffd11a", flameA: "#8cf126", flameB: "#08d9ff" },
-    rex: { name: "REX TURBO RIG", body: "#ff9e18", accent: "#08d9ff", flameA: "#ffd11a", flameB: "#ff218c" }
+    rex: { name: "REX TURBO RIG", body: "#ff9e18", accent: "#08d9ff", flameA: "#ffd11a", flameB: "#ff218c" },
+    nova: { name: "NOVA STAR GT", body: "#ffd11a", accent: "#08d9ff", flameA: "#ffd11a", flameB: "#08d9ff" },
+    void: { name: "VOID ABYSS GT", body: "#a855f7", accent: "#ff218c", flameA: "#d8b4fe", flameB: "#ff218c" }
   };
 
   function getActiveBuddy() {
@@ -366,6 +368,48 @@ function turbo() {
       // Checkered racing trim
       x.fillStyle = "#ffffff";
       x.fillRect(-20, 32, 8, 5); x.fillRect(-4, 32, 8, 5); x.fillRect(12, 32, 8, 5);
+    } else if (buddy === "nova") {
+      // NOVA Star GT
+      x.fillStyle = "#fff199";
+      x.beginPath();
+      x.moveTo(-24, -42); x.lineTo(-13, -18); x.lineTo(-22, -14);
+      x.moveTo(24, -42); x.lineTo(13, -18); x.lineTo(22, -14);
+      x.fill();
+
+      x.fillStyle = "#ffd11a";
+      x.beginPath();
+      x.moveTo(0, -49); x.lineTo(23, -22); x.lineTo(22, 42);
+      x.lineTo(-22, 42); x.lineTo(-23, -22);
+      x.closePath();
+      x.fill();
+
+      x.fillStyle = "#0a102d";
+      x.fillRect(-14, -24, 28, 18);
+      x.fillStyle = "#08d9ff";
+      x.fillRect(-9, -17, 6, 4);
+      x.fillRect(3, -17, 6, 4);
+      x.fillRect(-20, 26, 40, 5);
+    } else if (buddy === "void") {
+      // VOID Abyss GT
+      x.fillStyle = "#d8b4fe";
+      x.beginPath();
+      x.moveTo(-22, -46); x.lineTo(-10, -22); x.lineTo(-21, -16);
+      x.moveTo(22, -46); x.lineTo(10, -22); x.lineTo(21, -16);
+      x.fill();
+
+      x.fillStyle = "#a855f7";
+      x.beginPath();
+      x.moveTo(0, -47); x.lineTo(24, -19); x.lineTo(20, 44);
+      x.lineTo(0, 37); x.lineTo(-20, 44); x.lineTo(-24, -19);
+      x.closePath();
+      x.fill();
+
+      x.fillStyle = "#0b061a";
+      x.fillRect(-14, -23, 28, 17);
+      x.fillStyle = "#ff218c";
+      x.fillRect(-8, -16, 5, 4);
+      x.fillRect(3, -16, 5, 4);
+      x.fillRect(-18, 25, 36, 5);
     } else {
       // BIT Cyber Formula
       x.fillStyle = "#08d9ff";

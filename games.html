@@ -10,13 +10,13 @@
 <meta property="og:description" content="Nine small arcade experiences. Pick one and start playing.">
 <meta property="og:type" content="website">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="games.css">
-<script>try{var d=document.documentElement,t=localStorage.getItem("dhol_theme"),s=localStorage.getItem("dhol_scanlines"),b=localStorage.getItem("dhol_buddy");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="off")d.dataset.scanlines="off";if(b==="bit"||b==="glow"||b==="spark"||b==="rex")d.dataset.buddy=b;}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem("dhol_theme"),s=localStorage.getItem("dhol_scanlines"),b=localStorage.getItem("dhol_buddy");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="off")d.dataset.scanlines="off";if(b==="bit"||b==="glow"||b==="spark"||b==="rex"||b==="nova"||b==="void")d.dataset.buddy=b;}catch(e){}</script>
 </head>
 <body>
 <div class="scanlines"></div><div class="pixel-field" aria-hidden="true"></div>
 <header class="header">
 <a class="logo" href="index.html"><span class="logo-mark">D</span><span>DHØL <b>ARCADE</b></span></a>
-<nav><a href="index.html">HOME</a><a class="active" href="games.html">GAMES</a><a href="index.html#top-rated">TOP RATED</a><a href="index.html#lab">PLAYTEST LAB</a><a href="index.html#about">ABOUT</a></nav><form class="header-search" role="search" action="games.html" method="get"><label class="sr-only" for="game-search">Search games by title or genre</label><input id="game-search" name="q" type="search" placeholder="SEARCH TITLE / GENRE..." autocomplete="off" spellcheck="false"><button class="search-clear" type="button" aria-label="Clear search" hidden>×</button><div class="search-results" id="search-results" hidden></div></form><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light neon theme" aria-pressed="false">☀ LIGHT</button><button class="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+<nav><a href="index.html">HOME</a><a class="active" href="games.html">GAMES</a><a href="index.html#crew">CREW</a><a href="index.html#ranks">RANKS</a><a href="index.html#lab">PLAYTEST LAB</a></nav><form class="header-search" role="search" action="games.html" method="get"><label class="sr-only" for="game-search">Search games by title or genre</label><input id="game-search" name="q" type="search" placeholder="SEARCH TITLE / GENRE..." autocomplete="off" spellcheck="false"><button class="search-clear" type="button" aria-label="Clear search" hidden>×</button><div class="search-results" id="search-results" hidden></div></form><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light neon theme" aria-pressed="false">☀ LIGHT</button><button class="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
 </header>
 
 <main>
@@ -30,4 +30,4 @@
 const field=document.querySelector(".pixel-field");
 if(field){for(let i=0;i<18;i++){const p=document.createElement("i");p.style.left=Math.random()*100+"%";p.style.top=Math.random()*100+"%";p.style.animationDelay=(-Math.random()*9)+"s";p.style.animationDuration=(6+Math.random()*7)+"s";field.appendChild(p)}}
 </script><script type="module" src="games.js"></script>
-<script src="sfx.js"></script><script src="crew.js"></script><script src="app.js"></script></body></html>
+<script src="sfx.js"></script><script type="module" src="firebase-client.js"></script><script src="crew.js"></script><script src="app.js"></script></body></html>

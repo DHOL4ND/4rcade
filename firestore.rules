@@ -1,0 +1,175 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidBuddyId(b) {
+      return b is string && b in ['bit', 'glow', 'spark', 'rex', 'nova', 'void'];
+    }
+
+    function isValidUnlockedList(list) {
+      return list is list
+        && list.size() >= 1
+        && list.size() <= 6
+        && list[0] is string
+        && list.hasOnly(['bit', 'glow', 'spark', 'rex', 'nova', 'void']);
+    }
+
+    function isValidXpMap(m) {
+      return m is map
+        && m.keys().hasOnly(['bit', 'glow', 'spark', 'rex', 'nova', 'void'])
+        && (!('bit' in m) || (m.bit is number && m.bit >= 0 && m.bit <= 1000000))
+        && (!('glow' in m) || (m.glow is number && m.glow >= 0 && m.glow <= 1000000))
+        && (!('spark' in m) || (m.spark is number && m.spark >= 0 && m.spark <= 1000000))
+        && (!('rex' in m) || (m.rex is number && m.rex >= 0 && m.rex <= 1000000))
+        && (!('nova' in m) || (m.nova is number && m.nova >= 0 && m.nova <= 1000000))
+        && (!('void' in m) || (m.void is number && m.void >= 0 && m.void <= 1000000));
+    }
+
+    function isValidScoresMap(s) {
+      return s is map
+        && s.keys().hasOnly([
+          'neon', 'break-void', 'orbit-core', 'runner', 'sky',
+          'turbo', 'snake', 'bubble', 'croak', 'color', 'forest'
+        ])
+        && (!('neon' in s) || (s.neon is number && s.neon >= 0 && s.neon <= 10000000))
+        && (!('break-void' in s) || (s['break-void'] is number && s['break-void'] >= 0 && s['break-void'] <= 10000000))
+        && (!('orbit-core' in s) || (s['orbit-core'] is number && s['orbit-core'] >= 0 && s['orbit-core'] <= 10000000))
+        && (!('runner' in s) || (s.runner is number && s.runner >= 0 && s.runner <= 10000000))
+        && (!('sky' in s) || (s.sky is number && s.sky >= 0 && s.sky <= 10000000))
+        && (!('turbo' in s) || (s.turbo is number && s.turbo >= 0 && s.turbo <= 10000000))
+        && (!('snake' in s) || (s.snake is number && s.snake >= 0 && s.snake <= 10000000))
+        && (!('bubble' in s) || (s.bubble is number && s.bubble >= 0 && s.bubble <= 10000000))
+        && (!('croak' in s) || (s.croak is number && s.croak >= 0 && s.croak <= 10000000))
+        && (!('color' in s) || (s.color is number && s.color >= 0 && s.color <= 10000000))
+        && (!('forest' in s) || (s.forest is number && s.forest >= 0 && s.forest <= 10000000));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'activeBuddy', 'coins', 'unlocked',
+          'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL', 'activeBuddy', 'coins', 'unlocked',
+          'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && isValidBuddyId(data.activeBuddy)
+        && data.coins is number && data.coins >= 0 && data.coins <= 10000000
+        && isValidUnlockedList(data.unlocked)
+        && isValidXpMap(data.xpMap)
+        && isValidScoresMap(data.scores)
+        && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100000000
+        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 11
+        && data.rankTier is string && data.rankTier.size() >= 1 && data.rankTier.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'activeBuddy', 'buddyLevel',
+          'totalScore', 'gamesPlayed', 'rankTier', 'topGame', 'topScore', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL', 'activeBuddy', 'buddyLevel',
+          'totalScore', 'gamesPlayed', 'rankTier', 'topGame', 'topScore', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && isValidBuddyId(data.activeBuddy)
+        && data.buddyLevel is number && data.buddyLevel >= 1 && data.buddyLevel <= 5
+        && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100000000
+        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 11
+        && data.rankTier is string && data.rankTier.size() >= 1 && data.rankTier.size() <= 32
+        && data.topGame is string && data.topGame.size() >= 1 && data.topGame.size() <= 32
+        && data.topScore is number && data.topScore >= 0 && data.topScore <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Private per-player save profile (no list allowed to prevent enumeration)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'activeBuddy', 'coins', 'unlocked',
+          'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Public Hall of Fame leaderboard (no PII stored; bounded query limit; owner-scoped writes)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if request.query.limit != null
+        && request.query.limit >= 1
+        && request.query.limit <= 50;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'activeBuddy', 'buddyLevel',
+          'totalScore', 'gamesPlayed', 'rankTier', 'topGame', 'topScore', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

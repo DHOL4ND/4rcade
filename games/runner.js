@@ -101,7 +101,9 @@ function runner() {
     bit: { name: "BIT", primary: "#08d9ff", dashRgb: "8, 217, 255" },
     glow: { name: "GLOW", primary: "#ff218c", dashRgb: "255, 33, 140" },
     spark: { name: "SPARK", primary: "#8cf126", dashRgb: "140, 241, 38" },
-    rex: { name: "REX", primary: "#ff9e18", dashRgb: "255, 158, 24" }
+    rex: { name: "REX", primary: "#ff9e18", dashRgb: "255, 158, 24" },
+    nova: { name: "NOVA", primary: "#ffd11a", dashRgb: "255, 209, 26" },
+    void: { name: "VOID", primary: "#a855f7", dashRgb: "168, 85, 247" }
   };
 
   function getActiveBuddy() {
@@ -424,6 +426,61 @@ function runner() {
       x.fillStyle = "#d97800";
       x.fillRect(-9, 11 + step * 3, 7, 9 - step * 3);
       x.fillRect(3, 11 - step * 3, 7, 9 + step * 3);
+    } else if (buddy === "nova") {
+      // NOVA Star Fox Runner
+      x.fillStyle = "#ffd11a";
+      x.fillRect(-19, 2, 8, 6); // fox tail
+      x.beginPath();
+      x.moveTo(-10, -22); x.lineTo(-14, -33); x.lineTo(-2, -23);
+      x.moveTo(10, -22); x.lineTo(14, -33); x.lineTo(2, -23);
+      x.fill();
+
+      x.fillStyle = "#ffd11a";
+      x.fillRect(-13, -22, 26, 18);
+      x.fillStyle = "#0a102d";
+      x.fillRect(-8, -17, 19, 8);
+      x.fillStyle = "#08d9ff";
+      x.fillRect(-3, -15, 4, 4);
+      x.fillRect(5, -15, 4, 4);
+
+      x.fillStyle = "#161233";
+      x.strokeStyle = "#ffd11a";
+      x.lineWidth = 2;
+      x.fillRect(-10, -4, 20, 15);
+      x.strokeRect(-10, -4, 20, 15);
+      x.fillStyle = "#08d9ff";
+      x.fillRect(-2, 0, 5, 6);
+
+      x.fillStyle = "#ffd11a";
+      x.fillRect(-9, 11 + step * 3, 6, 9 - step * 3);
+      x.fillRect(3, 11 - step * 3, 6, 9 + step * 3);
+    } else if (buddy === "void") {
+      // VOID Abyssal Wyrm Runner
+      x.fillStyle = "#d8b4fe";
+      x.beginPath();
+      x.moveTo(-9, -22); x.lineTo(-15, -34); x.lineTo(-2, -23);
+      x.moveTo(9, -22); x.lineTo(15, -34); x.lineTo(2, -23);
+      x.fill();
+
+      x.fillStyle = "#a855f7";
+      x.fillRect(-13, -22, 26, 18);
+      x.fillStyle = "#0b061a";
+      x.fillRect(-8, -17, 19, 8);
+      x.fillStyle = "#ff218c";
+      x.fillRect(-3, -15, 4, 4);
+      x.fillRect(5, -15, 4, 4);
+
+      x.fillStyle = "#0f0826";
+      x.strokeStyle = "#a855f7";
+      x.lineWidth = 2;
+      x.fillRect(-10, -4, 20, 15);
+      x.strokeRect(-10, -4, 20, 15);
+      x.fillStyle = "#ff218c";
+      x.beginPath(); x.arc(0, 4, 3.2, 0, Math.PI * 2); x.fill();
+
+      x.fillStyle = "#a855f7";
+      x.fillRect(-9, 11 + step * 3, 6, 9 - step * 3);
+      x.fillRect(3, 11 - step * 3, 6, 9 + step * 3);
     } else {
       // BIT Cyber Bot Runner
       x.strokeStyle = "#08d9ff";

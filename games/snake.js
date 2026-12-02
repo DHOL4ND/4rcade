@@ -102,7 +102,9 @@ function snake() {
     bit: { primary: "#08d9ff", bodyA: "#08d9ff", bodyB: "#009fd1", glow: "rgba(8, 217, 255, 0.25)" },
     glow: { primary: "#ff218c", bodyA: "#ff218c", bodyB: "#be185d", glow: "rgba(255, 33, 140, 0.25)" },
     spark: { primary: "#8cf126", bodyA: "#8cf126", bodyB: "#5ba815", glow: "rgba(140, 241, 38, 0.25)" },
-    rex: { primary: "#ff9e18", bodyA: "#ff9e18", bodyB: "#c96f0a", glow: "rgba(255, 158, 24, 0.25)" }
+    rex: { primary: "#ff9e18", bodyA: "#ff9e18", bodyB: "#c96f0a", glow: "rgba(255, 158, 24, 0.25)" },
+    nova: { primary: "#ffd11a", bodyA: "#ffd11a", bodyB: "#ca8a04", glow: "rgba(255, 209, 26, 0.28)" },
+    void: { primary: "#a855f7", bodyA: "#a855f7", bodyB: "#6b21a8", glow: "rgba(168, 85, 247, 0.28)" }
   };
 
   function getActiveBuddy() {
@@ -325,6 +327,17 @@ function snake() {
       x.fillRect(px + 1, py + 1, 14, 14);
       x.fillStyle = "#ffd11a";
       x.fillRect(px + 3, py + 1, 10, 3);
+    } else if (buddy === "nova") {
+      x.fillStyle = "#ffd11a";
+      x.fillRect(px + 1, py + 1, 14, 14);
+      x.fillStyle = "#08d9ff";
+      x.fillRect(px + 3, py + 1, 10, 3);
+    } else if (buddy === "void") {
+      x.fillStyle = "#a855f7";
+      x.fillRect(px + 1, py + 1, 14, 14);
+      x.fillStyle = "#d8b4fe";
+      x.fillRect(px + 2, py + 1, 3, 4);
+      x.fillRect(px + 11, py + 1, 3, 4);
     } else {
       x.fillStyle = "#ff9e18";
       x.fillRect(px + 1, py + 1, 14, 14);

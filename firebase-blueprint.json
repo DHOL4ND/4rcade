@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player arcade save state including coins, unlocked mascots, evolution XP, high scores, and rank tier.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional avatar URL",
+          "maxLength": 500
+        },
+        "activeBuddy": {
+          "type": "string",
+          "description": "Currently active mascot ID",
+          "enum": ["bit", "glow", "spark", "rex", "nova", "void"],
+          "maxLength": 16
+        },
+        "coins": {
+          "type": "number",
+          "description": "Player coin balance"
+        },
+        "unlocked": {
+          "type": "array",
+          "description": "List of unlocked mascot IDs (max 6)"
+        },
+        "xpMap": {
+          "type": "object",
+          "description": "Map of mascot IDs to accumulated evolution XP"
+        },
+        "scores": {
+          "type": "object",
+          "description": "Map of game IDs to personal best high scores"
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Sum of all game high scores"
+        },
+        "gamesPlayed": {
+          "type": "number",
+          "description": "Count of games with a recorded score"
+        },
+        "rankTier": {
+          "type": "string",
+          "description": "Computed arcade rank title",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "activeBuddy",
+        "coins",
+        "unlocked",
+        "xpMap",
+        "scores",
+        "totalScore",
+        "gamesPlayed",
+        "rankTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public arcade rank entry for the global Hall of Fame leaderboard (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the ranked player",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public arcade tag / display name",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional public avatar URL",
+          "maxLength": 500
+        },
+        "activeBuddy": {
+          "type": "string",
+          "description": "Active mascot ID",
+          "enum": ["bit", "glow", "spark", "rex", "nova", "void"],
+          "maxLength": 16
+        },
+        "buddyLevel": {
+          "type": "number",
+          "description": "Active mascot evolution level (1-5)"
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Total combined arcade score across all games"
+        },
+        "gamesPlayed": {
+          "type": "number",
+          "description": "Number of games played (0-11)"
+        },
+        "rankTier": {
+          "type": "string",
+          "description": "Arcade rank tier name",
+          "maxLength": 32
+        },
+        "topGame": {
+          "type": "string",
+          "description": "Best game title or short code",
+          "maxLength": 32
+        },
+        "topScore": {
+          "type": "number",
+          "description": "Highest individual game score"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest rank sync"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "activeBuddy",
+        "buddyLevel",
+        "totalScore",
+        "gamesPlayed",
+        "rankTier",
+        "topGame",
+        "topScore",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile, coins, mascot evolution XP, and personal best scores."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public player rankings and Hall of Fame leaderboard entries."
+    }
+  }
+}

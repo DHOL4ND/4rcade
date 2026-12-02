@@ -103,7 +103,9 @@ function sky() {
     bit: { name: "BIT JET-BOT", primary: "#08d9ff", flameA: "#08d9ff", flameB: "#ff218c" },
     glow: { name: "GLOW PHANTOM", primary: "#ff218c", flameA: "#ff218c", flameB: "#8d35ff" },
     spark: { name: "SPARK VOLT", primary: "#8cf126", flameA: "#8cf126", flameB: "#ffd11a" },
-    rex: { name: "REX ROCKET", primary: "#ff9e18", flameA: "#ffd11a", flameB: "#ff218c" }
+    rex: { name: "REX ROCKET", primary: "#ff9e18", flameA: "#ffd11a", flameB: "#ff218c" },
+    nova: { name: "NOVA STARFOX", primary: "#ffd11a", flameA: "#ffd11a", flameB: "#08d9ff" },
+    void: { name: "VOID WYRM", primary: "#a855f7", flameA: "#d8b4fe", flameB: "#ff218c" }
   };
 
   function getActiveBuddy() {
@@ -346,6 +348,60 @@ function sky() {
       x.fillRect(-10, -2, 5, 4);
       x.fillRect(0, -2, 5, 4);
       x.fillStyle = "#ff9e18";
+      x.fillRect(-9, 18, 7, 8);
+      x.fillRect(2, 18, 7, 8);
+    } else if (buddy === "nova") {
+      // NOVA Star Fox Jumper
+      x.fillStyle = "#ffd11a";
+      x.beginPath();
+      x.moveTo(-12, -24); x.lineTo(-16, -36); x.lineTo(-4, -25);
+      x.moveTo(12, -24); x.lineTo(16, -36); x.lineTo(4, -25);
+      x.fill();
+
+      x.fillStyle = "#ffd11a";
+      x.fillRect(-14, -25, 28, 20);
+      x.fillStyle = "#0a102d";
+      x.fillRect(-10, -19, 20, 9);
+      x.fillStyle = "#08d9ff";
+      x.fillRect(-7, -17, 5, 4);
+      x.fillRect(2, -17, 5, 4);
+
+      x.fillStyle = "#161233";
+      x.fillRect(-11, -4, 22, 22);
+      x.strokeStyle = "#ffd11a";
+      x.lineWidth = 2;
+      x.strokeRect(-11, -4, 22, 22);
+      x.fillStyle = "#08d9ff";
+      x.fillRect(-3, 3, 6, 8);
+
+      x.fillStyle = "#ffd11a";
+      x.fillRect(-9, 18, 7, 8);
+      x.fillRect(2, 18, 7, 8);
+    } else if (buddy === "void") {
+      // VOID Abyssal Wyrm Jumper
+      x.fillStyle = "#d8b4fe";
+      x.beginPath();
+      x.moveTo(-10, -24); x.lineTo(-17, -36); x.lineTo(-3, -25);
+      x.moveTo(10, -24); x.lineTo(17, -36); x.lineTo(3, -25);
+      x.fill();
+
+      x.fillStyle = "#a855f7";
+      x.fillRect(-14, -25, 28, 20);
+      x.fillStyle = "#0b061a";
+      x.fillRect(-10, -19, 20, 9);
+      x.fillStyle = "#ff218c";
+      x.fillRect(-7, -17, 4, 4);
+      x.fillRect(3, -17, 4, 4);
+
+      x.fillStyle = "#0f0826";
+      x.fillRect(-11, -4, 22, 22);
+      x.strokeStyle = "#a855f7";
+      x.lineWidth = 2;
+      x.strokeRect(-11, -4, 22, 22);
+      x.fillStyle = "#ff218c";
+      x.beginPath(); x.arc(0, 7, 4, 0, Math.PI * 2); x.fill();
+
+      x.fillStyle = "#a855f7";
       x.fillRect(-9, 18, 7, 8);
       x.fillRect(2, 18, 7, 8);
     } else {

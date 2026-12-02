@@ -75,7 +75,9 @@ function bubble() {
     bit: { name: "BIT", primary: "#08d9ff" },
     glow: { name: "GLOW", primary: "#ff218c" },
     spark: { name: "SPARK", primary: "#8cf126" },
-    rex: { name: "REX", primary: "#ff9e18" }
+    rex: { name: "REX", primary: "#ff9e18" },
+    nova: { name: "NOVA", primary: "#ffd11a" },
+    void: { name: "VOID", primary: "#a855f7" }
   };
 
   function getActiveBuddy() {
@@ -595,6 +597,34 @@ function bubble() {
       x.fillStyle = "#ffd11a";
       x.fillRect(-10 + ex * 0.5, -8 + ey, 5, 5);
       x.fillRect(5 + ex * 0.5, -8 + ey, 5, 5);
+    } else if (buddy === "nova") {
+      // NOVA Star Fox Gunner
+      x.fillStyle = "#ffd11a";
+      x.beginPath();
+      x.moveTo(-14, -17); x.lineTo(-21, -32); x.lineTo(-5, -19);
+      x.moveTo(14, -17); x.lineTo(21, -32); x.lineTo(5, -19);
+      x.fill();
+      x.fillStyle = "#ffd11a";
+      x.fillRect(-21, -18, 42, 34);
+      x.fillStyle = "#0a102d";
+      x.fillRect(-15, -12, 30, 14);
+      x.fillStyle = "#08d9ff";
+      x.fillRect(-10 + ex * 0.5, -7 + ey, 5, 5);
+      x.fillRect(5 + ex * 0.5, -7 + ey, 5, 5);
+    } else if (buddy === "void") {
+      // VOID Abyssal Wyrm Gunner
+      x.fillStyle = "#d8b4fe";
+      x.beginPath();
+      x.moveTo(-14, -17); x.lineTo(-23, -33); x.lineTo(-4, -19);
+      x.moveTo(14, -17); x.lineTo(23, -33); x.lineTo(4, -19);
+      x.fill();
+      x.fillStyle = "#a855f7";
+      x.fillRect(-21, -18, 42, 34);
+      x.fillStyle = "#0b061a";
+      x.fillRect(-15, -12, 30, 14);
+      x.fillStyle = "#ff218c";
+      x.fillRect(-10 + ex * 0.5, -7 + ey, 5, 5);
+      x.fillRect(5 + ex * 0.5, -7 + ey, 5, 5);
     } else {
       x.strokeStyle = "#08d9ff";
       x.lineWidth = 2;

@@ -104,7 +104,9 @@ function croak() {
     bit: { primary: "#08d9ff", glow: "rgba(8, 217, 255, 0.25)" },
     glow: { primary: "#ff218c", glow: "rgba(255, 33, 140, 0.25)" },
     spark: { primary: "#8cf126", glow: "rgba(140, 241, 38, 0.25)" },
-    rex: { primary: "#ff9e18", glow: "rgba(255, 158, 24, 0.25)" }
+    rex: { primary: "#ff9e18", glow: "rgba(255, 158, 24, 0.25)" },
+    nova: { primary: "#ffd11a", glow: "rgba(255, 209, 26, 0.28)" },
+    void: { primary: "#a855f7", glow: "rgba(168, 85, 247, 0.28)" }
   };
 
   function getActiveBuddy() {
@@ -427,6 +429,35 @@ function croak() {
       x.fillRect(-7, -5, 14, 6);
       x.fillStyle = "#08d9ff";
       x.fillRect(-5, -3, 4, 3); x.fillRect(2, -3, 4, 3);
+    } else if (buddy === "nova") {
+      // NOVA golden star fox hopper
+      x.fillStyle = "#b58b00";
+      x.fillRect(-13, 6, 6, 6);
+      x.fillRect(7, 6, 6, 6);
+      x.fillStyle = "#ffd11a";
+      x.beginPath(); x.moveTo(-11, -8); x.lineTo(-10, -18); x.lineTo(-4, -10); x.fill();
+      x.beginPath(); x.moveTo(11, -8); x.lineTo(10, -18); x.lineTo(4, -10); x.fill();
+      x.beginPath(); x.roundRect(-12, -10, 24, 20, 5); x.fill();
+      x.fillStyle = "#0a102d";
+      x.fillRect(-9, -6, 18, 7);
+      x.fillStyle = "#08d9ff";
+      x.fillRect(-6, -4, 4, 3);
+      x.fillRect(2, -4, 4, 3);
+    } else if (buddy === "void") {
+      // VOID abyssal violet wyrm hopper
+      x.fillStyle = "#6b21a8";
+      x.fillRect(-13, 6, 6, 6);
+      x.fillRect(7, 6, 6, 6);
+      x.fillStyle = "#d8b4fe";
+      x.beginPath(); x.moveTo(-11, -8); x.lineTo(-12, -19); x.lineTo(-3, -10); x.fill();
+      x.beginPath(); x.moveTo(11, -8); x.lineTo(12, -19); x.lineTo(3, -10); x.fill();
+      x.fillStyle = "#a855f7";
+      x.beginPath(); x.roundRect(-12, -10, 24, 20, 5); x.fill();
+      x.fillStyle = "#0b061a";
+      x.fillRect(-9, -6, 18, 7);
+      x.fillStyle = "#ff218c";
+      x.fillRect(-6, -4, 4, 3);
+      x.fillRect(2, -4, 4, 3);
     } else {
       // REX orange cyber-dino hopper
       x.fillStyle = "#c86d0a";

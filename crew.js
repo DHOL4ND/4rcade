@@ -1,17 +1,29 @@
-/* DHØL ARCADE — Interactive Crew, Evolution (Lv.1 Baby -> Lv.5 Titan) & Passive Buffs */
+/* DHØL ARCADE — Interactive Crew, Coin Unlock Economy, Evolution (Lv.1->Lv.5) & Passive Buffs */
 (() => {
   const BUDDY_KEY = "dhol_buddy";
+  const COINS_KEY = "dhol_coins";
+  const UNLOCKED_KEY = "dhol_unlocked";
   const SCAN_KEY = "dhol_scanlines";
   const SFX_KEY = "dhol_sfx";
   const XP_PREFIX = "dhol_xp_";
   const DAILY_XP_PREFIX = "dhol_daily_xp_";
+  const OWNER_KEY = "dhol_owner_uid";
+
+  const RANK_TIERS = [
+    { tier: "ROOKIE", min: 0, color: "#a6a8c0" },
+    { tier: "CHALLENGER", min: 1000, color: "#8cf126" },
+    { tier: "ACE PILOT", min: 3000, color: "#08d9ff" },
+    { tier: "CYBER MASTER", min: 6000, color: "#c084fc" },
+    { tier: "GRANDMASTER", min: 10000, color: "#ff218c" },
+    { tier: "ARCADE TITAN", min: 16000, color: "#ffd11a" }
+  ];
 
   const LEVELS = [
-    { level: 1, xp: 0,    names: { bit: "BABY BIT",       glow: "BABY WISP",     spark: "BABY SPARK",    rex: "BABY REX" } },
-    { level: 2, xp: 500,  names: { bit: "SCORE BOT",      glow: "LAB PHANTOM",   spark: "VOLT IMP",      rex: "TURBO DINO" } },
-    { level: 3, xp: 1800, names: { bit: "CYBER MECH",     glow: "WRAITH KNIGHT", spark: "STORM STRIKER", rex: "RAPTOR ACE" } },
-    { level: 4, xp: 4500, names: { bit: "MEGA FRAME",     glow: "PHANTOM LORD",  spark: "OVERLORD CORE", rex: "MECHA KAIJU" } },
-    { level: 5, xp: 9500, names: { bit: "TITAN COLOSSUS", glow: "TITAN SPECTRE", spark: "TITAN STORM",   rex: "TITAN KAIJU" } }
+    { level: 1, xp: 0,    names: { bit: "BABY BIT",       glow: "BABY WISP",     spark: "BABY SPARK",    rex: "BABY REX",     nova: "BABY KIT",        void: "VOID HATCHLING" } },
+    { level: 2, xp: 500,  names: { bit: "SCORE BOT",      glow: "LAB PHANTOM",   spark: "VOLT IMP",      rex: "TURBO DINO",   nova: "STAR FOX",        void: "SHADOW IMP" } },
+    { level: 3, xp: 1800, names: { bit: "CYBER MECH",     glow: "WRAITH KNIGHT", spark: "STORM STRIKER", rex: "RAPTOR ACE",   nova: "ASTRAL ACE",      void: "ABYSS DRAKE" } },
+    { level: 4, xp: 4500, names: { bit: "MEGA FRAME",     glow: "PHANTOM LORD",  spark: "OVERLORD CORE", rex: "MECHA KAIJU",  nova: "SOLAR VALKYRIE",  void: "ECLIPSE WYRM" } },
+    { level: 5, xp: 9500, names: { bit: "TITAN COLOSSUS", glow: "TITAN SPECTRE", spark: "TITAN STORM",   rex: "TITAN KAIJU",  nova: "TITAN CELESTIAL", void: "TITAN OVERLORD" } }
   ];
 
   const GAMES = [
@@ -35,6 +47,7 @@
       id: "bit",
       name: "BIT",
       role: "01 · SCOREKEEPER",
+      cost: 0,
       buffTitle: "BUFF: LIVE SCORE TICKER",
       buffDesc: "Pins a live scrolling high-score ticker below the header.",
       sfx: "coin"
@@ -43,6 +56,7 @@
       id: "glow",
       name: "GLOW",
       role: "02 · LAB PHANTOM",
+      cost: 150,
       buffTitle: "BUFF: MYSTERY SPOTLIGHT",
       buffDesc: "Highlights new & untried games across the arcade.",
       sfx: "pop"
@@ -51,6 +65,7 @@
       id: "spark",
       name: "SPARK",
       role: "03 · POWER CORE",
+      cost: 300,
       buffTitle: "BUFF: CARD OVERCHARGE",
       buffDesc: "Charges game cards with power-up FX when hovered.",
       sfx: "powerup"
@@ -59,35 +74,217 @@
       id: "rex",
       name: "REX",
       role: "04 · TURBO RACER",
+      cost: 500,
       buffTitle: "BUFF: TURBO SCROLL 1.7x",
       buffDesc: "Boosts page scroll speed & background motion pace.",
       sfx: "dash"
+    },
+    nova: {
+      id: "nova",
+      name: "NOVA",
+      role: "05 · STAR FOX",
+      cost: 800,
+      buffTitle: "BUFF: COIN MINT +35%",
+      buffDesc: "Mints +35% bonus Coins from gameplay & records.",
+      sfx: "coin"
+    },
+    void: {
+      id: "void",
+      name: "VOID",
+      role: "06 · ABYSSAL WYRM",
+      cost: 1400,
+      buffTitle: "BUFF: HYPER XP +40%",
+      buffDesc: "Accelerates mascot evolution XP by +40% every run.",
+      sfx: "victory"
     }
   };
 
-  const CREW_ORDER = ["bit", "glow", "spark", "rex"];
+  const CREW_ORDER = ["bit", "glow", "spark", "rex", "nova", "void"];
   let libraryObserver = null;
   let turboWheelBound = false;
   let sparkHoverBound = false;
   let lastSparkTime = 0;
+  let hydratedUid = null;
+  let suppressHighReward = false;
+  let latestLeaderboard = [];
+  let leaderboardUnsub = null;
+  let activeModalKind = null;
+  let lastAuthError = "";
+
+  function escHtml(val) {
+    return String(val ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function safeAvatarUrl(url) {
+    const raw = String(url || "").trim();
+    return /^https?:\/\//i.test(raw) ? raw : "";
+  }
+
+  function getRankInfo(totalScore) {
+    if (window.DHOL_AUTH?.getRankInfo) {
+      return window.DHOL_AUTH.getRankInfo(totalScore);
+    }
+    const score = Math.max(0, Math.floor(Number(totalScore) || 0));
+    let cur = RANK_TIERS[0];
+    let next = RANK_TIERS[1];
+    for (let i = 0; i < RANK_TIERS.length; i++) {
+      if (score >= RANK_TIERS[i].min) {
+        cur = RANK_TIERS[i];
+        next = RANK_TIERS[i + 1] || null;
+      }
+    }
+    const pct = next
+      ? Math.max(0, Math.min(100, Math.round(((score - cur.min) / (next.min - cur.min)) * 100)))
+      : 100;
+    return {
+      tier: cur.tier,
+      color: cur.color,
+      min: cur.min,
+      nextTier: next ? next.tier : null,
+      nextMin: next ? next.min : cur.min,
+      pct
+    };
+  }
+
+  function triggerCloudSync(immediate = false) {
+    window.DHOL_AUTH?.scheduleSync?.(collectLocalState, immediate);
+  }
 
   function readScore(id) {
     try { return Number(localStorage.getItem(`dhol_${id}`)) || 0; } catch { return 0; }
   }
 
+  /* =========================================================
+     COIN & UNLOCK SYSTEM
+     ========================================================= */
+  function getCoins() {
+    try {
+      const raw = localStorage.getItem(COINS_KEY);
+      if (raw === null) {
+        // Seed modest starter coins if player already played games before update
+        let playedBonus = 0;
+        for (const g of GAMES) {
+          if (readScore(g.id) > 0) playedBonus += 25;
+        }
+        localStorage.setItem(COINS_KEY, String(playedBonus));
+        return playedBonus;
+      }
+      return Math.max(0, Math.floor(Number(raw) || 0));
+    } catch {
+      return 0;
+    }
+  }
+
+  function setCoins(val, skipSync = false) {
+    const next = Math.max(0, Math.floor(val));
+    try { localStorage.setItem(COINS_KEY, String(next)); } catch {}
+    syncCoinDisplays(next);
+    if (!skipSync) triggerCloudSync(false);
+    return next;
+  }
+
+  function addCoins(amount) {
+    const gain = Math.max(0, Math.floor(amount));
+    if (!gain) return getCoins();
+    return setCoins(getCoins() + gain);
+  }
+
+  function spendCoins(amount) {
+    const cost = Math.max(0, Math.floor(amount));
+    const cur = getCoins();
+    if (cur < cost) return false;
+    setCoins(cur - cost);
+    return true;
+  }
+
+  function getUnlocked() {
+    try {
+      const raw = localStorage.getItem(UNLOCKED_KEY);
+      if (!raw) {
+        const init = ["bit"];
+        localStorage.setItem(UNLOCKED_KEY, JSON.stringify(init));
+        return init;
+      }
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed) ? parsed.filter(id => CREW[id]) : ["bit"];
+      if (!list.includes("bit")) list.unshift("bit");
+      return [...new Set(list)];
+    } catch {
+      return ["bit"];
+    }
+  }
+
+  function isUnlocked(id) {
+    if (id === "bit") return true;
+    return getUnlocked().includes(id);
+  }
+
+  function unlockBuddy(id) {
+    if (!CREW[id]) return { ok: false, reason: "invalid" };
+    if (isUnlocked(id)) return { ok: true, already: true, coins: getCoins() };
+    const cost = CREW[id].cost || 0;
+    if (!spendCoins(cost)) {
+      return { ok: false, reason: "insufficient", needed: cost - getCoins(), cost };
+    }
+    const list = getUnlocked();
+    list.push(id);
+    try { localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...new Set(list)])); } catch {}
+    setBuddy(id, true);
+    triggerCloudSync(true);
+    window.DHOL_SFX?.play("victory");
+    return { ok: true, cost, coins: getCoins() };
+  }
+
+  function syncCoinDisplays(val = getCoins()) {
+    const numStr = val.toLocaleString("en-US");
+    const crewEl = document.getElementById("crew-coins");
+    if (crewEl) crewEl.textContent = numStr;
+    const headerVal = document.querySelector("#header-coin-wallet b");
+    if (headerVal) headerVal.textContent = numStr;
+    const libCoins = document.getElementById("lib-coins");
+    if (libCoins) libCoins.textContent = numStr;
+    const cabCoins = document.getElementById("cab-coins");
+    if (cabCoins) cabCoins.textContent = numStr;
+  }
+
+  function renderHeaderCoins() {
+    const header = document.querySelector(".header");
+    if (!header) return;
+    let wallet = document.getElementById("header-coin-wallet");
+    if (!wallet) {
+      wallet = document.createElement("a");
+      wallet.id = "header-coin-wallet";
+      wallet.className = "coin-wallet";
+      wallet.href = "index.html#crew";
+      wallet.title = "Your Arcade Coins — unlock new mascots in Meet the Crew!";
+      const themeBtn = header.querySelector(".theme-toggle");
+      if (themeBtn) themeBtn.insertAdjacentElement("beforebegin", wallet);
+      else header.appendChild(wallet);
+    }
+    wallet.innerHTML = `🪙 <b>${getCoins().toLocaleString("en-US")}</b>`;
+  }
+
   function getBuddy() {
     try {
       const b = localStorage.getItem(BUDDY_KEY);
-      return CREW[b] ? b : "bit";
+      if (CREW[b] && isUnlocked(b)) return b;
+      return "bit";
     } catch {
       return "bit";
     }
   }
 
-  function setBuddy(id) {
-    if (!CREW[id]) return;
+  function setBuddy(id, skipSync = false) {
+    if (!CREW[id] || !isUnlocked(id)) return false;
     try { localStorage.setItem(BUDDY_KEY, id); } catch {}
     applyPassiveBuff(id);
+    if (!skipSync) triggerCloudSync(false);
+    return true;
   }
 
   function getXp(id = getBuddy()) {
@@ -126,13 +323,15 @@
 
   function addXp(id, amount) {
     const key = CREW[id] ? id : getBuddy();
-    const gain = Math.max(0, Math.floor(amount));
-    if (!gain) return { leveledUp: false, info: getLevelInfo(key) };
+    const mult = key === "void" ? 1.4 : 1;
+    const gain = Math.max(0, Math.floor(amount * mult));
+    if (!gain) return { leveledUp: false, actualGain: 0, info: getLevelInfo(key) };
     const before = getLevel(key);
     const nextXp = getXp(key) + gain;
     try { localStorage.setItem(XP_PREFIX + key, String(nextXp)); } catch {}
     const info = getLevelInfo(key);
-    return { leveledUp: info.level > before, prevLevel: before, info };
+    triggerCloudSync(info.level > before);
+    return { leveledUp: info.level > before, prevLevel: before, actualGain: gain, info };
   }
 
   function isScanlinesOn() {
@@ -225,6 +424,12 @@
     if (id === "rex") {
       return `<div class="mascot rex lv-${lv}">${evoShell}<span class="m-spikes"><i></i><i></i><i></i></span><span class="m-head"><span class="m-goggles"></span><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-snout"></i></span><span class="m-body"><i class="m-arm"></i><i class="m-scarf"></i></span><span class="m-tail"></span></div>`;
     }
+    if (id === "nova") {
+      return `<div class="mascot nova lv-${lv}">${evoShell}<span class="m-ear l"></span><span class="m-ear r"></span><span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i></span></span><span class="m-body"><i class="m-star">✦</i></span><span class="m-tail"></span></div>`;
+    }
+    if (id === "void") {
+      return `<div class="mascot void lv-${lv}">${evoShell}<span class="m-horn l"></span><span class="m-horn r"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-fangs"></i></span><span class="m-body"><i class="m-core">◆</i></span><span class="m-tail"></span></div>`;
+    }
     return `<div class="mascot bit lv-${lv}">${evoShell}<span class="m-antenna"></span><span class="m-ear l"></span><span class="m-ear r"></span><span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span><span class="m-body"><i class="m-badge"></i></span></div>`;
   }
 
@@ -238,7 +443,6 @@
     ctx.save();
     ctx.translate(x, y);
 
-    // Lv.3+ Rotating Aura Ring
     if (level >= 3) {
       ctx.save();
       ctx.rotate(sec * (level >= 5 ? 2.4 : 1.4));
@@ -252,20 +456,17 @@
       ctx.restore();
     }
 
-    // Lv.4+ Sweeping Mega / Titan Wings
     if (level >= 4) {
       const span = level >= 5 ? radius * 1.45 : radius * 1.15;
       const flap = Math.sin(sec * 7) * 2.5;
       ctx.fillStyle = color;
       ctx.globalAlpha = level >= 5 ? 0.55 : 0.38;
-      // Left wing
       ctx.beginPath();
       ctx.moveTo(-radius * 0.45, -2);
       ctx.lineTo(-span, -radius * 0.8 + flap);
       ctx.lineTo(-span * 0.75, radius * 0.5 + flap * 0.5);
       ctx.closePath();
       ctx.fill();
-      // Right wing
       ctx.beginPath();
       ctx.moveTo(radius * 0.45, -2);
       ctx.lineTo(span, -radius * 0.8 + flap);
@@ -274,7 +475,6 @@
       ctx.fill();
     }
 
-    // Lv.5 Titan Gold Halo + Crown Spikes
     if (level >= 5) {
       ctx.globalAlpha = 0.92;
       ctx.fillStyle = "#ffd11a";
@@ -464,6 +664,12 @@
     if (id === "spark") {
       return `SPARK LV.${lvl.level} · ${lvl.stageName}<br>HOVER CARDS FOR FX!`;
     }
+    if (id === "nova") {
+      return `NOVA LV.${lvl.level} · ${lvl.stageName}<br>+35% BONUS COINS!`;
+    }
+    if (id === "void") {
+      return `VOID LV.${lvl.level} · ${lvl.stageName}<br>+40% HYPER XP!`;
+    }
     return daily.done
       ? `REX LV.${lvl.level} · ${lvl.stageName}<br>DAILY CLEARED ✓`
       : `REX LV.${lvl.level} · ${lvl.stageName}<br>TURBO SCROLL 1.7x`;
@@ -474,18 +680,27 @@
     if (!wrap) return;
     const id = getBuddy();
     const lv = getLevel(id);
+    const unlocked = getUnlocked();
+    const hint = unlocked.length > 1
+      ? "Click to switch unlocked buddy"
+      : "Earn Coins to unlock more mascots in Crew!";
     wrap.dataset.buddy = id;
     wrap.innerHTML = `
-      <button class="hero-buddy-trigger" type="button" title="Click to switch active buddy & passive buff">
+      <button class="hero-buddy-trigger" type="button" title="${hint}">
         ${mascotHtml(id, lv)}
       </button>
-      <a class="buddy-bubble" href="#crew" title="View Crew, Evolution & Passive Buffs">${heroBubbleText(id)}</a>
+      <a class="buddy-bubble" href="#crew" title="View Crew, Coin Shop & Evolution">${heroBubbleText(id)}</a>
     `;
     const btn = wrap.querySelector(".hero-buddy-trigger");
     if (btn) {
       btn.addEventListener("click", () => {
-        const nextIdx = (CREW_ORDER.indexOf(getBuddy()) + 1) % CREW_ORDER.length;
-        const nextId = CREW_ORDER[nextIdx];
+        const list = getUnlocked();
+        if (list.length <= 1) {
+          location.hash = "#crew";
+          return;
+        }
+        const nextIdx = (list.indexOf(getBuddy()) + 1) % list.length;
+        const nextId = list[nextIdx];
         setBuddy(nextId);
         playMascotSfx(nextId);
         renderHeroBuddy();
@@ -495,7 +710,7 @@
   }
 
   function selectBuddy(id, cardEl = null) {
-    if (!CREW[id]) return;
+    if (!CREW[id] || !isUnlocked(id)) return;
     setBuddy(id);
     playMascotSfx(id);
     renderHeroBuddy();
@@ -509,32 +724,81 @@
     }
   }
 
+  function tryUnlockCard(id, cardEl) {
+    const res = unlockBuddy(id);
+    if (res.ok) {
+      renderHeroBuddy();
+      renderCrewCards();
+      renderLibraryBar();
+      syncCoinDisplays();
+      const el = document.querySelector(`.crew-card[data-buddy="${id}"]`);
+      if (el) {
+        el.classList.remove("just-unlocked");
+        void el.offsetWidth;
+        el.classList.add("just-unlocked");
+      }
+    } else {
+      window.DHOL_SFX?.play("crash");
+      if (cardEl) {
+        cardEl.classList.remove("shake-denied");
+        void cardEl.offsetWidth;
+        cardEl.classList.add("shake-denied");
+        const btn = cardEl.querySelector(".crew-unlock");
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = `NEED ${res.needed} MORE 🪙`;
+          setTimeout(() => { if (btn) btn.textContent = orig; }, 1100);
+        }
+      }
+    }
+  }
+
   function renderCrewCards() {
     const grid = document.querySelector(".crew-grid");
     if (!grid) return;
     const activeId = getBuddy();
+    const coins = getCoins();
     const stats = getStats();
     const daily = getDailyChallenge();
     const sfxOn = isSfxOn();
     const scanOn = isScanlinesOn();
     const nextUnplayed = stats.unplayed[0] || GAMES[0];
 
+    syncCoinDisplays(coins);
+
     grid.querySelectorAll(".crew-card").forEach(card => {
       const id = card.dataset.buddy || (card.classList.contains("bit-card") ? "bit"
         : card.classList.contains("glow-card") ? "glow"
         : card.classList.contains("spark-card") ? "spark"
-        : card.classList.contains("rex-card") ? "rex" : null);
+        : card.classList.contains("rex-card") ? "rex"
+        : card.classList.contains("nova-card") ? "nova"
+        : card.classList.contains("void-card") ? "void" : null);
       if (!id) return;
 
       const info = CREW[id];
+      const unlocked = isUnlocked(id);
       const lvl = getLevelInfo(id);
-      const isActive = id === activeId;
+      const isActive = unlocked && id === activeId;
       card.classList.toggle("active", isActive);
       card.classList.toggle("active-buddy", isActive);
+      card.classList.toggle("is-locked", !unlocked);
       card.dataset.buddy = id;
       card.setAttribute("aria-pressed", isActive ? "true" : "false");
 
-      // Sync card mascot sprite to its current Evolution Level (Lv.1 Baby -> Lv.5 Titan)
+      // Lock / Coin price badge on top right when locked
+      let lockTag = card.querySelector(".crew-lock-tag");
+      if (!unlocked) {
+        if (!lockTag) {
+          lockTag = document.createElement("span");
+          lockTag.className = "crew-lock-tag";
+          card.appendChild(lockTag);
+        }
+        lockTag.textContent = `🔒 ${info.cost.toLocaleString("en-US")} 🪙`;
+      } else if (lockTag) {
+        lockTag.remove();
+      }
+
+      // Sync card mascot sprite to its current Evolution Level
       let stage = card.querySelector(".mascot-stage");
       const curMascot = card.querySelector(".mascot");
       if (!stage && curMascot) {
@@ -570,6 +834,12 @@
         const unit = daily.game.unit === "m" ? "m" : "";
         metaHtml = `<div class="crew-stat"><span>DAILY <b>${daily.game.short}</b></span><span>${daily.done ? "<b class=\"done\">CLEARED ✓</b>" : `GOAL <b>${daily.target}${unit}</b>`}</span></div>`;
         actionHtml = `<a class="crew-action" href="game.html?game=${encodeURIComponent(daily.game.id)}">${daily.done ? "REPLAY DAILY →" : "ACCEPT CHALLENGE →"}</a>`;
+      } else if (id === "nova") {
+        metaHtml = `<div class="crew-stat"><span>WALLET <b>${coins} 🪙</b></span><span>BONUS <b>+35%</b></span></div>`;
+        actionHtml = `<a class="crew-action" href="games.html">🪙 FARM COINS →</a>`;
+      } else if (id === "void") {
+        metaHtml = `<div class="crew-stat"><span>STAGE <b>LV.${lvl.level}/5</b></span><span>XP RATE <b>+40%</b></span></div>`;
+        actionHtml = `<button class="crew-action" type="button" data-action="action-pick">◆ HUNT TITAN XP →</button>`;
       }
 
       const xpLabel = lvl.isMax ? "MAX TITAN" : `${lvl.xp.toLocaleString("en-US")}/${lvl.nextXp.toLocaleString("en-US")} XP`;
@@ -585,6 +855,16 @@
         </div>
       `;
 
+      const canAfford = coins >= info.cost;
+      const bottomButtons = unlocked
+        ? `${actionHtml}
+           <button class="crew-equip ${isActive ? "is-active" : ""}" type="button" data-equip="${id}">
+             ${isActive ? "✓ BUFF ACTIVE" : "★ ACTIVATE BUDDY"}
+           </button>`
+        : `<button class="crew-unlock ${canAfford ? "can-afford" : "locked-poor"}" type="button" data-unlock="${id}">
+             ${canAfford ? `🔓 UNLOCK · ${info.cost.toLocaleString("en-US")} 🪙` : `🔒 NEED ${info.cost.toLocaleString("en-US")} COINS`}
+           </button>`;
+
       let tools = card.querySelector(".crew-tools");
       if (!tools) {
         tools = document.createElement("div");
@@ -599,10 +879,7 @@
         </div>
         ${metaHtml}
         <div class="crew-buttons">
-          ${actionHtml}
-          <button class="crew-equip ${isActive ? "is-active" : ""}" type="button" data-equip="${id}">
-            ${isActive ? "✓ BUFF ACTIVE" : "★ ACTIVATE BUDDY"}
-          </button>
+          ${bottomButtons}
         </div>
       `;
     });
@@ -611,6 +888,13 @@
       grid.dataset.crewBound = "1";
       grid.addEventListener("click", e => {
         if (e.target.closest("a.crew-action")) return;
+
+        const unlockBtn = e.target.closest("[data-unlock]");
+        if (unlockBtn) {
+          const uid = unlockBtn.dataset.unlock;
+          tryUnlockCard(uid, unlockBtn.closest(".crew-card"));
+          return;
+        }
 
         const actionBtn = e.target.closest("[data-action]");
         if (actionBtn) {
@@ -641,8 +925,15 @@
         const id = card.dataset.buddy || (card.classList.contains("bit-card") ? "bit"
           : card.classList.contains("glow-card") ? "glow"
           : card.classList.contains("spark-card") ? "spark"
-          : card.classList.contains("rex-card") ? "rex" : null);
-        if (id) selectBuddy(id, card);
+          : card.classList.contains("rex-card") ? "rex"
+          : card.classList.contains("nova-card") ? "nova"
+          : card.classList.contains("void-card") ? "void" : null);
+        if (!id) return;
+        if (!isUnlocked(id)) {
+          tryUnlockCard(id, card);
+        } else {
+          selectBuddy(id, card);
+        }
       });
     }
   }
@@ -661,39 +952,51 @@
     const info = CREW[id];
     const lvl = getLevelInfo(id);
     const daily = getDailyChallenge();
+    const unlocked = getUnlocked();
     const xpLabel = lvl.isMax ? "MAX TITAN" : `${lvl.xp}/${lvl.nextXp} XP`;
+    const canSwitch = unlocked.length > 1;
 
     bar.dataset.buddy = id;
     bar.innerHTML = `
       <div class="crew-bar-left">
-        <div class="crew-bar-avatar" title="Click to switch buddy & passive buff">${mascotHtml(id, lvl.level)}</div>
+        <div class="crew-bar-avatar" title="${canSwitch ? "Click to switch unlocked buddy" : "Earn Coins to unlock more mascots"}">${mascotHtml(id, lvl.level)}</div>
         <div class="crew-bar-copy">
           <span class="crew-bar-tag">LV.${lvl.level} · ${lvl.stageName} · ${info.buffTitle}</span>
-          <strong>${info.name}</strong>
+          <strong>${info.name} · 🪙 <span id="lib-coins">${getCoins().toLocaleString("en-US")}</span></strong>
           <p>${info.buffDesc} (${xpLabel})</p>
         </div>
       </div>
       <div class="crew-bar-actions">
         <button class="crew-bar-btn" type="button" data-lib-act="surprise">🎲 SURPRISE ME</button>
         <a class="crew-bar-btn primary" href="game.html?game=${encodeURIComponent(daily.game.id)}">🏆 DAILY: ${daily.game.short}</a>
-        <button class="crew-bar-btn ghost" type="button" data-lib-act="switch">⇄ BUDDY</button>
+        ${canSwitch
+          ? `<button class="crew-bar-btn ghost" type="button" data-lib-act="switch">⇄ BUDDY (${unlocked.length}/6)</button>`
+          : `<a class="crew-bar-btn ghost" href="index.html#crew">🔓 SHOP (${unlocked.length}/6)</a>`}
       </div>
     `;
 
     const switchBuddy = () => {
-      const next = CREW_ORDER[(CREW_ORDER.indexOf(getBuddy()) + 1) % CREW_ORDER.length];
+      const list = getUnlocked();
+      if (list.length <= 1) return;
+      const next = list[(list.indexOf(getBuddy()) + 1) % list.length];
       setBuddy(next);
       playMascotSfx(next);
       renderLibraryBar();
     };
-    bar.querySelector(".crew-bar-avatar")?.addEventListener("click", switchBuddy);
-    bar.querySelector('[data-lib-act="switch"]')?.addEventListener("click", switchBuddy);
+    if (canSwitch) {
+      bar.querySelector(".crew-bar-avatar")?.addEventListener("click", switchBuddy);
+      bar.querySelector('[data-lib-act="switch"]')?.addEventListener("click", switchBuddy);
+    }
     bar.querySelector('[data-lib-act="surprise"]')?.addEventListener("click", () => {
       playMascotSfx("glow");
       const pick = pickSurpriseGame();
       location.href = `game.html?game=${encodeURIComponent(pick.id)}`;
     });
   }
+
+  let cabinetUpdateFn = null;
+  let sessionEarnedXp = 0;
+  let sessionEarnedCoins = 0;
 
   function renderCabinetBuddy() {
     const controls = document.getElementById("controls");
@@ -735,6 +1038,10 @@
         ? "🎲 RANDOM GAME"
         : id === "spark"
         ? (isScanlinesOn() ? "▤ CRT ON" : "▢ CRT OFF")
+        : id === "nova"
+        ? "🪙 +35% COINS ACTIVE"
+        : id === "void"
+        ? "◆ +40% XP ACTIVE"
         : `🏆 DAILY: ${daily.game.short}`;
 
       const xpLabel = lvl.isMax ? "MAX TITAN" : `${lvl.xp}/${lvl.nextXp} XP`;
@@ -749,17 +1056,25 @@
             <span class="cab-buddy-name">${info.name}</span>
             <span class="cab-buddy-level">LV.${lvl.level} · ${lvl.stageName}</span>
             <span class="cab-buddy-role">${info.buffTitle}</span>
+            <span class="cab-run-earn" id="cab-run-earn">RUN: +${sessionEarnedXp} XP · +${sessionEarnedCoins} 🪙</span>
           </div>
           <p class="cab-buddy-text">${customLine || defaultLine}</p>
           <div class="cab-xp-row">
             <div class="cab-xp-bar"><span class="cab-xp-fill" style="width:${lvl.progressPct}%"></span></div>
             <span class="cab-xp-txt">${xpLabel}</span>
+            <span class="cab-coin-txt">🪙 <b id="cab-coins">${getCoins().toLocaleString("en-US")}</b></span>
           </div>
         </div>
         <div class="cab-buddy-actions">
           <button class="cab-buddy-btn" type="button" data-cab-act="power">${powerLabel}</button>
+          <button class="cab-guide-btn" type="button" data-cab-act="guide">? RULES</button>
         </div>
       `;
+
+      panel.querySelector('[data-cab-act="guide"]')?.addEventListener("click", e => {
+        e.currentTarget.blur();
+        openModal("guide");
+      });
 
       panel.querySelector('[data-cab-act="power"]')?.addEventListener("click", e => {
         e.currentTarget.blur();
@@ -780,6 +1095,13 @@
           setScanlines(nextScan);
           playMascotSfx("spark");
           updatePanel(`SPARK: CRT SCANLINES ${nextScan ? "ENABLED" : "DISABLED"}!`);
+        } else if (cur === "nova") {
+          playMascotSfx("nova");
+          updatePanel(`NOVA: +35% BONUS COINS ACTIVE · WALLET: ${getCoins().toLocaleString("en-US")} COINS!`);
+        } else if (cur === "void") {
+          playMascotSfx("void");
+          const li = getLevelInfo("void");
+          updatePanel(`VOID: +40% HYPER XP ACTIVE · ${li.xp}/${li.nextXp} XP!`);
         } else {
           playMascotSfx("rex");
           if (currentGame?.id === daily.game.id) {
@@ -792,36 +1114,64 @@
       });
     }
 
-    function awardPlayXp(rawGain) {
+    cabinetUpdateFn = updatePanel;
+
+    function syncRunBadge() {
+      const badge = document.getElementById("cab-run-earn");
+      if (badge) {
+        badge.textContent = `RUN: +${sessionEarnedXp} XP · +${sessionEarnedCoins} 🪙`;
+      }
+    }
+
+    function awardPlayProgress(xpGain, coinGain) {
       const id = getBuddy();
-      const res = addXp(id, rawGain);
+      const coinMult = id === "nova" ? 1.35 : 1;
+      const actualCoins = Math.floor(coinGain * coinMult);
+      if (actualCoins > 0) {
+        sessionEarnedCoins += actualCoins;
+        addCoins(actualCoins);
+      }
+
+      const res = addXp(id, xpGain);
+      sessionEarnedXp += res.actualGain || 0;
+
       if (res.leveledUp) {
+        sessionEarnedCoins += 50;
+        addCoins(50);
         window.DHOL_SFX?.play("victory");
-        updatePanel(`EVOLVED TO LV.${res.info.level} ${res.info.stageName}!`, true, true);
+        updatePanel(`EVOLVED TO LV.${res.info.level} ${res.info.stageName}! (+50 🪙)`, true, true);
       } else {
         const fill = panel.querySelector(".cab-xp-fill");
         const txt = panel.querySelector(".cab-xp-txt");
         if (fill) fill.style.width = `${res.info.progressPct}%`;
         if (txt) txt.textContent = res.info.isMax ? "MAX TITAN" : `${res.info.xp}/${res.info.nextXp} XP`;
+        syncRunBadge();
       }
     }
 
     updatePanel();
 
-    // Live-refresh ticker, XP reward & buddy celebration when #high updates on a new record
+    // Live-refresh ticker, Coin + XP rewards when #high updates on a new record
     const highEl = document.getElementById("high");
     if (highEl && !highEl.dataset.buddyObserved) {
       highEl.dataset.buddyObserved = "1";
       let lastVal = Number(highEl.textContent) || 0;
       const obs = new MutationObserver(() => {
         const nextVal = Number(highEl.textContent) || 0;
+        if (suppressHighReward) {
+          lastVal = nextVal;
+          return;
+        }
         if (nextVal > lastVal) {
           lastVal = nextVal;
           const id = getBuddy();
           playMascotSfx(id);
           if (id === "bit") syncBitTicker(true);
 
+          const coinMult = id === "nova" ? 1.35 : 1;
+          let coinsEarned = Math.round(25 * coinMult);
           const xpRes = addXp(id, 35);
+          let xpEarned = xpRes.actualGain || 0;
           const daily = getDailyChallenge();
           let dailyBonus = false;
           if (currentGame?.id === daily.game.id && daily.done) {
@@ -829,17 +1179,24 @@
               const dKey = `${DAILY_XP_PREFIX}${daily.seed}_${id}`;
               if (!localStorage.getItem(dKey)) {
                 localStorage.setItem(dKey, "1");
-                addXp(id, 120);
+                const dXp = addXp(id, 120);
+                xpEarned += dXp.actualGain || 0;
+                coinsEarned += Math.round(100 * coinMult);
                 dailyBonus = true;
               }
             } catch {}
           }
+          if (xpRes.leveledUp) coinsEarned += 50;
+          sessionEarnedXp += xpEarned;
+          sessionEarnedCoins += coinsEarned;
+          addCoins(coinsEarned);
+          triggerCloudSync(true);
 
           if (xpRes.leveledUp) {
             window.DHOL_SFX?.play("victory");
-            updatePanel(`EVOLVED TO LV.${xpRes.info.level} ${xpRes.info.stageName}!`, true, true);
+            updatePanel(`EVOLVED TO LV.${xpRes.info.level} ${xpRes.info.stageName}! (+${coinsEarned} 🪙)`, true, true);
           } else {
-            const extra = dailyBonus ? "+155 XP (DAILY!)" : "+35 RECORD XP";
+            const extra = dailyBonus ? `DAILY CLEARED! +${coinsEarned} 🪙` : `+${coinsEarned} 🪙 · +${xpEarned} XP`;
             updatePanel(`${CREW[id].name}: NEW RECORD ${nextVal}! (${extra})`, true);
           }
         } else {
@@ -849,39 +1206,59 @@
       obs.observe(highEl, { childList: true, characterData: true, subtree: true });
     }
 
-    // Track in-game HUD score progress for steady non-trivial XP earning
+    // Track in-game HUD score progress for steady Coin + XP earning
     const mountEl = document.getElementById("mount");
     if (mountEl && !mountEl.dataset.xpObserved) {
       mountEl.dataset.xpObserved = "1";
       const isMeterGame = currentGame?.unit === "m";
       const xpRate = isMeterGame ? 0.1 : 0.03;
+      const coinRate = isMeterGame ? 0.045 : 0.015;
       let lastScore = 0;
       let sessionXp = 0;
+      let sessionCoins = 0;
       let carryXp = 0;
-      const SESSION_CAP = 150;
+      let carryCoins = 0;
+      const SESSION_XP_CAP = 150;
+      const SESSION_COIN_CAP = 80;
 
       const hudObs = new MutationObserver(() => {
         const scoreNode = mountEl.querySelector(".hud span:first-child b");
         if (!scoreNode) return;
         const val = parseInt(String(scoreNode.textContent).replace(/[^0-9]/g, ""), 10) || 0;
         if (val < lastScore) {
-          // New run / restart detected
           lastScore = val;
           sessionXp = 0;
+          sessionCoins = 0;
           carryXp = 0;
+          carryCoins = 0;
+          sessionEarnedXp = 0;
+          sessionEarnedCoins = 0;
+          syncRunBadge();
           return;
         }
         const delta = val - lastScore;
         if (delta > 0) {
           lastScore = val;
-          if (sessionXp < SESSION_CAP) {
+          let grantXp = 0;
+          let grantCoins = 0;
+          if (sessionXp < SESSION_XP_CAP) {
             carryXp += delta * xpRate;
             if (carryXp >= 1) {
-              const grant = Math.min(Math.floor(carryXp), SESSION_CAP - sessionXp);
-              carryXp -= grant;
-              sessionXp += grant;
-              if (grant > 0) awardPlayXp(grant);
+              grantXp = Math.min(Math.floor(carryXp), SESSION_XP_CAP - sessionXp);
+              carryXp -= grantXp;
+              sessionXp += grantXp;
             }
+          }
+          if (sessionCoins < SESSION_COIN_CAP) {
+            carryCoins += delta * coinRate;
+            if (carryCoins >= 1) {
+              grantCoins = Math.min(Math.floor(carryCoins), SESSION_COIN_CAP - sessionCoins);
+              carryCoins -= grantCoins;
+              sessionCoins += grantCoins;
+            }
+          }
+          if (grantXp > 0 || grantCoins > 0) {
+            awardPlayProgress(grantXp, grantCoins);
           }
         }
       });
@@ -899,27 +1276,612 @@
         const unit = GAME_MAP[id]?.unit === "m" ? "m" : "";
         badge.textContent = `BEST ${sc.toLocaleString("en-US")}${unit}`;
         badge.classList.add("has-best");
+      } else {
+        badge.textContent = "PLAY →";
+        badge.classList.remove("has-best");
       }
     });
+  }
+
+  /* =========================================================
+     CLOUD SYNC, GOOGLE AUTH CHIP, PLAYER RANKS & RULES MODAL
+     ========================================================= */
+  function collectLocalState() {
+    const activeBuddy = getBuddy();
+    const lvl = getLevel(activeBuddy);
+    const stats = getStats();
+    const xpMap = {};
+    for (const id of CREW_ORDER) {
+      xpMap[id] = getXp(id);
+    }
+    const scores = {};
+    for (const g of GAMES) {
+      scores[g.id] = readScore(g.id);
+    }
+    return {
+      activeBuddy,
+      buddyLevel: lvl,
+      coins: getCoins(),
+      unlocked: getUnlocked(),
+      xpMap,
+      scores,
+      totalScore: stats.total,
+      gamesPlayed: stats.played,
+      topGame: stats.bestGame ? stats.bestGame.short : "NONE",
+      topScore: stats.bestGame ? stats.bestGame.score : 0
+    };
+  }
+
+  function hasGuestProgress() {
+    if (getCoins() > 0) return true;
+    if (getUnlocked().length > 1) return true;
+    for (const id of CREW_ORDER) {
+      if (getXp(id) > 0) return true;
+    }
+    for (const g of GAMES) {
+      if (readScore(g.id) > 0) return true;
+    }
+    return false;
+  }
+
+  function resetProgressState() {
+    try {
+      localStorage.setItem(COINS_KEY, "0");
+      localStorage.setItem(UNLOCKED_KEY, JSON.stringify(["bit"]));
+      localStorage.setItem(BUDDY_KEY, "bit");
+      for (const id of CREW_ORDER) {
+        localStorage.removeItem(XP_PREFIX + id);
+      }
+      for (const g of GAMES) {
+        localStorage.removeItem(`dhol_${g.id}`);
+      }
+    } catch {}
+  }
+
+  function refreshAllArcadeUi() {
+    syncCoinDisplays(getCoins());
+    hydrateHomeCardScores();
+    applyPassiveBuff();
+    renderHeroBuddy();
+    renderCrewCards();
+    renderLibraryBar();
+    if (cabinetUpdateFn) cabinetUpdateFn();
+    renderHeaderAuthChip();
+    renderRanksBoard();
+
+    const params = new URLSearchParams(location.search);
+    const gameId = params.get("game") || location.hash.replace("#", "") || "";
+    const highEl = document.getElementById("high");
+    if (highEl && gameId && GAME_MAP[gameId]) {
+      suppressHighReward = true;
+      highEl.textContent = String(readScore(gameId));
+      setTimeout(() => { suppressHighReward = false; }, 0);
+    }
+
+    window.dispatchEvent(new CustomEvent("dhol:scores-updated"));
+  }
+
+  function applyCloudProfile(cloudDoc, allowGuestMerge) {
+    if (!cloudDoc) return false;
+    let shouldPushBack = allowGuestMerge;
+
+    // 1. Unlocked mascots
+    const cloudUnlocked = Array.isArray(cloudDoc.unlocked)
+      ? cloudDoc.unlocked.filter(id => CREW[id])
+      : ["bit"];
+    if (!cloudUnlocked.includes("bit")) cloudUnlocked.unshift("bit");
+    const finalUnlocked = allowGuestMerge
+      ? [...new Set([...cloudUnlocked, ...getUnlocked()])]
+      : [...new Set(cloudUnlocked)];
+    try { localStorage.setItem(UNLOCKED_KEY, JSON.stringify(finalUnlocked)); } catch {}
+
+    // 2. Coins
+    const cloudCoins = Math.max(0, Math.floor(Number(cloudDoc.coins) || 0));
+    const finalCoins = allowGuestMerge ? Math.max(cloudCoins, getCoins()) : cloudCoins;
+    try { localStorage.setItem(COINS_KEY, String(finalCoins)); } catch {}
+
+    // 3. Mascot XP
+    const cloudXp = cloudDoc.xpMap && typeof cloudDoc.xpMap === "object" ? cloudDoc.xpMap : {};
+    for (const id of CREW_ORDER) {
+      const cVal = Math.max(0, Math.floor(Number(cloudXp[id]) || 0));
+      const lVal = allowGuestMerge ? getXp(id) : 0;
+      const merged = Math.max(cVal, lVal);
+      if (lVal > cVal) shouldPushBack = true;
+      try { localStorage.setItem(XP_PREFIX + id, String(merged)); } catch {}
+    }
+
+    // 4. Game Best Scores
+    const cloudScores = cloudDoc.scores && typeof cloudDoc.scores === "object" ? cloudDoc.scores : {};
+    for (const g of GAMES) {
+      const cSc = Math.max(0, Math.floor(Number(cloudScores[g.id]) || 0));
+      const lSc = allowGuestMerge ? readScore(g.id) : 0;
+      const merged = Math.max(cSc, lSc);
+      if (lSc > cSc) shouldPushBack = true;
+      try {
+        if (merged > 0) localStorage.setItem(`dhol_${g.id}`, String(merged));
+        else localStorage.removeItem(`dhol_${g.id}`);
+      } catch {}
+    }
+
+    // 5. Active Buddy
+    const cloudBuddy = CREW[cloudDoc.activeBuddy] && finalUnlocked.includes(cloudDoc.activeBuddy)
+      ? cloudDoc.activeBuddy
+      : getBuddy();
+    try { localStorage.setItem(BUDDY_KEY, CREW[cloudBuddy] ? cloudBuddy : "bit"); } catch {}
+
+    return shouldPushBack;
+  }
+
+  async function handleAuthStateChange() {
+    const authApi = window.DHOL_AUTH;
+    if (!authApi) return;
+    const user = authApi.getUser();
+
+    if (!user) {
+      renderHeaderAuthChip();
+      renderRanksBoard();
+      if (activeModalKind === "account") renderModalContent();
+      return;
+    }
+
+    if (hydratedUid !== user.uid) {
+      hydratedUid = user.uid;
+      lastAuthError = "";
+      let prevOwner = null;
+      try { prevOwner = localStorage.getItem(OWNER_KEY); } catch {}
+
+      if (prevOwner && prevOwner !== user.uid) {
+        resetProgressState();
+      }
+      const allowGuestMerge = (!prevOwner && hasGuestProgress()) || prevOwner === user.uid;
+
+      try {
+        const cloudDoc = await authApi.loadUserProfile(user.uid);
+        try { localStorage.setItem(OWNER_KEY, user.uid); } catch {}
+        if (cloudDoc) {
+          const pushNeeded = applyCloudProfile(cloudDoc, allowGuestMerge);
+          refreshAllArcadeUi();
+          if (pushNeeded) {
+            await authApi.writeProfileToCloud(collectLocalState());
+          }
+        } else {
+          // Brand-new player on cloud — upload current state immediately so they join Hall of Fame
+          await authApi.writeProfileToCloud(collectLocalState());
+          refreshAllArcadeUi();
+        }
+      } catch (err) {
+        lastAuthError = err instanceof Error ? err.message : "Failed to sync cloud profile.";
+        refreshAllArcadeUi();
+      }
+    } else {
+      renderHeaderAuthChip();
+      renderRanksBoard();
+      if (activeModalKind === "account") renderModalContent();
+    }
+  }
+
+  async function triggerGoogleLogin() {
+    const authApi = window.DHOL_AUTH;
+    if (!authApi) return;
+    lastAuthError = "";
+    const res = await authApi.signIn();
+    if (!res.ok) {
+      lastAuthError = res.error || "Login gagal.";
+      if (activeModalKind === "account") renderModalContent();
+      renderRanksBoard();
+      return;
+    }
+    window.DHOL_SFX?.play("coin");
+  }
+
+  async function triggerLogout() {
+    const authApi = window.DHOL_AUTH;
+    if (!authApi) return;
+    lastAuthError = "";
+    await authApi.signOut();
+    try { localStorage.removeItem(OWNER_KEY); } catch {}
+    hydratedUid = null;
+    resetProgressState();
+    refreshAllArcadeUi();
+    if (activeModalKind === "account") renderModalContent();
+  }
+
+  function renderHeaderAuthChip() {
+    const header = document.querySelector(".header");
+    if (!header) return;
+
+    let chip = document.getElementById("header-auth-chip");
+    if (!chip) {
+      chip = document.createElement("button");
+      chip.id = "header-auth-chip";
+      chip.type = "button";
+      const wallet = document.getElementById("header-coin-wallet");
+      const themeBtn = header.querySelector(".theme-toggle");
+      if (wallet) wallet.insertAdjacentElement("beforebegin", chip);
+      else if (themeBtn) themeBtn.insertAdjacentElement("beforebegin", chip);
+      else header.appendChild(chip);
+
+      chip.addEventListener("click", () => {
+        openModal("account");
+      });
+    }
+
+    const user = window.DHOL_AUTH?.getUser() || null;
+    const stats = getStats();
+    const rank = getRankInfo(stats.total);
+
+    if (!user) {
+      chip.className = "auth-chip is-guest";
+      chip.title = "Login with Google to save your Coins, Mascots & Rank";
+      chip.innerHTML = `🎮 LOGIN`;
+      return;
+    }
+
+    const photo = safeAvatarUrl(user.photoURL);
+    const avatarHtml = photo
+      ? `<img class="auth-avatar" src="${escHtml(photo)}" alt="" referrerpolicy="no-referrer">`
+      : "";
+    chip.className = "auth-chip";
+    chip.title = `${user.displayName} · ${rank.tier} (${stats.total.toLocaleString("en-US")} pts)`;
+    chip.innerHTML = `
+      ${avatarHtml}
+      <span class="auth-name">${escHtml(user.displayName)}</span>
+      <span class="auth-rank-badge" style="border-color:${rank.color};color:${rank.color}">${escHtml(rank.tier)}</span>
+    `;
+  }
+
+  function renderRanksBoard() {
+    const board = document.getElementById("ranks-board");
+    if (!board) return;
+
+    const myCard = board.querySelector(".my-rank-card");
+    const lbList = document.getElementById("leaderboard-list");
+    const user = window.DHOL_AUTH?.getUser() || null;
+    const syncStatus = window.DHOL_AUTH?.getSyncStatus?.() || "idle";
+    const stats = getStats();
+    const rank = getRankInfo(stats.total);
+
+    let globalPos = "--";
+    if (user && latestLeaderboard.length) {
+      const idx = latestLeaderboard.findIndex(e => e.uid === user.uid);
+      if (idx >= 0) globalPos = `#${idx + 1}`;
+    }
+
+    if (myCard) {
+      const avatarUrl = user ? safeAvatarUrl(user.photoURL) : "";
+      const avatarEl = avatarUrl
+        ? `<img class="my-rank-avatar" src="${escHtml(avatarUrl)}" alt="" referrerpolicy="no-referrer">`
+        : `<div class="my-rank-avatar">${user ? escHtml(user.displayName.charAt(0).toUpperCase()) : "G"}</div>`;
+
+      const nextText = rank.nextTier
+        ? `NEXT: ${rank.nextTier} (${rank.nextMin.toLocaleString("en-US")})`
+        : "MAX RANK TIER";
+
+      const syncLabel = syncStatus === "syncing"
+        ? "⏳ SYNCING TO CLOUD..."
+        : syncStatus === "error"
+        ? "⚠ SYNC ERROR — CLICK SYNC NOW"
+        : "✓ CLOUD RANK & PROGRESS SYNCED";
+
+      myCard.innerHTML = `
+        <div class="my-rank-head">
+          ${avatarEl}
+          <div class="my-rank-meta">
+            <strong>${user ? escHtml(user.displayName) : "GUEST PLAYER"}</strong>
+            <span>${user ? `ACTIVE BUDDY: ${CREW[getBuddy()].name} LV.${getLevel(getBuddy())}` : "Login to save your rank across devices"}</span>
+          </div>
+        </div>
+        <div class="my-rank-tier-box">
+          <div class="my-rank-tier-top">
+            <span class="my-rank-tier-name" style="color:${rank.color}">${escHtml(rank.tier)}</span>
+            <span>${escHtml(nextText)}</span>
+          </div>
+          <div class="rank-progress-bar"><span class="rank-progress-fill" style="width:${rank.pct}%"></span></div>
+        </div>
+        <div class="my-rank-stats">
+          <div class="my-rank-stat"><small>GLOBAL</small><b>${globalPos}</b></div>
+          <div class="my-rank-stat"><small>TOTAL PTS</small><b>${stats.total.toLocaleString("en-US")}</b></div>
+          <div class="my-rank-stat"><small>PLAYED</small><b>${stats.played}/11</b></div>
+        </div>
+        ${lastAuthError ? `<div class="dhol-modal-error">${escHtml(lastAuthError)}</div>` : ""}
+        <div class="my-rank-actions">
+          ${user
+            ? `<button class="rank-btn" type="button" data-rank-act="sync">↻ SYNC NOW</button>
+               <button class="rank-btn ghost" type="button" data-rank-act="logout">SIGN OUT</button>`
+            : `<button class="rank-btn pink" type="button" data-rank-act="login">LOGIN WITH GOOGLE</button>
+               <button class="rank-btn ghost" type="button" data-rank-act="guide">? RULES</button>`}
+        </div>
+        ${user ? `<p class="rank-sync-note">${syncLabel}</p>` : ""}
+      `;
+
+      myCard.querySelector('[data-rank-act="login"]')?.addEventListener("click", triggerGoogleLogin);
+      myCard.querySelector('[data-rank-act="logout"]')?.addEventListener("click", triggerLogout);
+      myCard.querySelector('[data-rank-act="guide"]')?.addEventListener("click", () => openModal("guide"));
+      myCard.querySelector('[data-rank-act="sync"]')?.addEventListener("click", async () => {
+        if (!window.DHOL_AUTH) return;
+        try {
+          await window.DHOL_AUTH.writeProfileToCloud(collectLocalState());
+          window.DHOL_SFX?.play("coin");
+        } catch (err) {
+          lastAuthError = err instanceof Error ? err.message : "Sync failed.";
+        }
+        renderRanksBoard();
+      });
+    }
+
+    if (lbList) {
+      if (!latestLeaderboard.length) {
+        lbList.innerHTML = `<div class="lb-empty">NO RANKED PLAYERS YET — BE THE FIRST TO LOGIN &amp; SET A SCORE!</div>`;
+        return;
+      }
+      lbList.innerHTML = latestLeaderboard.map((entry, idx) => {
+        const pos = idx + 1;
+        const isMe = user && entry.uid === user.uid;
+        const topClass = pos === 1 ? "top-1" : pos === 2 ? "top-2" : pos === 3 ? "top-3" : "";
+        const entryScore = Number(entry.totalScore || 0);
+        const tierInfo = getRankInfo(entryScore);
+        const photo = safeAvatarUrl(entry.photoURL);
+        const name = String(entry.displayName || "PLAYER");
+        const avatar = photo
+          ? `<img class="lb-avatar" src="${escHtml(photo)}" alt="" referrerpolicy="no-referrer">`
+          : `<span class="lb-avatar">${escHtml(name.charAt(0).toUpperCase())}</span>`;
+        const buddyCode = CREW[entry.activeBuddy]?.name || "BIT";
+        const buddyLv = Math.max(1, Math.min(5, Number(entry.buddyLevel) || 1));
+        const topGame = entry.topGame && entry.topGame !== "NONE"
+          ? `TOP ${entry.topGame} (${Number(entry.topScore || 0).toLocaleString("en-US")})`
+          : "NO RECORDS YET";
+
+        return `
+          <div class="lb-row ${topClass} ${isMe ? "is-me" : ""}">
+            <span class="lb-pos">#${pos}</span>
+            <div class="lb-player">
+              ${avatar}
+              <div class="lb-player-text">
+                <strong>${escHtml(name)}${isMe ? " (YOU)" : ""}</strong>
+                <span>${escHtml(buddyCode)} LV.${buddyLv} · ${escHtml(topGame)}</span>
+              </div>
+            </div>
+            <span class="lb-tier" style="color:${tierInfo.color}">${escHtml(entry.rankTier || tierInfo.tier)}</span>
+            <span class="lb-games">${Number(entry.gamesPlayed || 0)}/11</span>
+            <span class="lb-score">${entryScore.toLocaleString("en-US")}</span>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  function ensureModal() {
+    let backdrop = document.getElementById("dhol-modal-backdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "dhol-modal-backdrop";
+      backdrop.className = "dhol-modal-backdrop";
+      backdrop.hidden = true;
+      backdrop.innerHTML = `
+        <div class="dhol-modal" role="dialog" aria-modal="true" aria-labelledby="dhol-modal-title">
+          <button class="dhol-modal-close" type="button" aria-label="Close modal">×</button>
+          <div id="dhol-modal-body"></div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      backdrop.addEventListener("click", e => {
+        if (e.target === backdrop || e.target.closest(".dhol-modal-close")) {
+          closeModal();
+        }
+      });
+      window.addEventListener("keydown", e => {
+        if (e.key === "Escape" && !backdrop.hidden) closeModal();
+      });
+    }
+    return backdrop;
+  }
+
+  function closeModal() {
+    const backdrop = document.getElementById("dhol-modal-backdrop");
+    if (backdrop) backdrop.hidden = true;
+    activeModalKind = null;
+  }
+
+  function openModal(kind) {
+    ensureModal();
+    activeModalKind = kind;
+    lastAuthError = "";
+    renderModalContent();
+    document.getElementById("dhol-modal-backdrop").hidden = false;
+  }
+
+  function renderModalContent() {
+    const body = document.getElementById("dhol-modal-body");
+    if (!body) return;
+
+    if (activeModalKind === "guide") {
+      body.innerHTML = `
+        <span class="econ-kicker">DHØL ARCADE // PROGRESSION GUIDE</span>
+        <h3 id="dhol-modal-title">LEVEL &amp; COIN SYSTEM</h3>
+        <p>Every game increases your active Mascot's XP, earns 🪙 Coins to unlock new mascots, and raises your Player Rank across all 11 games.</p>
+        <div class="dhol-modal-grid">
+          <div class="econ-card">
+            <span class="econ-kicker">01 · MASCOT EVOLUTION</span>
+            <h4>LV.1 → LV.5 STAGES</h4>
+            <ul>
+              <li><b>LV.1 BABY</b><span>0 XP (Starter)</span></li>
+              <li><b>LV.2 EVOLVED</b><span>500 XP (+Size)</span></li>
+              <li><b>LV.3 CYBER</b><span>1,800 XP (+Ring &amp; Crest)</span></li>
+              <li><b>LV.4 OVERLORD</b><span>4,500 XP (+Battle Wings)</span></li>
+              <li><b>LV.5 TITAN</b><span>9,500 XP (+Titan Crown)</span></li>
+            </ul>
+          </div>
+          <div class="econ-card">
+            <span class="econ-kicker">02 · XP &amp; 🪙 COIN RATES</span>
+            <h4>REWARD SOURCES</h4>
+            <ul>
+              <li><b>SCORE PLAY</b><span>+3 XP &amp; +1.5 🪙 / 100 pts</span></li>
+              <li><b>METER GAMES</b><span>+1 XP &amp; +0.45 🪙 / 10m</span></li>
+              <li><b>NEW RECORD</b><span>+35 XP &amp; +25 🪙</span></li>
+              <li><b>DAILY CLEAR</b><span>+120 XP &amp; +100 🪙</span></li>
+              <li><b>LEVEL UP</b><span>+50 🪙 Bonus</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="econ-card">
+          <span class="econ-kicker">03 · PLAYER RANK TIERS &amp; MASCOT SHOP</span>
+          <h4>GLOBAL RANK &amp; UNLOCKS</h4>
+          <ul>
+            <li><b>RANK TIERS</b><span>ROOKIE (0) · CHALLENGER (1k) · ACE PILOT (3k) · CYBER MASTER (6k) · GRANDMASTER (10k) · TITAN (16k+)</span></li>
+            <li><b>MASCOT SHOP</b><span>BIT (Free) · GLOW (150 🪙) · SPARK (300 🪙) · REX (500 🪙) · NOVA (800 🪙, +35% Coins) · VOID (1,400 🪙, +40% XP)</span></li>
+          </ul>
+        </div>
+      `;
+      return;
+    }
+
+    // Account & Player Rank Modal
+    const user = window.DHOL_AUTH?.getUser() || null;
+    const syncStatus = window.DHOL_AUTH?.getSyncStatus?.() || "idle";
+    const stats = getStats();
+    const rank = getRankInfo(stats.total);
+    const activeId = getBuddy();
+    const lvl = getLevelInfo(activeId);
+
+    if (!user) {
+      body.innerHTML = `
+        <span class="econ-kicker">CLOUD SAVE // GOOGLE LOGIN</span>
+        <h3 id="dhol-modal-title">SAVE YOUR PLAYER RANK</h3>
+        <p>Sign in with your Google account to save your high scores, Coins, unlocked Mascots, Evolution Levels, and compete on the global Hall of Fame leaderboard.</p>
+        <div class="my-rank-tier-box">
+          <div class="my-rank-tier-top">
+            <span class="my-rank-tier-name" style="color:${rank.color}">GUEST · ${escHtml(rank.tier)}</span>
+            <span>${stats.total.toLocaleString("en-US")} TOTAL PTS</span>
+          </div>
+          <div class="rank-progress-bar"><span class="rank-progress-fill" style="width:${rank.pct}%"></span></div>
+        </div>
+        ${lastAuthError ? `<div class="dhol-modal-error">${escHtml(lastAuthError)}</div>` : ""}
+        <div class="my-rank-actions">
+          <button class="rank-btn pink" type="button" id="modal-google-login">LOGIN WITH GOOGLE</button>
+          <button class="rank-btn ghost" type="button" id="modal-open-guide">? LEVEL &amp; COIN RULES</button>
+        </div>
+      `;
+      body.querySelector("#modal-google-login")?.addEventListener("click", triggerGoogleLogin);
+      body.querySelector("#modal-open-guide")?.addEventListener("click", () => openModal("guide"));
+      return;
+    }
+
+    const avatarUrl = safeAvatarUrl(user.photoURL);
+    const avatarHtml = avatarUrl
+      ? `<img class="my-rank-avatar" src="${escHtml(avatarUrl)}" alt="" referrerpolicy="no-referrer">`
+      : `<div class="my-rank-avatar">${escHtml(user.displayName.charAt(0).toUpperCase())}</div>`;
+
+    const nextText = rank.nextTier
+      ? `NEXT: ${rank.nextTier} (${rank.nextMin.toLocaleString("en-US")})`
+      : "MAX RANK TIER";
+
+    body.innerHTML = `
+      <span class="econ-kicker">PLAYER PROFILE // CLOUD SYNCED</span>
+      <h3 id="dhol-modal-title">${escHtml(user.displayName)}</h3>
+      <div class="my-rank-head">
+        ${avatarHtml}
+        <div class="my-rank-meta">
+          <strong>${escHtml(rank.tier)}</strong>
+          <span>${CREW[activeId].name} LV.${lvl.level} (${lvl.stageName}) · 🪙 ${getCoins().toLocaleString("en-US")}</span>
+        </div>
+      </div>
+      <div class="my-rank-tier-box">
+        <div class="my-rank-tier-top">
+          <span class="my-rank-tier-name" style="color:${rank.color}">${escHtml(rank.tier)}</span>
+          <span>${escHtml(nextText)}</span>
+        </div>
+        <div class="rank-progress-bar"><span class="rank-progress-fill" style="width:${rank.pct}%"></span></div>
+      </div>
+      <div class="my-rank-stats">
+        <div class="my-rank-stat"><small>TOTAL PTS</small><b>${stats.total.toLocaleString("en-US")}</b></div>
+        <div class="my-rank-stat"><small>PLAYED</small><b>${stats.played}/11</b></div>
+        <div class="my-rank-stat"><small>MASCOTS</small><b>${getUnlocked().length}/6</b></div>
+      </div>
+      ${lastAuthError ? `<div class="dhol-modal-error">${escHtml(lastAuthError)}</div>` : ""}
+      <div class="my-rank-actions">
+        <button class="rank-btn" type="button" id="modal-sync-now">↻ SYNC NOW (${escHtml(syncStatus.toUpperCase())})</button>
+        <a class="rank-btn ghost" href="index.html#ranks" id="modal-go-ranks">🏆 LEADERBOARD</a>
+        <button class="rank-btn ghost" type="button" id="modal-sign-out">SIGN OUT</button>
+      </div>
+    `;
+
+    body.querySelector("#modal-sync-now")?.addEventListener("click", async () => {
+      if (!window.DHOL_AUTH) return;
+      try {
+        await window.DHOL_AUTH.writeProfileToCloud(collectLocalState());
+        window.DHOL_SFX?.play("coin");
+      } catch (err) {
+        lastAuthError = err instanceof Error ? err.message : "Sync failed.";
+      }
+      renderModalContent();
+    });
+    body.querySelector("#modal-go-ranks")?.addEventListener("click", closeModal);
+    body.querySelector("#modal-sign-out")?.addEventListener("click", triggerLogout);
+  }
+
+  function initLeaderboardSubscription() {
+    if (!document.getElementById("ranks-board") || leaderboardUnsub) return;
+    if (!window.DHOL_AUTH?.subscribeLeaderboard) return;
+    try {
+      leaderboardUnsub = window.DHOL_AUTH.subscribeLeaderboard(entries => {
+        latestLeaderboard = Array.isArray(entries) ? entries : [];
+        renderRanksBoard();
+      });
+    } catch (err) {
+      lastAuthError = err instanceof Error ? err.message : "Leaderboard unavailable.";
+      renderRanksBoard();
+    }
   }
 
   window.DHOL_CREW = {
     getBuddy,
     setBuddy,
     getActiveBuff: getBuddy,
+    getCoins,
+    addCoins,
+    spendCoins,
+    getUnlocked,
+    isUnlocked,
+    unlockBuddy,
     getXp,
     getLevel,
     getLevelInfo,
-    drawEvolutionFx
+    drawEvolutionFx,
+    openGuide: () => openModal("guide"),
+    openAccount: () => openModal("account")
   };
+
+  window.addEventListener("dhol:auth-changed", () => {
+    void handleAuthStateChange();
+    initLeaderboardSubscription();
+  });
+
+  window.addEventListener("pagehide", () => {
+    if (window.DHOL_AUTH?.getUser()) {
+      window.DHOL_AUTH.scheduleSync(collectLocalState, true);
+    }
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     setScanlines(isScanlinesOn());
+    renderHeaderCoins();
+    renderHeaderAuthChip();
     hydrateHomeCardScores();
     applyPassiveBuff();
     renderHeroBuddy();
     renderCrewCards();
     renderLibraryBar();
     renderCabinetBuddy();
+    renderRanksBoard();
+
+    document.getElementById("open-system-guide")?.addEventListener("click", () => {
+      openModal("guide");
+    });
+
+    if (window.DHOL_AUTH?.isReady?.()) {
+      void handleAuthStateChange();
+    }
+    initLeaderboardSubscription();
   });
 })();

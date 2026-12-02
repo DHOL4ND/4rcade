@@ -447,6 +447,7 @@ if (document.getElementById("library")) {
     syncSearchControls(getQuery());
     render();
   });
+  window.addEventListener("dhol:scores-updated", render);
 
   render();
 }

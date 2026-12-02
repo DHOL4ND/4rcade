@@ -124,7 +124,9 @@ function neon() {
     bit: { name: "BIT INTERCEPTOR", primary: "#08d9ff", accent: "#ffd11a", engine: "#ff218c", laser: "#08d9ff" },
     glow: { name: "GLOW PHANTOM", primary: "#ff218c", accent: "#ff85c2", engine: "#8d35ff", laser: "#ff5cb3" },
     spark: { name: "SPARK VOLT", primary: "#8cf126", accent: "#ffd11a", engine: "#08d9ff", laser: "#8cf126" },
-    rex: { name: "REX TURBO", primary: "#ff9e18", accent: "#08d9ff", engine: "#ffd11a", laser: "#ff9e18" }
+    rex: { name: "REX TURBO", primary: "#ff9e18", accent: "#08d9ff", engine: "#ffd11a", laser: "#ff9e18" },
+    nova: { name: "NOVA STARFOX", primary: "#ffd11a", accent: "#08d9ff", engine: "#ff218c", laser: "#ffd11a" },
+    void: { name: "VOID WYRM", primary: "#a855f7", accent: "#ff218c", engine: "#d8b4fe", laser: "#a855f7" }
   };
 
   function getActiveBuddy() {
@@ -1068,6 +1070,62 @@ function neon() {
       ctx.fillStyle = "#ffd11a";
       ctx.fillRect(-6, -5, 4, 3);
       ctx.fillRect(2, -5, 4, 3);
+    } else if (buddy === "nova") {
+      // NOVA STARFOX: Twin-winged gold interceptor with star crest & cyan visor
+      ctx.fillStyle = "#ff218c";
+      ctx.fillRect(-12, 10, 5, flameH + 2);
+      ctx.fillRect(7, 10, 5, flameH + 2);
+
+      // Fox-ear twin wingtips
+      ctx.fillStyle = "#fff199";
+      ctx.beginPath();
+      ctx.moveTo(-24, -10); ctx.lineTo(-15, 6); ctx.lineTo(-22, 11);
+      ctx.moveTo(24, -10); ctx.lineTo(15, 6); ctx.lineTo(22, 11);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffd11a";
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(22, 5);
+      ctx.lineTo(14, 12);
+      ctx.lineTo(-14, 12);
+      ctx.lineTo(-22, 5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#0a102d";
+      ctx.fillRect(-9, -4, 18, 7);
+      ctx.fillStyle = "#08d9ff";
+      ctx.fillRect(-6, -2, 4, 3);
+      ctx.fillRect(2, -2, 4, 3);
+    } else if (buddy === "void") {
+      // VOID WYRM: Horned abyssal violet stealth craft with crimson core
+      ctx.fillStyle = "#d8b4fe";
+      ctx.fillRect(-12, 10, 5, flameH + 2);
+      ctx.fillRect(7, 10, 5, flameH + 2);
+
+      ctx.fillStyle = "#d8b4fe";
+      ctx.beginPath();
+      ctx.moveTo(-18, -16); ctx.lineTo(-8, -2); ctx.lineTo(-21, 7);
+      ctx.moveTo(18, -16); ctx.lineTo(8, -2); ctx.lineTo(21, 7);
+      ctx.fill();
+
+      ctx.fillStyle = "#a855f7";
+      ctx.beginPath();
+      ctx.moveTo(0, -15);
+      ctx.lineTo(22, 4);
+      ctx.lineTo(12, 13);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-12, 13);
+      ctx.lineTo(-22, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#0b061a";
+      ctx.fillRect(-8, -4, 16, 7);
+      ctx.fillStyle = "#ff218c";
+      ctx.fillRect(-5, -2, 3, 3);
+      ctx.fillRect(2, -2, 3, 3);
     } else {
       // BIT INTERCEPTOR: Sleek cyan delta-wing fighter with LED visor
       ctx.fillStyle = "#ff218c";

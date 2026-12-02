@@ -174,7 +174,9 @@ function forest() {
     bit: { primary: "#08d9ff", aura: "rgba(8, 217, 255, 0.25)", dashRgb: "8, 217, 255", label: "BIT" },
     glow: { primary: "#ff218c", aura: "rgba(255, 33, 140, 0.25)", dashRgb: "255, 33, 140", label: "GLOW" },
     spark: { primary: "#8cf126", aura: "rgba(140, 241, 38, 0.26)", dashRgb: "140, 241, 38", label: "SPARK" },
-    rex: { primary: "#ff9e18", aura: "rgba(255, 158, 24, 0.26)", dashRgb: "255, 158, 24", label: "REX" }
+    rex: { primary: "#ff9e18", aura: "rgba(255, 158, 24, 0.26)", dashRgb: "255, 158, 24", label: "REX" },
+    nova: { primary: "#ffd11a", aura: "rgba(255, 209, 26, 0.28)", dashRgb: "255, 209, 26", label: "NOVA" },
+    void: { primary: "#a855f7", aura: "rgba(168, 85, 247, 0.28)", dashRgb: "168, 85, 247", label: "VOID" }
   };
 
   function getActiveBuddy() {
@@ -1226,6 +1228,66 @@ function forest() {
           ctx.fillStyle = "#ffd11a";
           ctx.fillRect(-s * 0.36 + ox * 0.4, -s * 0.54 + oy * 0.35, 4, 4);
           ctx.fillRect(s * 0.16 + ox * 0.4, -s * 0.54 + oy * 0.35, 4, 4);
+        } else if (buddy === "nova") {
+          // NOVA: Gold Star Fox with twin fox ears & star visor
+          ctx.fillStyle = "#ffd11a";
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.68, -s * 0.68); ctx.lineTo(-s * 0.9, -s * 1.32); ctx.lineTo(-s * 0.22, -s * 0.86);
+          ctx.moveTo(s * 0.68, -s * 0.68); ctx.lineTo(s * 0.9, -s * 1.32); ctx.lineTo(s * 0.22, -s * 0.86);
+          ctx.fill();
+
+          ctx.fillStyle = "#161233";
+          ctx.strokeStyle = "#ffd11a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-s * 0.65, s * 0.12, s * 1.3, s * 0.78, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#08d9ff";
+          ctx.fillRect(-3, s * 0.34, 6, s * 0.32);
+
+          ctx.fillStyle = "#ffd11a";
+          ctx.beginPath();
+          ctx.roundRect(-s * 0.84, -s * 0.84, s * 1.68, s * 1.0, 6);
+          ctx.fill();
+
+          ctx.fillStyle = "#0c102e";
+          ctx.fillRect(-s * 0.68, -s * 0.56, s * 1.36, s * 0.44);
+          ctx.fillStyle = "#08d9ff";
+          ctx.fillRect(-s * 0.36 + ox * 0.4, -s * 0.42 + oy * 0.35, 4, 4);
+          ctx.fillRect(s * 0.16 + ox * 0.4, -s * 0.42 + oy * 0.35, 4, 4);
+        } else if (buddy === "void") {
+          // VOID: Abyssal Violet Wyrm with curved horns & crimson eyes
+          ctx.fillStyle = "#d8b4fe";
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.58, -s * 0.72); ctx.lineTo(-s * 0.98, -s * 1.34); ctx.lineTo(-s * 0.18, -s * 0.88);
+          ctx.moveTo(s * 0.58, -s * 0.72); ctx.lineTo(s * 0.98, -s * 1.34); ctx.lineTo(s * 0.18, -s * 0.88);
+          ctx.fill();
+
+          ctx.fillStyle = "#0f0826";
+          ctx.strokeStyle = "#a855f7";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-s * 0.65, s * 0.12, s * 1.3, s * 0.78, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#ff218c";
+          ctx.beginPath();
+          ctx.arc(0, s * 0.5, s * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#a855f7";
+          ctx.beginPath();
+          ctx.roundRect(-s * 0.84, -s * 0.84, s * 1.68, s * 1.0, 7);
+          ctx.fill();
+
+          ctx.fillStyle = "#0b061a";
+          ctx.fillRect(-s * 0.66, -s * 0.54, s * 1.32, s * 0.44);
+          ctx.fillStyle = "#ff218c";
+          ctx.beginPath();
+          ctx.arc(-s * 0.28 + ox * 0.4, -s * 0.32 + oy * 0.35, s * 0.15, 0, Math.PI * 2);
+          ctx.arc(s * 0.28 + ox * 0.4, -s * 0.32 + oy * 0.35, s * 0.15, 0, Math.PI * 2);
+          ctx.fill();
         } else {
           // BIT: Cyan retro arcade robot
           // Antenna

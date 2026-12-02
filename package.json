@@ -7,10 +7,14 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js games.js game.js app.js sfx.js crew.js",
-    "lint": "node --check server.js games.js game.js app.js sfx.js crew.js && node --check games/neon.js games/forest.js games/color.js games/sky.js games/turbo.js games/snake.js games/runner.js games/bubble.js games/croak.js games/break-void.js games/orbit-core.js"
+    "build": "esbuild src/firebase-client.ts --bundle --format=esm --outfile=firebase-client.js && node --check server.js games.js game.js app.js sfx.js crew.js firebase-client.js",
+    "lint": "node --check server.js games.js game.js app.js sfx.js crew.js firebase-client.js && node --check games/neon.js games/forest.js games/color.js games/sky.js games/turbo.js games/snake.js games/runner.js games/bubble.js games/croak.js games/break-void.js games/orbit-core.js && eslint firestore.rules"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "express": "^4.21.2",
+    "firebase": "^13.4.0"
   }
 }

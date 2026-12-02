@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script>try{var d=document.documentElement,t=localStorage.getItem("dhol_theme"),s=localStorage.getItem("dhol_scanlines"),b=localStorage.getItem("dhol_buddy");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="off")d.dataset.scanlines="off";if(b==="bit"||b==="glow"||b==="spark"||b==="rex")d.dataset.buddy=b;}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem("dhol_theme"),s=localStorage.getItem("dhol_scanlines"),b=localStorage.getItem("dhol_buddy");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="off")d.dataset.scanlines="off";if(b==="bit"||b==="glow"||b==="spark"||b==="rex"||b==="nova"||b==="void")d.dataset.buddy=b;}catch(e){}</script>
 </head>
 <body>
 <div class="scanlines"></div><div class="pixel-field" aria-hidden="true"></div>
@@ -25,8 +25,9 @@
     <a class="active" href="index.html" aria-current="page">HOME</a>
     <a href="#games">GAMES</a>
     <a href="#top-rated">TOP RATED</a>
+    <a href="#crew">CREW</a>
+    <a href="#ranks">RANKS</a>
     <a href="#lab">PLAYTEST LAB</a>
-    <a href="#about">ABOUT</a>
   </nav>
   <form class="header-search" role="search" action="games.html" method="get">
     <label class="sr-only" for="game-search">Search games by title or genre</label>
@@ -162,7 +163,48 @@
 <section class="section crew" id="crew">
   <div class="section-head">
     <div><span class="label">03 / MASCOTS</span><h2>MEET THE <em>CREW</em></h2></div>
-    <p>Equip an active buddy — each brings live score tracking, mystery picks, FX toggles, or daily challenges.</p>
+    <div class="crew-head-meta">
+      <p>Play games to earn XP &amp; Coins — evolve mascots from Baby to Titan.</p>
+      <div class="crew-head-actions">
+        <button class="crew-guide-btn" id="open-system-guide" type="button">? LEVEL &amp; COIN RULES</button>
+        <div class="crew-wallet" id="crew-wallet">🪙 <b id="crew-coins">0</b> COINS</div>
+      </div>
+    </div>
+  </div>
+  <div class="economy-guide" aria-label="Level-up and coin earning rules">
+    <div class="econ-card">
+      <span class="econ-kicker">01 · MASCOT EVOLUTION (LV.1 → LV.5)</span>
+      <h4>5 EVOLUTION STAGES</h4>
+      <ul>
+        <li><b>LV.1 BABY</b><span>0 XP (Starter)</span></li>
+        <li><b>LV.2 EVOLVED</b><span>500 XP (+Size)</span></li>
+        <li><b>LV.3 CYBER</b><span>1,800 XP (+Ring &amp; Crest)</span></li>
+        <li><b>LV.4 OVERLORD</b><span>4,500 XP (+Battle Wings)</span></li>
+        <li><b>LV.5 TITAN</b><span>9,500 XP (+Titan Crown)</span></li>
+      </ul>
+    </div>
+    <div class="econ-card">
+      <span class="econ-kicker">02 · CHARACTER XP SOURCES</span>
+      <h4>HOW TO LEVEL UP</h4>
+      <ul>
+        <li><b>SCORE PROGRESS</b><span>+3 XP / 100 pts (Max 150/run)</span></li>
+        <li><b>DISTANCE GAMES</b><span>+1 XP / 10m (Sky &amp; Turbo)</span></li>
+        <li><b>NEW RECORD</b><span>+35 XP Bonus</span></li>
+        <li><b>DAILY CHALLENGE</b><span>+120 XP (1x/Day per Buddy)</span></li>
+        <li><b>VOID BUFF</b><span>+40% Hyper XP Rate</span></li>
+      </ul>
+    </div>
+    <div class="econ-card">
+      <span class="econ-kicker">03 · COIN EARNING SOURCES</span>
+      <h4>HOW TO EARN 🪙 COINS</h4>
+      <ul>
+        <li><b>SCORE PROGRESS</b><span>+1.5 🪙 / 100 pts (Max 80/run)</span></li>
+        <li><b>NEW RECORD</b><span>+25 🪙 Bonus</span></li>
+        <li><b>DAILY CHALLENGE</b><span>+100 🪙 Bonus</span></li>
+        <li><b>EVOLUTION UP</b><span>+50 🪙 Every Level-Up</span></li>
+        <li><b>NOVA BUFF</b><span>+35% Bonus Coin Mint</span></li>
+      </ul>
+    </div>
   </div>
   <div class="crew-grid">
     <article class="crew-card bit-card">
@@ -204,6 +246,44 @@
       </div>
       <h3>REX</h3><p>Turbo Dash's biggest fan.</p>
     </article>
+    <article class="crew-card nova-card">
+      <span class="crew-role">05 · STAR FOX</span>
+      <div class="mascot nova">
+        <span class="m-ear l"></span><span class="m-ear r"></span>
+        <span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i></span></span>
+        <span class="m-body"><i class="m-star">✦</i></span>
+        <span class="m-tail"></span>
+      </div>
+      <h3>NOVA</h3><p>Mints +35% bonus Coins every run.</p>
+    </article>
+    <article class="crew-card void-card">
+      <span class="crew-role">06 · ABYSSAL WYRM</span>
+      <div class="mascot void">
+        <span class="m-horn l"></span><span class="m-horn r"></span>
+        <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-fangs"></i></span>
+        <span class="m-body"><i class="m-core">◆</i></span>
+        <span class="m-tail"></span>
+      </div>
+      <h3>VOID</h3><p>Grants +40% Hyper XP for fast evolution.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section ranks-section" id="ranks">
+  <div class="section-head">
+    <div><span class="label">04 / LEADERBOARD</span><h2>PLAYER <em>RANKS</em></h2></div>
+    <p>Sign in with Google to save your progress, rank tier, and compete on the global Hall of Fame.</p>
+  </div>
+  <div class="ranks-layout" id="ranks-board">
+    <div class="my-rank-card">
+      <div class="rank-loading">LOADING PLAYER RANK...</div>
+    </div>
+    <div class="leaderboard-card">
+      <div class="lb-head"><span>HALL OF FAME // TOP PLAYERS</span><span>LIVE CLOUD RANKS</span></div>
+      <div class="lb-list" id="leaderboard-list">
+        <div class="lb-empty">LOADING LEADERBOARD...</div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -219,6 +299,6 @@
 </section>
 </main>
 
-<footer><div>♥<span> MADE FOR PLAY.<br>PLAYED BY YOU.<br>POWERED BY CREATIVITY.</span></div><strong>DHØL.</strong><div><a href="#about">ABOUT</a> · <a href="games.html">GAMES</a> · <a href="#lab">PLAYTEST LAB</a></div></footer>
-<script src="sfx.js"></script><script src="crew.js"></script><script src="app.js"></script></body>
+<footer><div>♥<span> MADE FOR PLAY.<br>PLAYED BY YOU.<br>POWERED BY CREATIVITY.</span></div><strong>DHØL.</strong><div><a href="#about">ABOUT</a> · <a href="games.html">GAMES</a> · <a href="#ranks">RANKS</a> · <a href="#lab">PLAYTEST LAB</a></div></footer>
+<script src="sfx.js"></script><script type="module" src="firebase-client.js"></script><script src="crew.js"></script><script src="app.js"></script></body>
 </html>

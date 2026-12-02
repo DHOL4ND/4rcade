@@ -113,7 +113,9 @@ function orbitCore() {
     bit: { primary: "#08d9ff", glow: "rgba(8, 217, 255, 0.28)" },
     glow: { primary: "#ff218c", glow: "rgba(255, 33, 140, 0.28)" },
     spark: { primary: "#8cf126", glow: "rgba(140, 241, 38, 0.28)" },
-    rex: { primary: "#ff9e18", glow: "rgba(255, 158, 24, 0.28)" }
+    rex: { primary: "#ff9e18", glow: "rgba(255, 158, 24, 0.28)" },
+    nova: { primary: "#ffd11a", glow: "rgba(255, 209, 26, 0.30)" },
+    void: { primary: "#a855f7", glow: "rgba(168, 85, 247, 0.30)" }
   };
 
   function getActiveBuddy() {
@@ -494,6 +496,27 @@ function orbitCore() {
       ctx.fillRect(-6, -8, 12, 3);
       ctx.fillStyle = "#111936";
       ctx.fillRect(-5, -3, 10, 4);
+    } else if (buddy === "nova") {
+      ctx.fillStyle = "#ffd11a";
+      ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(-9, -13); ctx.lineTo(-2, -7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(7, -7); ctx.lineTo(9, -13); ctx.lineTo(2, -7); ctx.fill();
+      ctx.fillRect(-7, -7, 14, 14);
+      ctx.fillStyle = "#0a102d";
+      ctx.fillRect(-5, -4, 10, 5);
+      ctx.fillStyle = "#08d9ff";
+      ctx.fillRect(-4, -3, 3, 2);
+      ctx.fillRect(1, -3, 3, 2);
+    } else if (buddy === "void") {
+      ctx.fillStyle = "#d8b4fe";
+      ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(-10, -14); ctx.lineTo(-2, -7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(7, -7); ctx.lineTo(10, -14); ctx.lineTo(2, -7); ctx.fill();
+      ctx.fillStyle = "#a855f7";
+      ctx.beginPath(); ctx.roundRect(-8, -7, 16, 14, 4); ctx.fill();
+      ctx.fillStyle = "#0b061a";
+      ctx.fillRect(-6, -4, 12, 5);
+      ctx.fillStyle = "#ff218c";
+      ctx.fillRect(-4, -3, 3, 2);
+      ctx.fillRect(1, -3, 3, 2);
     } else {
       ctx.fillStyle = "#ff9e18";
       ctx.beginPath(); ctx.roundRect(-8, -7, 16, 14, 3); ctx.fill();
