@@ -110,6 +110,8 @@
   let leaderboardUnsub = null;
   let activeModalKind = null;
   let lastAuthError = "";
+  let isLoggingIn = false;
+  let devCloudSyncEnabled = false;
 
   function escHtml(val) {
     return String(val ?? "")
@@ -149,6 +151,28 @@
       nextMin: next ? next.min : cur.min,
       pct
     };
+  }
+
+  function waitForAuth(timeoutMs = 5000) {
+    if (window.DHOL_AUTH) return Promise.resolve(window.DHOL_AUTH);
+    return new Promise(resolve => {
+      const started = Date.now();
+      const onChanged = () => {
+        if (window.DHOL_AUTH) {
+          window.removeEventListener("dhol:auth-changed", onChanged);
+          clearInterval(timer);
+          resolve(window.DHOL_AUTH);
+        }
+      };
+      window.addEventListener("dhol:auth-changed", onChanged);
+      const timer = setInterval(() => {
+        if (window.DHOL_AUTH || Date.now() - started >= timeoutMs) {
+          window.removeEventListener("dhol:auth-changed", onChanged);
+          clearInterval(timer);
+          resolve(window.DHOL_AUTH || null);
+        }
+      }, 80);
+    });
   }
 
   function triggerCloudSync(immediate = false) {
@@ -1349,6 +1373,9 @@
     renderHeaderAuthChip();
     renderDevChip();
     renderRanksBoard();
+    if (activeModalKind) {
+      renderModalContent();
+    }
 
     const params = new URLSearchParams(location.search);
     const gameId = params.get("game") || location.hash.replace("#", "") || "";
@@ -1419,7 +1446,22 @@
     const user = authApi.getUser();
 
     if (!user) {
+      if (activeModalKind === "dev") closeModal();
       renderHeaderAuthChip();
+      renderDevChip();
+      renderRanksBoard();
+      if (activeModalKind === "account") renderModalContent();
+      return;
+    }
+
+    renderHeaderAuthChip();
+    renderDevChip();
+    renderRanksBoard();
+    if (activeModalKind === "account") renderModalContent();
+    if (activeModalKind === "dev" && !isDevSession()) closeModal();
+
+    if (!user.emailVerified) {
+      lastAuthError = "Email Google belum terverifikasi untuk sinkronisasi cloud.";
       renderRanksBoard();
       if (activeModalKind === "account") renderModalContent();
       return;
@@ -1451,28 +1493,41 @@
           refreshAllArcadeUi();
         }
       } catch (err) {
-        lastAuthError = err instanceof Error ? err.message : "Failed to sync cloud profile.";
+        lastAuthError = err instanceof Error ? err.message : "Gagal sinkronisasi profil cloud.";
         refreshAllArcadeUi();
       }
-    } else {
-      renderHeaderAuthChip();
-      renderRanksBoard();
-      if (activeModalKind === "account") renderModalContent();
     }
   }
 
   async function triggerGoogleLogin() {
-    const authApi = window.DHOL_AUTH;
-    if (!authApi) return;
+    if (isLoggingIn) return;
+    isLoggingIn = true;
     lastAuthError = "";
-    const res = await authApi.signIn();
-    if (!res.ok) {
-      lastAuthError = res.error || "Login gagal.";
-      if (activeModalKind === "account") renderModalContent();
+    renderRanksBoard();
+    if (activeModalKind === "account") renderModalContent();
+
+    try {
+      const authApi = await waitForAuth(5000);
+      if (!authApi) {
+        lastAuthError = "Layanan login belum siap. Muat ulang halaman lalu coba lagi.";
+        return;
+      }
+      const res = await authApi.signIn();
+      if (!res?.ok) {
+        lastAuthError = res?.error || "Login gagal.";
+        return;
+      }
+      window.DHOL_SFX?.play("coin");
+      await handleAuthStateChange();
+    } catch (err) {
+      lastAuthError = err instanceof Error ? err.message : "Login gagal.";
+    } finally {
+      isLoggingIn = false;
+      renderHeaderAuthChip();
+      renderDevChip();
       renderRanksBoard();
-      return;
+      if (activeModalKind) renderModalContent();
     }
-    window.DHOL_SFX?.play("coin");
   }
 
   async function triggerLogout() {
@@ -1589,7 +1644,7 @@
           ${user
             ? `<button class="rank-btn" type="button" data-rank-act="sync">↻ SYNC NOW</button>
                <button class="rank-btn ghost" type="button" data-rank-act="logout">SIGN OUT</button>`
-            : `<button class="rank-btn pink" type="button" data-rank-act="login">LOGIN WITH GOOGLE</button>
+            : `<button class="rank-btn pink" type="button" data-rank-act="login" ${isLoggingIn ? "disabled" : ""}>${isLoggingIn ? "⏳ MEMBUKA GOOGLE LOGIN..." : "LOGIN WITH GOOGLE"}</button>
                <button class="rank-btn ghost" type="button" data-rank-act="guide">? RULES</button>`}
         </div>
         ${user ? `<p class="rank-sync-note">${syncLabel}</p>` : ""}
@@ -1685,6 +1740,7 @@
   }
 
   function openModal(kind) {
+    if (kind === "dev" && !isDevSession()) return;
     ensureModal();
     activeModalKind = kind;
     lastAuthError = "";
@@ -1697,6 +1753,10 @@
     if (!body) return;
 
     if (activeModalKind === "dev") {
+      if (!isDevSession()) {
+        closeModal();
+        return;
+      }
       renderDevModal(body);
       return;
     }
@@ -1764,7 +1824,7 @@
         </div>
         ${lastAuthError ? `<div class="dhol-modal-error">${escHtml(lastAuthError)}</div>` : ""}
         <div class="my-rank-actions">
-          <button class="rank-btn pink" type="button" id="modal-google-login">LOGIN WITH GOOGLE</button>
+          <button class="rank-btn pink" type="button" id="modal-google-login" ${isLoggingIn ? "disabled" : ""}>${isLoggingIn ? "⏳ MEMBUKA GOOGLE LOGIN..." : "LOGIN WITH GOOGLE"}</button>
           <button class="rank-btn ghost" type="button" id="modal-open-guide">? LEVEL &amp; COIN RULES</button>
         </div>
       `;
@@ -1828,7 +1888,11 @@
 
   function initLeaderboardSubscription() {
     if (!document.getElementById("ranks-board") || leaderboardUnsub) return;
-    if (!window.DHOL_AUTH?.subscribeLeaderboard) return;
+    if (!window.DHOL_AUTH?.isReady?.() || !window.DHOL_AUTH?.subscribeLeaderboard) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      window.addEventListener("online", initLeaderboardSubscription, { once: true });
+      return;
+    }
     try {
       leaderboardUnsub = window.DHOL_AUTH.subscribeLeaderboard(entries => {
         latestLeaderboard = Array.isArray(entries) ? entries : [];
@@ -1841,23 +1905,19 @@
   }
 
   /* =========================================================
-     DEVELOPER CHEAT CONSOLE (madmuadz05@gmail.com + Dev Shortcut)
+     DEVELOPER CHEAT CONSOLE (Verified Developer Account Only)
      ========================================================= */
-  const DEV_SESSION_KEY = "dhol_dev_unlocked";
   let devToastMsg = "";
   let devResetConfirm = false;
 
   function isDevSession() {
-    if (window.DHOL_AUTH?.getUser()?.isDeveloper) return true;
-    try { return sessionStorage.getItem(DEV_SESSION_KEY) === "1"; } catch { return false; }
+    return Boolean(window.DHOL_AUTH?.isDeveloper?.());
   }
 
-  function unlockDevSession(openNow = true) {
-    try { sessionStorage.setItem(DEV_SESSION_KEY, "1"); } catch {}
-    renderDevChip();
-    syncFocusBarDevBtn();
-    window.DHOL_SFX?.play("powerup");
-    if (openNow) openModal("dev");
+  function maybeDevCloudSync() {
+    if (devCloudSyncEnabled && isDevSession()) {
+      triggerCloudSync(true);
+    }
   }
 
   function renderDevChip() {
@@ -1875,7 +1935,7 @@
       chip.id = "header-dev-chip";
       chip.type = "button";
       chip.className = "dev-chip";
-      chip.title = "Developer Cheat Console (Ctrl+Shift+D)";
+      chip.title = "Verified Developer Console";
       chip.textContent = "🛠 DEV";
       const authChip = document.getElementById("header-auth-chip");
       const wallet = document.getElementById("header-coin-wallet");
@@ -1884,6 +1944,7 @@
       else header.appendChild(chip);
 
       chip.addEventListener("click", () => {
+        if (!isDevSession()) return;
         devToastMsg = "";
         devResetConfirm = false;
         openModal("dev");
@@ -1915,6 +1976,10 @@
   }
 
   function renderDevModal(body) {
+    if (!isDevSession()) {
+      closeModal();
+      return;
+    }
     const id = getBuddy();
     const lvl = getLevelInfo(id);
     const stats = getStats();
@@ -1930,7 +1995,7 @@
     `).join("");
 
     body.innerHTML = `
-      <span class="econ-kicker">DHØL // DEVELOPER CHEAT CONSOLE</span>
+      <span class="econ-kicker">DHØL // ✓ VERIFIED DEVELOPER SESSION</span>
       <h3 id="dhol-modal-title">DEV TOOLS &amp; CHEATS</h3>
       <p>Active: <b>${CREW[id].name} LV.${lvl.level}</b> (${lvl.xp.toLocaleString("en-US")} XP) · Coins: <b>${getCoins().toLocaleString("en-US")} 🪙</b> · Total Score: <b>${stats.total.toLocaleString("en-US")}</b></p>
       ${devToastMsg ? `<div class="dev-toast">${escHtml(devToastMsg)}</div>` : ""}
@@ -1957,7 +2022,7 @@
       </div>
 
       <div class="dev-section">
-        <span class="dev-section-title">03 · SCORES, DAILY &amp; RANK BOOST</span>
+        <span class="dev-section-title">03 · SCORES, DAILY &amp; SANDBOX SYNC</span>
         <div class="dev-grid">
           ${curGame
             ? `<button class="dev-btn lime" type="button" data-dev="score-1k">+1,000 BEST (${escHtml(curGame.short)})</button>
@@ -1965,7 +2030,10 @@
             : `<button class="dev-btn lime" type="button" data-dev="rank-3k">+3,000 TOTAL RANK PTS</button>
                <button class="dev-btn lime" type="button" data-dev="rank-10k">+10,000 TOTAL RANK PTS</button>`}
           <button class="dev-btn" type="button" data-dev="clear-daily">🏆 CLEAR DAILY (${escHtml(daily.game.short)})</button>
-          <button class="dev-btn" type="button" data-dev="force-sync">☁ FORCE CLOUD SYNC</button>
+          <button class="dev-btn ${devCloudSyncEnabled ? "gold" : ""}" type="button" data-dev="toggle-cloud-sync">
+            ${devCloudSyncEnabled ? "☁ CLOUD SYNC: ON (LIVE)" : "🛡 CLOUD SYNC: OFF (SANDBOX)"}
+          </button>
+          <button class="dev-btn" type="button" data-dev="force-sync" style="grid-column:1/-1">☁ FORCE CLOUD SYNC NOW</button>
           <button class="dev-btn danger ${devResetConfirm ? "confirming" : ""}" type="button" data-dev="reset-all" style="grid-column:1/-1">
             ${devResetConfirm ? "⚠ CLICK AGAIN TO CONFIRM FULL RESET" : "🗑 RESET ALL LOCAL PROGRESS"}
           </button>
@@ -1975,13 +2043,18 @@
 
     body.querySelectorAll("[data-dev-buddy]").forEach(btn => {
       btn.addEventListener("click", () => {
+        if (!isDevSession()) {
+          closeModal();
+          return;
+        }
         const bid = btn.dataset.devBuddy;
         const list = getUnlocked();
         if (!list.includes(bid)) {
           list.push(bid);
           try { localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...new Set(list)])); } catch {}
         }
-        setBuddy(bid);
+        setBuddy(bid, !devCloudSyncEnabled);
+        maybeDevCloudSync();
         playMascotSfx(bid);
         devToastMsg = `Switched buddy to ${CREW[bid].name}.`;
         refreshAllArcadeUi();
@@ -1991,34 +2064,49 @@
 
     body.querySelectorAll("[data-dev]").forEach(btn => {
       btn.addEventListener("click", async () => {
+        if (!isDevSession()) {
+          closeModal();
+          return;
+        }
         const act = btn.dataset.dev;
         const activeId = getBuddy();
         devResetConfirm = act === "reset-all" ? !devResetConfirm : false;
+        const skipSync = !devCloudSyncEnabled;
 
-        if (act === "coins-1k") {
-          setCoins(getCoins() + 1000);
+        if (act === "toggle-cloud-sync") {
+          devCloudSyncEnabled = !devCloudSyncEnabled;
+          devToastMsg = devCloudSyncEnabled
+            ? "Cloud Sync ON: Cheat changes will sync to leaderboard."
+            : "Sandbox Mode ON: Cheat changes stay local only.";
+          renderModalContent();
+          return;
+        } else if (act === "coins-1k") {
+          setCoins(getCoins() + 1000, skipSync);
+          maybeDevCloudSync();
           devToastMsg = "+1,000 Coins added!";
         } else if (act === "coins-10k") {
-          setCoins(getCoins() + 10000);
+          setCoins(getCoins() + 10000, skipSync);
+          maybeDevCloudSync();
           devToastMsg = "+10,000 Coins added!";
         } else if (act === "coins-0") {
-          setCoins(0);
+          setCoins(0, skipSync);
+          maybeDevCloudSync();
           devToastMsg = "Coins set to 0.";
         } else if (act === "unlock-all") {
           try { localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...CREW_ORDER])); } catch {}
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = "All 6 mascots unlocked!";
         } else if (act === "xp-500") {
           try { localStorage.setItem(XP_PREFIX + activeId, String(getXp(activeId) + 500)); } catch {}
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = `+500 XP granted to ${CREW[activeId].name}.`;
         } else if (act === "xp-2500") {
           try { localStorage.setItem(XP_PREFIX + activeId, String(getXp(activeId) + 2500)); } catch {}
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = `+2,500 XP granted to ${CREW[activeId].name}.`;
         } else if (act === "max-active") {
           try { localStorage.setItem(XP_PREFIX + activeId, "9500"); } catch {}
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = `${CREW[activeId].name} evolved to LV.5 TITAN!`;
         } else if (act === "max-all") {
           try {
@@ -2027,40 +2115,40 @@
               localStorage.setItem(XP_PREFIX + bid, "9500");
             }
           } catch {}
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = "All 6 mascots unlocked & evolved to LV.5 TITAN!";
         } else if (act === "score-1k" && curGame) {
           setDevGameScore(curGame.id, readScore(curGame.id) + 1000);
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = `+1,000 Best Score added to ${curGame.short}!`;
         } else if (act === "score-5k" && curGame) {
           setDevGameScore(curGame.id, readScore(curGame.id) + 5000);
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = `+5,000 Best Score added to ${curGame.short}!`;
         } else if (act === "rank-3k") {
           for (let i = 0; i < 6; i++) {
             const g = GAMES[i];
             setDevGameScore(g.id, readScore(g.id) + 500);
           }
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = "+3,000 total score added across 6 games!";
         } else if (act === "rank-10k") {
           for (let i = 0; i < 10; i++) {
             const g = GAMES[i];
             setDevGameScore(g.id, readScore(g.id) + 1000);
           }
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = "+10,000 total score added across 10 games!";
         } else if (act === "clear-daily") {
           const curBest = readScore(daily.game.id);
           if (curBest < daily.target) setDevGameScore(daily.game.id, daily.target);
           try { localStorage.setItem(XP_PREFIX + activeId, String(getXp(activeId) + 120)); } catch {}
-          setCoins(getCoins() + 100);
-          triggerCloudSync(true);
+          setCoins(getCoins() + 100, skipSync);
+          maybeDevCloudSync();
           devToastMsg = `Daily (${daily.game.short}) cleared! +120 XP & +100 🪙.`;
         } else if (act === "force-sync") {
-          if (!window.DHOL_AUTH?.getUser()) {
-            devToastMsg = "Login with Google first to sync to cloud.";
+          if (!window.DHOL_AUTH?.getUser() || !isDevSession()) {
+            devToastMsg = "Login with verified developer Google account first.";
           } else {
             try {
               await window.DHOL_AUTH.writeProfileToCloud(collectLocalState());
@@ -2076,7 +2164,7 @@
             return;
           }
           resetProgressState();
-          triggerCloudSync(true);
+          maybeDevCloudSync();
           devToastMsg = "All local progress reset to starter state.";
         }
 
@@ -2085,36 +2173,6 @@
         renderModalContent();
       });
     });
-  }
-
-  function bindDevShortcuts() {
-    window.addEventListener("keydown", e => {
-      if ((e.ctrlKey || e.metaKey || e.altKey) && e.shiftKey && e.key.toLowerCase() === "d") {
-        e.preventDefault();
-        devToastMsg = "";
-        devResetConfirm = false;
-        unlockDevSession(true);
-      }
-    });
-
-    const logo = document.querySelector(".header .logo");
-    if (logo && !logo.dataset.devTapBound) {
-      logo.dataset.devTapBound = "1";
-      let taps = 0;
-      let tapTimer = null;
-      logo.addEventListener("click", e => {
-        taps++;
-        clearTimeout(tapTimer);
-        tapTimer = setTimeout(() => { taps = 0; }, 1600);
-        if (taps >= 5) {
-          e.preventDefault();
-          taps = 0;
-          devToastMsg = "Developer Cheat unlocked!";
-          devResetConfirm = false;
-          unlockDevSession(true);
-        }
-      });
-    }
   }
 
   /* =========================================================
@@ -2311,8 +2369,7 @@
     getLevelInfo,
     drawEvolutionFx,
     openGuide: () => openModal("guide"),
-    openAccount: () => openModal("account"),
-    openDev: () => unlockDevSession(true)
+    openAccount: () => openModal("account")
   };
 
   window.addEventListener("dhol:auth-changed", () => {
@@ -2332,7 +2389,6 @@
     renderHeaderCoins();
     renderHeaderAuthChip();
     renderDevChip();
-    bindDevShortcuts();
     hydrateHomeCardScores();
     applyPassiveBuff();
     renderHeroBuddy();

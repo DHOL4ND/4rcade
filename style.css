@@ -817,6 +817,7 @@ footer a:hover{text-decoration:underline}
 .my-rank-actions{display:flex;gap:8px;flex-wrap:wrap}
 .rank-btn{flex:1;min-width:120px;padding:10px 12px;border:1px solid var(--cyan);background:var(--cyan);color:#080b29;font:9px "DM Mono",monospace;font-weight:700;letter-spacing:.05em;cursor:pointer;text-align:center;transition:transform .14s,opacity .14s}
 .rank-btn:hover{transform:translateY(-2px)}
+.rank-btn:disabled{opacity:.65;cursor:wait;transform:none}
 .rank-btn.pink{background:var(--pink);border-color:var(--pink);color:#ffffff;box-shadow:3px 3px 0 var(--purple)}
 .rank-btn.ghost{background:transparent;border-color:#3a4375;color:var(--muted)}
 .rank-btn.ghost:hover{border-color:var(--pink);color:var(--pink)}

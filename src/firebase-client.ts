@@ -5,10 +5,12 @@ import {
   signInWithPopup,
   signOut as firebaseSignOut,
   onAuthStateChanged,
+  setPersistence,
+  browserSessionPersistence,
   type User
 } from "firebase/auth";
 import {
-  getFirestore,
+  initializeFirestore,
   doc,
   getDoc,
   getDocFromServer,
@@ -23,9 +25,14 @@ import {
 import firebaseConfig from "../firebase-applet-config.json";
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = initializeFirestore(
+  app,
+  { experimentalForceLongPolling: true },
+  firebaseConfig.firestoreDatabaseId
+);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 
 export enum OperationType {
   CREATE = "create",
@@ -80,6 +87,14 @@ export function handleFirestoreError(
 }
 
 async function testConnection(): Promise<void> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", () => {
+        void testConnection();
+      }, { once: true });
+    }
+    return;
+  }
   try {
     await getDocFromServer(doc(db, "test", "connection"));
   } catch (error) {
@@ -261,20 +276,50 @@ onAuthStateChanged(auth, (user) => {
 });
 
 async function signInWithGoogle() {
+  const mapAuthError = (err: unknown) => {
+    const code = (err as { code?: string })?.code || "";
+    if (code === "auth/popup-closed-by-user") {
+      return "Login dibatalkan (jendela popup ditutup).";
+    }
+    if (code === "auth/cancelled-popup-request") {
+      return "Permintaan login sebelumnya dibatalkan. Silakan klik Login lagi.";
+    }
+    if (code === "auth/popup-blocked") {
+      return "Popup login diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.";
+    }
+    if (code === "auth/unauthorized-domain") {
+      return "Domain situs ini belum diotorisasi di Firebase Authentication.";
+    }
+    if (code === "auth/operation-not-allowed") {
+      return "Provider Google Sign-In belum aktif di Firebase Console.";
+    }
+    if (code === "auth/network-request-failed") {
+      return "Gagal terhubung ke server autentikasi. Periksa koneksi internet.";
+    }
+    return err instanceof Error ? err.message : "Login gagal.";
+  };
+
   try {
     const res = await signInWithPopup(auth, googleProvider);
+    currentUser = res.user;
+    authInitialized = true;
+    emitAuthChange();
     return { ok: true, user: res.user };
   } catch (err) {
     const code = (err as { code?: string })?.code || "";
-    const msg =
-      code === "auth/popup-closed-by-user"
-        ? "Login dibatalkan."
-        : code === "auth/popup-blocked"
-        ? "Popup diblokir browser. Izinkan popup untuk login."
-        : err instanceof Error
-        ? err.message
-        : "Login gagal.";
-    return { ok: false, error: msg };
+    if (code === "auth/web-storage-unsupported" || code === "auth/internal-error") {
+      try {
+        await setPersistence(auth, browserSessionPersistence);
+        const retryRes = await signInWithPopup(auth, googleProvider);
+        currentUser = retryRes.user;
+        authInitialized = true;
+        emitAuthChange();
+        return { ok: true, user: retryRes.user };
+      } catch (retryErr) {
+        return { ok: false, error: mapAuthError(retryErr) };
+      }
+    }
+    return { ok: false, error: mapAuthError(err) };
   }
 }
 
@@ -413,6 +458,7 @@ declare global {
   interface Window {
     DHOL_AUTH?: {
       isReady: () => boolean;
+      isDeveloper: () => boolean;
       getUser: () => {
         uid: string;
         displayName: string;
@@ -432,8 +478,9 @@ declare global {
   }
 }
 
-window.DHOL_AUTH = {
+const dholAuthApi = Object.freeze({
   isReady: () => authInitialized,
+  isDeveloper: () => isDeveloperUser(auth.currentUser),
   getUser: () =>
     currentUser
       ? {
@@ -452,6 +499,12 @@ window.DHOL_AUTH = {
   writeProfileToCloud,
   scheduleSync,
   subscribeLeaderboard
-};
+});
+
+Object.defineProperty(window, "DHOL_AUTH", {
+  value: dholAuthApi,
+  writable: false,
+  configurable: false
+});
 
 emitAuthChange();
