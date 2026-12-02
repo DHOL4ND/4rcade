@@ -870,4 +870,25 @@ footer a:hover{text-decoration:underline}
 .cab-guide-btn{background:transparent;border:1px solid #374074;color:var(--muted);font:8px "DM Mono",monospace;padding:5px 8px;cursor:pointer;white-space:nowrap}
 .cab-guide-btn:hover{border-color:var(--cyan);color:var(--cyan)}
 
+/* Developer Cheat Chip & Console Modal */
+.dev-chip{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;background:#201238;border:1px solid var(--yellow);color:var(--yellow);font:9px "DM Mono",monospace;font-weight:700;letter-spacing:.05em;white-space:nowrap;flex-shrink:0;cursor:pointer;box-shadow:3px 3px 0 var(--purple);transition:transform .14s,background .14s,color .14s}
+.dev-chip:hover{background:var(--yellow);color:#080b29;transform:translateY(-1px)}
+@media(max-width:650px){.dev-chip{height:32px;padding:0 8px;font-size:8px}}
+[data-theme="light"] .dev-chip{background:#fff9df;color:#996800}
 
+.dev-section{background:#090d27;border:1px solid #262e63;padding:12px;margin-bottom:10px}
+.dev-section-title{display:block;font:8px "DM Mono",monospace;color:var(--yellow);letter-spacing:.08em;margin-bottom:8px}
+.dev-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.dev-buddy-row{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+@media(max-width:520px){.dev-grid{grid-template-columns:1fr}.dev-buddy-row{grid-template-columns:repeat(3,1fr)}}
+.dev-btn{padding:8px 9px;background:#131947;border:1px solid #36407a;color:#eef2ff;font:9px "DM Mono",monospace;cursor:pointer;text-align:center;transition:border-color .14s,background .14s,transform .12s}
+.dev-btn:hover{border-color:var(--cyan);background:#1b2360;transform:translateY(-1px)}
+.dev-btn.gold{border-color:var(--yellow);color:var(--yellow)}
+.dev-btn.pink{border-color:var(--pink);color:var(--pink)}
+.dev-btn.lime{border-color:var(--lime);color:var(--lime)}
+.dev-btn.active{background:var(--cyan);border-color:var(--cyan);color:#080b29;font-weight:700}
+.dev-btn.danger{border-color:#ff4c6a;color:#ff7b91}
+.dev-btn.danger.confirming{background:#ff2158;border-color:#ff2158;color:#ffffff;font-weight:700}
+.dev-toast{padding:8px 10px;margin:0 0 10px;background:rgba(140,241,38,.12);border:1px solid var(--lime);color:var(--lime);font:9px "DM Mono",monospace}
+[data-theme="light"] .dev-section{background:#f4f6ff;border-color:#d6defa}
+[data-theme="light"] .dev-btn{background:#ffffff;color:#10143a;border-color:#c6cff5}

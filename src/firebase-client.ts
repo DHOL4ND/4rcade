@@ -216,6 +216,16 @@ function sanitizePayload(uid: string, user: User, state: LocalSyncPayload) {
   };
 }
 
+const DEVELOPER_EMAIL = "madmuadz05@gmail.com";
+
+function isDeveloperUser(user: User | null): boolean {
+  return Boolean(
+    user &&
+      user.emailVerified &&
+      (user.email || "").trim().toLowerCase() === DEVELOPER_EMAIL
+  );
+}
+
 let currentUser: User | null = null;
 let authInitialized = false;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -232,7 +242,8 @@ function emitAuthChange() {
               uid: currentUser.uid,
               displayName: sanitizeDisplayName(currentUser),
               photoURL: sanitizePhotoUrl(currentUser),
-              emailVerified: currentUser.emailVerified
+              emailVerified: currentUser.emailVerified,
+              isDeveloper: isDeveloperUser(currentUser)
             }
           : null,
         syncStatus
@@ -407,6 +418,7 @@ declare global {
         displayName: string;
         photoURL: string;
         emailVerified: boolean;
+        isDeveloper: boolean;
       } | null;
       getSyncStatus: () => string;
       getRankInfo: typeof getRankInfo;
@@ -428,7 +440,8 @@ window.DHOL_AUTH = {
           uid: currentUser.uid,
           displayName: sanitizeDisplayName(currentUser),
           photoURL: sanitizePhotoUrl(currentUser),
-          emailVerified: currentUser.emailVerified
+          emailVerified: currentUser.emailVerified,
+          isDeveloper: isDeveloperUser(currentUser)
         }
       : null,
   getSyncStatus: () => syncStatus,

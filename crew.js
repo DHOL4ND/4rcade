@@ -1347,6 +1347,7 @@
     renderLibraryBar();
     if (cabinetUpdateFn) cabinetUpdateFn();
     renderHeaderAuthChip();
+    renderDevChip();
     renderRanksBoard();
 
     const params = new URLSearchParams(location.search);
@@ -1695,6 +1696,11 @@
     const body = document.getElementById("dhol-modal-body");
     if (!body) return;
 
+    if (activeModalKind === "dev") {
+      renderDevModal(body);
+      return;
+    }
+
     if (activeModalKind === "guide") {
       body.innerHTML = `
         <span class="econ-kicker">DHØL ARCADE // PROGRESSION GUIDE</span>
@@ -1834,6 +1840,462 @@
     }
   }
 
+  /* =========================================================
+     DEVELOPER CHEAT CONSOLE (madmuadz05@gmail.com + Dev Shortcut)
+     ========================================================= */
+  const DEV_SESSION_KEY = "dhol_dev_unlocked";
+  let devToastMsg = "";
+  let devResetConfirm = false;
+
+  function isDevSession() {
+    if (window.DHOL_AUTH?.getUser()?.isDeveloper) return true;
+    try { return sessionStorage.getItem(DEV_SESSION_KEY) === "1"; } catch { return false; }
+  }
+
+  function unlockDevSession(openNow = true) {
+    try { sessionStorage.setItem(DEV_SESSION_KEY, "1"); } catch {}
+    renderDevChip();
+    syncFocusBarDevBtn();
+    window.DHOL_SFX?.play("powerup");
+    if (openNow) openModal("dev");
+  }
+
+  function renderDevChip() {
+    const header = document.querySelector(".header");
+    if (!header) return;
+    const existing = document.getElementById("header-dev-chip");
+    if (!isDevSession()) {
+      if (existing) existing.remove();
+      syncFocusBarDevBtn();
+      return;
+    }
+    let chip = existing;
+    if (!chip) {
+      chip = document.createElement("button");
+      chip.id = "header-dev-chip";
+      chip.type = "button";
+      chip.className = "dev-chip";
+      chip.title = "Developer Cheat Console (Ctrl+Shift+D)";
+      chip.textContent = "🛠 DEV";
+      const authChip = document.getElementById("header-auth-chip");
+      const wallet = document.getElementById("header-coin-wallet");
+      if (authChip) authChip.insertAdjacentElement("afterend", chip);
+      else if (wallet) wallet.insertAdjacentElement("beforebegin", chip);
+      else header.appendChild(chip);
+
+      chip.addEventListener("click", () => {
+        devToastMsg = "";
+        devResetConfirm = false;
+        openModal("dev");
+      });
+    }
+    syncFocusBarDevBtn();
+  }
+
+  function syncFocusBarDevBtn() {
+    const barDevBtn = document.getElementById("focus-dev-btn");
+    if (barDevBtn) barDevBtn.hidden = !isDevSession();
+  }
+
+  function setDevGameScore(gameId, scoreVal) {
+    if (!GAME_MAP[gameId]) return;
+    const next = Math.max(0, Math.floor(scoreVal));
+    try {
+      if (next > 0) localStorage.setItem(`dhol_${gameId}`, String(next));
+      else localStorage.removeItem(`dhol_${gameId}`);
+    } catch {}
+    const highEl = document.getElementById("high");
+    const params = new URLSearchParams(location.search);
+    const activeId = params.get("game") || location.hash.replace("#", "") || "";
+    if (highEl && activeId === gameId) {
+      suppressHighReward = true;
+      highEl.textContent = String(next);
+      setTimeout(() => { suppressHighReward = false; }, 0);
+    }
+  }
+
+  function renderDevModal(body) {
+    const id = getBuddy();
+    const lvl = getLevelInfo(id);
+    const stats = getStats();
+    const daily = getDailyChallenge();
+    const params = new URLSearchParams(location.search);
+    const curGameId = params.get("game") || location.hash.replace("#", "") || "";
+    const curGame = GAME_MAP[curGameId] || null;
+
+    const buddyButtons = CREW_ORDER.map(bid => `
+      <button class="dev-btn ${bid === id ? "active" : ""}" type="button" data-dev-buddy="${bid}">
+        ${CREW[bid].name}
+      </button>
+    `).join("");
+
+    body.innerHTML = `
+      <span class="econ-kicker">DHØL // DEVELOPER CHEAT CONSOLE</span>
+      <h3 id="dhol-modal-title">DEV TOOLS &amp; CHEATS</h3>
+      <p>Active: <b>${CREW[id].name} LV.${lvl.level}</b> (${lvl.xp.toLocaleString("en-US")} XP) · Coins: <b>${getCoins().toLocaleString("en-US")} 🪙</b> · Total Score: <b>${stats.total.toLocaleString("en-US")}</b></p>
+      ${devToastMsg ? `<div class="dev-toast">${escHtml(devToastMsg)}</div>` : ""}
+
+      <div class="dev-section">
+        <span class="dev-section-title">01 · COINS &amp; MASCOT UNLOCKS</span>
+        <div class="dev-grid">
+          <button class="dev-btn gold" type="button" data-dev="coins-1k">+1,000 🪙 COINS</button>
+          <button class="dev-btn gold" type="button" data-dev="coins-10k">+10,000 🪙 COINS</button>
+          <button class="dev-btn lime" type="button" data-dev="unlock-all">🔓 UNLOCK ALL 6 MASCOTS</button>
+          <button class="dev-btn" type="button" data-dev="coins-0">SET 0 🪙 COINS</button>
+        </div>
+      </div>
+
+      <div class="dev-section">
+        <span class="dev-section-title">02 · EVOLUTION XP &amp; QUICK BUDDY</span>
+        <div class="dev-grid" style="margin-bottom:8px">
+          <button class="dev-btn pink" type="button" data-dev="xp-500">+500 XP (${CREW[id].name})</button>
+          <button class="dev-btn pink" type="button" data-dev="xp-2500">+2,500 XP (${CREW[id].name})</button>
+          <button class="dev-btn gold" type="button" data-dev="max-active">★ LV.5 TITAN (${CREW[id].name})</button>
+          <button class="dev-btn gold" type="button" data-dev="max-all">★ ALL 6 LV.5 TITAN</button>
+        </div>
+        <div class="dev-buddy-row">${buddyButtons}</div>
+      </div>
+
+      <div class="dev-section">
+        <span class="dev-section-title">03 · SCORES, DAILY &amp; RANK BOOST</span>
+        <div class="dev-grid">
+          ${curGame
+            ? `<button class="dev-btn lime" type="button" data-dev="score-1k">+1,000 BEST (${escHtml(curGame.short)})</button>
+               <button class="dev-btn lime" type="button" data-dev="score-5k">+5,000 BEST (${escHtml(curGame.short)})</button>`
+            : `<button class="dev-btn lime" type="button" data-dev="rank-3k">+3,000 TOTAL RANK PTS</button>
+               <button class="dev-btn lime" type="button" data-dev="rank-10k">+10,000 TOTAL RANK PTS</button>`}
+          <button class="dev-btn" type="button" data-dev="clear-daily">🏆 CLEAR DAILY (${escHtml(daily.game.short)})</button>
+          <button class="dev-btn" type="button" data-dev="force-sync">☁ FORCE CLOUD SYNC</button>
+          <button class="dev-btn danger ${devResetConfirm ? "confirming" : ""}" type="button" data-dev="reset-all" style="grid-column:1/-1">
+            ${devResetConfirm ? "⚠ CLICK AGAIN TO CONFIRM FULL RESET" : "🗑 RESET ALL LOCAL PROGRESS"}
+          </button>
+        </div>
+      </div>
+    `;
+
+    body.querySelectorAll("[data-dev-buddy]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const bid = btn.dataset.devBuddy;
+        const list = getUnlocked();
+        if (!list.includes(bid)) {
+          list.push(bid);
+          try { localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...new Set(list)])); } catch {}
+        }
+        setBuddy(bid);
+        playMascotSfx(bid);
+        devToastMsg = `Switched buddy to ${CREW[bid].name}.`;
+        refreshAllArcadeUi();
+        renderModalContent();
+      });
+    });
+
+    body.querySelectorAll("[data-dev]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const act = btn.dataset.dev;
+        const activeId = getBuddy();
+        devResetConfirm = act === "reset-all" ? !devResetConfirm : false;
+
+        if (act === "coins-1k") {
+          setCoins(getCoins() + 1000);
+          devToastMsg = "+1,000 Coins added!";
+        } else if (act === "coins-10k") {
+          setCoins(getCoins() + 10000);
+          devToastMsg = "+10,000 Coins added!";
+        } else if (act === "coins-0") {
+          setCoins(0);
+          devToastMsg = "Coins set to 0.";
+        } else if (act === "unlock-all") {
+          try { localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...CREW_ORDER])); } catch {}
+          triggerCloudSync(true);
+          devToastMsg = "All 6 mascots unlocked!";
+        } else if (act === "xp-500") {
+          try { localStorage.setItem(XP_PREFIX + activeId, String(getXp(activeId) + 500)); } catch {}
+          triggerCloudSync(true);
+          devToastMsg = `+500 XP granted to ${CREW[activeId].name}.`;
+        } else if (act === "xp-2500") {
+          try { localStorage.setItem(XP_PREFIX + activeId, String(getXp(activeId) + 2500)); } catch {}
+          triggerCloudSync(true);
+          devToastMsg = `+2,500 XP granted to ${CREW[activeId].name}.`;
+        } else if (act === "max-active") {
+          try { localStorage.setItem(XP_PREFIX + activeId, "9500"); } catch {}
+          triggerCloudSync(true);
+          devToastMsg = `${CREW[activeId].name} evolved to LV.5 TITAN!`;
+        } else if (act === "max-all") {
+          try {
+            localStorage.setItem(UNLOCKED_KEY, JSON.stringify([...CREW_ORDER]));
+            for (const bid of CREW_ORDER) {
+              localStorage.setItem(XP_PREFIX + bid, "9500");
+            }
+          } catch {}
+          triggerCloudSync(true);
+          devToastMsg = "All 6 mascots unlocked & evolved to LV.5 TITAN!";
+        } else if (act === "score-1k" && curGame) {
+          setDevGameScore(curGame.id, readScore(curGame.id) + 1000);
+          triggerCloudSync(true);
+          devToastMsg = `+1,000 Best Score added to ${curGame.short}!`;
+        } else if (act === "score-5k" && curGame) {
+          setDevGameScore(curGame.id, readScore(curGame.id) + 5000);
+          triggerCloudSync(true);
+          devToastMsg = `+5,000 Best Score added to ${curGame.short}!`;
+        } else if (act === "rank-3k") {
+          for (let i = 0; i < 6; i++) {
+            const g = GAMES[i];
+            setDevGameScore(g.id, readScore(g.id) + 500);
+          }
+          triggerCloudSync(true);
+          devToastMsg = "+3,000 total score added across 6 games!";
+        } else if (act === "rank-10k") {
+          for (let i = 0; i < 10; i++) {
+            const g = GAMES[i];
+            setDevGameScore(g.id, readScore(g.id) + 1000);
+          }
+          triggerCloudSync(true);
+          devToastMsg = "+10,000 total score added across 10 games!";
+        } else if (act === "clear-daily") {
+          const curBest = readScore(daily.game.id);
+          if (curBest < daily.target) setDevGameScore(daily.game.id, daily.target);
+          try { localStorage.setItem(XP_PREFIX + activeId, String(getXp(activeId) + 120)); } catch {}
+          setCoins(getCoins() + 100);
+          triggerCloudSync(true);
+          devToastMsg = `Daily (${daily.game.short}) cleared! +120 XP & +100 🪙.`;
+        } else if (act === "force-sync") {
+          if (!window.DHOL_AUTH?.getUser()) {
+            devToastMsg = "Login with Google first to sync to cloud.";
+          } else {
+            try {
+              await window.DHOL_AUTH.writeProfileToCloud(collectLocalState());
+              devToastMsg = "Cloud profile & leaderboard synced!";
+            } catch (err) {
+              devToastMsg = err instanceof Error ? err.message : "Sync failed.";
+            }
+          }
+        } else if (act === "reset-all") {
+          if (devResetConfirm) {
+            devToastMsg = "Click Reset once more to confirm.";
+            renderModalContent();
+            return;
+          }
+          resetProgressState();
+          triggerCloudSync(true);
+          devToastMsg = "All local progress reset to starter state.";
+        }
+
+        window.DHOL_SFX?.play("coin");
+        refreshAllArcadeUi();
+        renderModalContent();
+      });
+    });
+  }
+
+  function bindDevShortcuts() {
+    window.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey || e.altKey) && e.shiftKey && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        devToastMsg = "";
+        devResetConfirm = false;
+        unlockDevSession(true);
+      }
+    });
+
+    const logo = document.querySelector(".header .logo");
+    if (logo && !logo.dataset.devTapBound) {
+      logo.dataset.devTapBound = "1";
+      let taps = 0;
+      let tapTimer = null;
+      logo.addEventListener("click", e => {
+        taps++;
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => { taps = 0; }, 1600);
+        if (taps >= 5) {
+          e.preventDefault();
+          taps = 0;
+          devToastMsg = "Developer Cheat unlocked!";
+          devResetConfirm = false;
+          unlockDevSession(true);
+        }
+      });
+    }
+  }
+
+  /* =========================================================
+     FOCUS / FULL-SCREEN PLAY MODE (game.html)
+     ========================================================= */
+  function setupFocusMode() {
+    const cabinet = document.querySelector(".cabinet");
+    const mount = document.getElementById("mount");
+    const focusToggleBtn = document.getElementById("focus-toggle");
+    if (!cabinet || !mount || !focusToggleBtn) return;
+
+    let bar = document.getElementById("focus-exit-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "focus-exit-bar";
+      bar.className = "focus-bar";
+      bar.innerHTML = `
+        <div class="focus-bar-left">
+          <span class="focus-bar-title" id="focus-game-title">DHØL ARCADE</span>
+          <span class="focus-bar-best">BEST <b id="focus-high">${escHtml(document.getElementById("high")?.textContent || "0")}</b></span>
+        </div>
+        <div class="focus-bar-actions">
+          <button class="focus-bar-btn dev" id="focus-dev-btn" type="button" ${isDevSession() ? "" : "hidden"}>🛠 DEV</button>
+          <button class="focus-bar-btn" id="focus-sfx-btn" type="button">${isSfxOn() ? "🔊 SFX" : "🔇 MUTE"}</button>
+          <button class="focus-bar-btn" id="focus-native-btn" type="button" title="Toggle OS Fullscreen">⛶ FULLSCREEN</button>
+          <button class="focus-bar-btn exit" id="focus-exit-btn" type="button">✕ EXIT FOCUS (ESC)</button>
+        </div>
+      `;
+      cabinet.insertAdjacentElement("afterbegin", bar);
+    }
+
+    const syncBarInfo = () => {
+      const titleEl = document.getElementById("title");
+      const barTitle = document.getElementById("focus-game-title");
+      if (titleEl && barTitle) barTitle.textContent = titleEl.textContent || "DHØL ARCADE";
+      const highEl = document.getElementById("high");
+      const barHigh = document.getElementById("focus-high");
+      if (highEl && barHigh) barHigh.textContent = highEl.textContent || "0";
+      const sfxBtn = document.getElementById("focus-sfx-btn");
+      if (sfxBtn) sfxBtn.textContent = isSfxOn() ? "🔊 SFX" : "🔇 MUTE";
+      syncFocusBarDevBtn();
+    };
+
+    const fitCanvasToViewport = () => {
+      const canvas = mount.querySelector("canvas");
+      if (!canvas) return;
+      const playUi = mount.querySelector(".play-ui");
+      const wrap = canvas.parentElement && canvas.parentElement !== playUi ? canvas.parentElement : null;
+
+      if (document.documentElement.dataset.focusMode !== "on") {
+        canvas.style.width = "";
+        canvas.style.height = "";
+        if (wrap) wrap.style.width = "";
+        return;
+      }
+
+      const screenEl = mount.querySelector(".screen") || mount;
+      const screenRect = screenEl.getBoundingClientRect();
+      let usedH = 20;
+      if (playUi) {
+        for (const child of playUi.children) {
+          if (child === canvas || child.contains(canvas)) continue;
+          const cs = getComputedStyle(child);
+          if (cs.display === "none") continue;
+          usedH += child.getBoundingClientRect().height
+            + (parseFloat(cs.marginTop) || 0)
+            + (parseFloat(cs.marginBottom) || 0);
+        }
+      }
+
+      const cw = Number(canvas.width) || 720;
+      const ch = Number(canvas.height) || 480;
+      const availW = Math.max(200, (screenRect.width || window.innerWidth) - 24);
+      const availH = Math.max(180, (screenRect.height || (window.innerHeight - 64)) - usedH);
+      const scale = Math.min(availW / cw, availH / ch);
+      const targetW = Math.max(180, Math.floor(cw * scale));
+      const targetH = Math.max(140, Math.floor(ch * scale));
+
+      canvas.style.width = `${targetW}px`;
+      canvas.style.height = `${targetH}px`;
+      if (wrap) {
+        wrap.style.width = `${targetW}px`;
+        wrap.style.maxWidth = "100%";
+      }
+    };
+
+    const setFocusMode = (on, attemptNative = false) => {
+      document.documentElement.dataset.focusMode = on ? "on" : "off";
+      focusToggleBtn.setAttribute("aria-pressed", String(on));
+      focusToggleBtn.textContent = on ? "✕ EXIT FOCUS" : "⛶ FOCUS FULL";
+      syncBarInfo();
+      requestAnimationFrame(() => {
+        fitCanvasToViewport();
+        setTimeout(fitCanvasToViewport, 80);
+      });
+
+      if (on && attemptNative && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!on && document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+
+    focusToggleBtn.addEventListener("click", e => {
+      e.currentTarget.blur();
+      const next = document.documentElement.dataset.focusMode !== "on";
+      setFocusMode(next, true);
+    });
+
+    document.getElementById("focus-exit-btn")?.addEventListener("click", () => {
+      setFocusMode(false, false);
+    });
+
+    document.getElementById("focus-native-btn")?.addEventListener("click", e => {
+      e.currentTarget.blur();
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    document.getElementById("focus-sfx-btn")?.addEventListener("click", e => {
+      e.currentTarget.blur();
+      toggleSfxGlobal();
+      const mainSfx = document.getElementById("sfx-toggle");
+      if (mainSfx) {
+        const on = isSfxOn();
+        mainSfx.textContent = on ? "🔊 SFX ON" : "🔇 SFX OFF";
+        mainSfx.classList.toggle("muted", !on);
+        mainSfx.setAttribute("aria-pressed", String(on));
+      }
+      syncBarInfo();
+    });
+
+    document.getElementById("focus-dev-btn")?.addEventListener("click", () => {
+      devToastMsg = "";
+      devResetConfirm = false;
+      openModal("dev");
+    });
+
+    window.addEventListener("resize", fitCanvasToViewport);
+    window.addEventListener("orientationchange", () => setTimeout(fitCanvasToViewport, 120));
+    document.addEventListener("fullscreenchange", () => setTimeout(fitCanvasToViewport, 80));
+    window.addEventListener("keydown", e => {
+      const active = document.activeElement;
+      if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) return;
+
+      if (e.key === "Escape" && document.documentElement.dataset.focusMode === "on") {
+        const modal = document.getElementById("dhol-modal-backdrop");
+        if (!modal || modal.hidden) {
+          e.preventDefault();
+          setFocusMode(false, false);
+        }
+        return;
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "f") {
+        const modal = document.getElementById("dhol-modal-backdrop");
+        if (modal && !modal.hidden) return;
+        e.preventDefault();
+        const next = document.documentElement.dataset.focusMode !== "on";
+        setFocusMode(next, true);
+      }
+    });
+
+    const mountObs = new MutationObserver(() => {
+      syncBarInfo();
+      fitCanvasToViewport();
+    });
+    mountObs.observe(mount, { childList: true, subtree: true });
+
+    const highEl = document.getElementById("high");
+    if (highEl) {
+      new MutationObserver(syncBarInfo).observe(highEl, { childList: true, characterData: true, subtree: true });
+    }
+    const titleEl = document.getElementById("title");
+    if (titleEl) {
+      new MutationObserver(syncBarInfo).observe(titleEl, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
   window.DHOL_CREW = {
     getBuddy,
     setBuddy,
@@ -1849,10 +2311,12 @@
     getLevelInfo,
     drawEvolutionFx,
     openGuide: () => openModal("guide"),
-    openAccount: () => openModal("account")
+    openAccount: () => openModal("account"),
+    openDev: () => unlockDevSession(true)
   };
 
   window.addEventListener("dhol:auth-changed", () => {
+    renderDevChip();
     void handleAuthStateChange();
     initLeaderboardSubscription();
   });
@@ -1867,12 +2331,15 @@
     setScanlines(isScanlinesOn());
     renderHeaderCoins();
     renderHeaderAuthChip();
+    renderDevChip();
+    bindDevShortcuts();
     hydrateHomeCardScores();
     applyPassiveBuff();
     renderHeroBuddy();
     renderCrewCards();
     renderLibraryBar();
     renderCabinetBuddy();
+    setupFocusMode();
     renderRanksBoard();
 
     document.getElementById("open-system-guide")?.addEventListener("click", () => {

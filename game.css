@@ -272,5 +272,63 @@
 .forest-touch-bar .dash-touch-btn{background:#122548;border-color:var(--cyan);color:var(--cyan);font-size:15px}
 .forest-touch-bar .dash-touch-btn:active{background:var(--cyan);color:#07101b}
 
+/* Focus / Full-Screen Play Mode */
+.focus-toggle{background:#121847;border:1px solid var(--pink);color:var(--pink);font:9px "DM Mono",monospace;padding:0 13px;cursor:pointer;letter-spacing:.06em;box-shadow:3px 3px 0 var(--purple);transition:transform .14s,background .14s,color .14s}
+.focus-toggle:hover{background:var(--pink);color:#13051a;transform:translateY(-1px)}
+[data-theme="light"] .focus-toggle{background:#fff0f7}
+
+.focus-bar{display:none;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:7px 12px;margin-bottom:8px;background:#0a0f2f;border:1px solid #2b3570;flex-shrink:0}
+.focus-bar-left{display:flex;align-items:center;gap:12px;min-width:0}
+.focus-bar-title{font-family:"Press Start 2P",monospace;font-size:10px;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.focus-bar-best{font:9px "DM Mono",monospace;color:var(--yellow);white-space:nowrap}
+.focus-bar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.focus-bar-btn{padding:6px 10px;background:#141a4a;border:1px solid #353f7a;color:#dfe5f4;font:9px "DM Mono",monospace;cursor:pointer;white-space:nowrap;transition:border-color .14s,color .14s,background .14s}
+.focus-bar-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.focus-bar-btn.dev{border-color:var(--yellow);color:var(--yellow)}
+.focus-bar-btn.dev:hover{background:var(--yellow);color:#080b29}
+.focus-bar-btn.exit{background:var(--pink);border-color:var(--pink);color:#ffffff;font-weight:700}
+.focus-bar-btn.exit:hover{background:#ff4aa3;color:#ffffff}
+
+html[data-focus-mode="on"],html[data-focus-mode="on"] body{overflow:hidden;height:100%;width:100%}
+html[data-focus-mode="on"] .header,
+html[data-focus-mode="on"] .score-ticker,
+html[data-focus-mode="on"] .back,
+html[data-focus-mode="on"] .game-heading,
+html[data-focus-mode="on"] .controls,
+html[data-focus-mode="on"] .cabinet-buddy,
+html[data-focus-mode="on"] footer{display:none!important}
+html[data-focus-mode="on"] .game-page{position:fixed;inset:0;z-index:80;width:100%;height:100dvh;max-width:none;padding:0;margin:0;background:#040717;display:flex;flex-direction:column;overflow:hidden}
+html[data-focus-mode="on"] .cabinet{flex:1 1 0;width:100%;max-width:none;height:100%;margin:0;padding:clamp(6px,1vw,12px);border:0;box-shadow:none;background:#040717;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+html[data-focus-mode="on"] .focus-bar{display:flex;margin-bottom:clamp(4px,1vh,10px)}
+html[data-focus-mode="on"] #mount{flex:1 1 0;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+html[data-focus-mode="on"] #mount>.screen{flex:1 1 0;width:100%;height:100%!important;min-height:0!important;max-height:100%;border-width:3px;padding:clamp(6px,1.2vh,14px);display:flex;align-items:center;justify-content:center;overflow:auto}
+html[data-focus-mode="on"] .play-ui{width:100%;max-width:100%;max-height:100%;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center}
+html[data-focus-mode="on"] .hud{width:100%;max-width:960px;margin-bottom:8px;padding:6px 10px;gap:8px 14px}
+html[data-focus-mode="on"] .neon-wrap,
+html[data-focus-mode="on"] .turbo-wrap,
+html[data-focus-mode="on"] .sky-wrap,
+html[data-focus-mode="on"] .forest-canvas-wrap{margin:auto;display:flex;align-items:center;justify-content:center}
+html[data-focus-mode="on"] .game-canvas{display:block;max-width:100%}
+html[data-focus-mode="on"] .color-wrap{width:min(640px,100%);min-height:0;padding:clamp(10px,2vh,20px)}
+html[data-focus-mode="on"] .color-board{width:min(100%,460px,calc(100dvh - 280px));max-width:none}
+html[data-focus-mode="on"] .game-actions{margin-top:8px;flex-wrap:wrap}
+html[data-focus-mode="on"] .game-touch{margin-top:8px}
+@media(max-width:700px){
+  html[data-focus-mode="on"] .cabinet{padding:6px}
+  html[data-focus-mode="on"] .focus-bar{padding:6px 8px;gap:6px;flex-wrap:wrap}
+  html[data-focus-mode="on"] .focus-bar-title{font-size:8px}
+  html[data-focus-mode="on"] .focus-bar-best{display:none}
+  html[data-focus-mode="on"] .focus-bar-btn{padding:5px 7px;font-size:8px}
+  html[data-focus-mode="on"] #mount>.screen{border-width:2px;padding:6px}
+  html[data-focus-mode="on"] .hud{font-size:8px;padding:5px 8px;margin-bottom:6px}
+  html[data-focus-mode="on"] .game-touch button{height:34px;min-width:44px}
+  html[data-focus-mode="on"] .action-btn.small{padding:8px 10px;font-size:8px}
+}
+@media(max-height:540px){
+  html[data-focus-mode="on"] .focus-bar{padding:4px 8px;margin-bottom:4px}
+  html[data-focus-mode="on"] #mount>.screen{padding:4px}
+  html[data-focus-mode="on"] .hud{margin-bottom:4px;padding:4px 8px;font-size:8px}
+  html[data-focus-mode="on"] .game-actions,html[data-focus-mode="on"] .game-touch{margin-top:4px}
+}
 
 
