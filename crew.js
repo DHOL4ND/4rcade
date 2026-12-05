@@ -19,11 +19,11 @@
   ];
 
   const LEVELS = [
-    { level: 1, xp: 0,    names: { bit: "BABY BIT",       glow: "BABY WISP",     spark: "BABY SPARK",    rex: "BABY REX",     nova: "BABY KIT",        void: "VOID HATCHLING" } },
-    { level: 2, xp: 500,  names: { bit: "SCORE BOT",      glow: "LAB PHANTOM",   spark: "VOLT IMP",      rex: "TURBO DINO",   nova: "STAR FOX",        void: "SHADOW IMP" } },
-    { level: 3, xp: 1800, names: { bit: "CYBER MECH",     glow: "WRAITH KNIGHT", spark: "STORM STRIKER", rex: "RAPTOR ACE",   nova: "ASTRAL ACE",      void: "ABYSS DRAKE" } },
-    { level: 4, xp: 4500, names: { bit: "MEGA FRAME",     glow: "PHANTOM LORD",  spark: "OVERLORD CORE", rex: "MECHA KAIJU",  nova: "SOLAR VALKYRIE",  void: "ECLIPSE WYRM" } },
-    { level: 5, xp: 9500, names: { bit: "TITAN COLOSSUS", glow: "TITAN SPECTRE", spark: "TITAN STORM",   rex: "TITAN KAIJU",  nova: "TITAN CELESTIAL", void: "TITAN OVERLORD" } }
+    { level: 1, xp: 0,    names: { bit: "BABY CHIP",      glow: "BABY WISP",      spark: "TINY SPARK",      rex: "BABY DINO",      nova: "BABY KIT",          void: "VOID HATCHLING" } },
+    { level: 2, xp: 500,  names: { bit: "SCORE BOT",      glow: "SPOOKY GHOST",   spark: "ZAP IMP",         rex: "TURBO RAPTOR",   nova: "STAR FOX",          void: "SHADOW DRAKE" } },
+    { level: 3, xp: 1800, names: { bit: "CYBER DROID",    glow: "NIGHT BANSHEE",  spark: "TESLA KNIGHT",    rex: "ARMOR SAUR",     nova: "ASTRAL KITSUNE",    void: "ABYSS WYVERN" } },
+    { level: 4, xp: 4500, names: { bit: "MECHA GUARDIAN", glow: "DREAD REAPER",   spark: "THUNDER ARCHON",  rex: "KAIJU REX",      nova: "SOLAR NINE-TAIL",   void: "ECLIPSE DRAGON" } },
+    { level: 5, xp: 9500, names: { bit: "OMEGA COLOSSUS", glow: "TERROR PHANTOM", spark: "SUPERNOVA STORM", rex: "ATOMIC GOZILLA", nova: "CELESTIAL KITSUNE", void: "COSMIC LEVIATHAN" } }
   ];
 
   const GAMES = [
@@ -438,81 +438,270 @@
 
   function mascotHtml(id, level = getLevel(id)) {
     const lv = Math.max(1, Math.min(5, level));
-    const evoShell = `<span class="m-aura"></span><span class="m-wings"><i></i><i></i></span><span class="m-crown"><i></i><i></i><i></i></span><span class="m-arms"><i></i><i></i></span>`;
     if (id === "glow") {
-      return `<div class="mascot glow lv-${lv}">${evoShell}<span class="m-wisp l"></span><span class="m-wisp r"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span><span class="m-skirt"><i></i><i></i><i></i></span><span class="m-tail"></span></div>`;
+      return `<div class="mascot glow lv-${lv}">
+        <span class="m-aura"></span>
+        <span class="m-shroud"><i></i><i></i></span>
+        <span class="m-wisp l"></span><span class="m-wisp r"></span>
+        <span class="m-ghost-horns"><i></i><i></i></span>
+        <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"><i></i><i></i><i></i></i></span>
+        <span class="m-claws"><i></i><i></i></span>
+        <span class="m-skirt"><i></i><i></i><i></i><i></i></span>
+        <span class="m-tail"></span>
+      </div>`;
     }
     if (id === "spark") {
-      return `<div class="mascot spark lv-${lv}">${evoShell}<span class="m-bolt l"></span><span class="m-bolt r"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span><span class="m-body"><i class="m-core">⚡</i></span></div>`;
+      return `<div class="mascot spark lv-${lv}">
+        <span class="m-aura"></span>
+        <span class="m-volt-wings"><i></i><i></i></span>
+        <span class="m-bolt l"></span><span class="m-bolt c"></span><span class="m-bolt r"></span>
+        <span class="m-coils"><i></i><i></i></span>
+        <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span>
+        <span class="m-arms"><i></i><i></i></span>
+        <span class="m-body"><i class="m-core">⚡</i></span>
+      </div>`;
     }
     if (id === "rex") {
-      return `<div class="mascot rex lv-${lv}">${evoShell}<span class="m-spikes"><i></i><i></i><i></i></span><span class="m-head"><span class="m-goggles"></span><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-snout"></i></span><span class="m-body"><i class="m-arm"></i><i class="m-scarf"></i></span><span class="m-tail"></span></div>`;
+      return `<div class="mascot rex lv-${lv}">
+        <span class="m-aura"></span>
+        <span class="m-dorsal"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="m-head"><span class="m-goggles"></span><i class="m-brow"></i><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-snout"><i></i><i></i></i><i class="m-breath"></i></span>
+        <span class="m-arms"><i></i><i></i></span>
+        <span class="m-body"><i class="m-scarf"></i><i class="m-ribs"></i></span>
+        <span class="m-tail"><i></i><i></i></span>
+      </div>`;
     }
     if (id === "nova") {
-      return `<div class="mascot nova lv-${lv}">${evoShell}<span class="m-ear l"></span><span class="m-ear r"></span><span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i></span></span><span class="m-body"><i class="m-star">✦</i></span><span class="m-tail"></span></div>`;
+      return `<div class="mascot nova lv-${lv}">
+        <span class="m-aura"></span>
+        <span class="m-tails"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="m-halo"></span>
+        <span class="m-ear l"></span><span class="m-ear r"></span>
+        <span class="m-head"><i class="m-crest">✦</i><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i></span></span>
+        <span class="m-arms"><i></i><i></i></span>
+        <span class="m-body"><i class="m-star">✦</i></span>
+      </div>`;
     }
     if (id === "void") {
-      return `<div class="mascot void lv-${lv}">${evoShell}<span class="m-horn l"></span><span class="m-horn r"></span><span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-fangs"></i></span><span class="m-body"><i class="m-core">◆</i></span><span class="m-tail"></span></div>`;
+      return `<div class="mascot void lv-${lv}">
+        <span class="m-aura"></span>
+        <span class="m-dragon-wings"><i></i><i></i></span>
+        <span class="m-horn l"></span><span class="m-horn r"></span>
+        <span class="m-subhorn l"></span><span class="m-subhorn r"></span>
+        <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-fangs"></i></span>
+        <span class="m-arms"><i></i><i></i></span>
+        <span class="m-body"><i class="m-core">◆</i></span>
+        <span class="m-tail"><i></i></span>
+      </div>`;
     }
-    return `<div class="mascot bit lv-${lv}">${evoShell}<span class="m-antenna"></span><span class="m-ear l"></span><span class="m-ear r"></span><span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span><span class="m-body"><i class="m-badge"></i></span></div>`;
+    return `<div class="mascot bit lv-${lv}">
+      <span class="m-aura"></span>
+      <span class="m-thrusters"><i></i><i></i></span>
+      <span class="m-vcrest"><i></i><i></i></span>
+      <span class="m-antenna"><i></i><i></i></span>
+      <span class="m-ear l"></span><span class="m-ear r"></span>
+      <span class="m-cannons"><i></i><i></i></span>
+      <span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span>
+      <span class="m-arms"><i></i><i></i></span>
+      <span class="m-body"><i class="m-badge"></i></span>
+    </div>`;
   }
 
   /* =========================================================
-     CANVAS EVOLUTION HELPER (Used inside upgraded games)
-     Draws Lv.1 Baby -> Lv.5 Titan energy wings, aura & crown
+     CANVAS EVOLUTION HELPER (Mascot-specific Lv.1->Lv.5 FX)
      ========================================================= */
-  function drawEvolutionFx(ctx, x, y, level, color = "#08d9ff", t = 0, radius = 16) {
+  function drawEvolutionFx(ctx, x, y, level, color = "#08d9ff", t = 0, radius = 16, buddyId = null) {
     if (!ctx || level <= 1) return;
+    const buddy = CREW[buddyId] ? buddyId : getBuddy();
     const sec = t / 1000;
     ctx.save();
     ctx.translate(x, y);
 
-    if (level >= 3) {
-      ctx.save();
-      ctx.rotate(sec * (level >= 5 ? 2.4 : 1.4));
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = level >= 5 ? 0.72 : 0.4;
-      ctx.lineWidth = level >= 5 ? 2.2 : 1.5;
-      ctx.setLineDash(level >= 5 ? [7, 5] : [4, 7]);
+    if (buddy === "glow") {
+      // GLOW: Spirit wisps -> shadow cloak tendrils -> terrifying reaper scythes & dread phantom skull ring
+      const orbCount = level >= 5 ? 5 : level >= 3 ? 3 : 2;
+      for (let i = 0; i < orbCount; i++) {
+        const ang = sec * (level >= 4 ? -2.3 : 1.7) + (i * Math.PI * 2) / orbCount;
+        const r = radius + (level - 1) * 3.2;
+        const ox = Math.cos(ang) * r;
+        const oy = Math.sin(ang) * (r * 0.72);
+        ctx.fillStyle = i % 2 === 0 ? "#ff218c" : "#08d9ff";
+        ctx.globalAlpha = level >= 4 ? 0.85 : 0.65;
+        ctx.beginPath();
+        ctx.arc(ox, oy, level >= 5 ? 3.5 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (level >= 4) {
+        const sweep = Math.sin(sec * 5) * 3;
+        ctx.fillStyle = level >= 5 ? "#7a0948" : "#b7127d";
+        ctx.globalAlpha = level >= 5 ? 0.68 : 0.45;
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.5, -2);
+        ctx.lineTo(-radius * 1.55, -radius * 0.9 + sweep);
+        ctx.lineTo(-radius * 1.15, radius * 0.65);
+        ctx.lineTo(-radius * 1.45, radius * 0.95);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(radius * 0.5, -2);
+        ctx.lineTo(radius * 1.55, -radius * 0.9 + sweep);
+        ctx.lineTo(radius * 1.15, radius * 0.65);
+        ctx.lineTo(radius * 1.45, radius * 0.95);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (level >= 5) {
+        ctx.strokeStyle = "#ff218c";
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 12, sec * 1.5, sec * 1.5 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Spectral horns above head
+        ctx.fillStyle = "#ff218c";
+        ctx.beginPath();
+        ctx.moveTo(-8, -radius - 2); ctx.lineTo(-13, -radius - 12); ctx.lineTo(-3, -radius - 4);
+        ctx.moveTo(8, -radius - 2); ctx.lineTo(13, -radius - 12); ctx.lineTo(3, -radius - 4);
+        ctx.fill();
+      }
+    } else if (buddy === "rex") {
+      // REX: Turbo raptor stripes -> blazing kaiju dorsal spines -> Atomic Gozilla nuclear charge
+      const spineCount = level >= 5 ? 5 : level >= 4 ? 4 : level >= 3 ? 3 : 2;
+      ctx.fillStyle = level >= 5 ? "#08d9ff" : "#ff9e18";
+      ctx.globalAlpha = level >= 4 ? 0.85 : 0.6;
+      for (let i = 0; i < spineCount; i++) {
+        const sy = -radius * 0.6 + i * ((radius * 1.2) / Math.max(1, spineCount - 1));
+        const sx = -radius * 0.78 - (i === 1 || i === 2 ? 4 : 0);
+        ctx.beginPath();
+        ctx.moveTo(sx + 6, sy - 4);
+        ctx.lineTo(sx - (level >= 5 ? 9 : 6), sy);
+        ctx.lineTo(sx + 6, sy + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (level >= 4) {
+        ctx.strokeStyle = level >= 5 ? "#08d9ff" : "#ff9e18";
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = level >= 5 ? 2.4 : 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 7 + Math.sin(sec * 8) * 1.8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (level >= 5) {
+        // Atomic Godzilla dorsal crown glow
+        ctx.fillStyle = "#08d9ff";
+        ctx.globalAlpha = 0.9;
+        const pulse = 3 + Math.sin(sec * 10) * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-6, -radius - 1); ctx.lineTo(-4, -radius - 8 - pulse); ctx.lineTo(-1, -radius - 2);
+        ctx.lineTo(0, -radius - 11 - pulse); ctx.lineTo(2, -radius - 2);
+        ctx.lineTo(5, -radius - 8 - pulse); ctx.lineTo(7, -radius - 1);
+        ctx.fill();
+      }
+    } else if (buddy === "spark") {
+      // SPARK: Crackling lightning bolts -> tesla coils -> supernova storm
+      ctx.strokeStyle = level >= 4 ? "#ffd11a" : "#8cf126";
+      ctx.lineWidth = level >= 5 ? 2.4 : 1.6;
+      ctx.globalAlpha = 0.85;
+      const bolts = level >= 5 ? 4 : level >= 3 ? 2 : 1;
+      for (let i = 0; i < bolts; i++) {
+        const a = sec * 4 + (i * Math.PI * 2) / bolts;
+        const rx = Math.cos(a) * (radius + 6);
+        const ry = Math.sin(a) * (radius + 6);
+        ctx.beginPath();
+        ctx.moveTo(rx * 0.65, ry * 0.65);
+        ctx.lineTo(rx * 0.9 + Math.sin(sec * 20 + i) * 4, ry * 0.9);
+        ctx.lineTo(rx * 1.25, ry * 1.25);
+        ctx.stroke();
+      }
+      if (level >= 4) {
+        ctx.fillStyle = "#ffd11a";
+        ctx.globalAlpha = 0.48;
+        const wing = radius * (level >= 5 ? 1.5 : 1.2);
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.4, -3); ctx.lineTo(-wing, -radius * 0.9); ctx.lineTo(-wing * 0.65, 2); ctx.lineTo(-wing * 0.9, radius * 0.6); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(radius * 0.4, -3); ctx.lineTo(wing, -radius * 0.9); ctx.lineTo(wing * 0.65, 2); ctx.lineTo(wing * 0.9, radius * 0.6); ctx.closePath(); ctx.fill();
+      }
+    } else if (buddy === "nova") {
+      // NOVA: Fanned golden-pink kitsune tails -> solar disc halo
+      const tailCount = level >= 5 ? 7 : level >= 4 ? 5 : level >= 3 ? 3 : 2;
+      for (let i = 0; i < tailCount; i++) {
+        const spread = (i - (tailCount - 1) / 2) * 0.34 + Math.sin(sec * 4 + i) * 0.08;
+        ctx.save();
+        ctx.rotate(spread + Math.PI * 0.85);
+        ctx.fillStyle = i % 2 === 0 ? "#ffd11a" : "#ff218c";
+        ctx.globalAlpha = 0.52;
+        ctx.beginPath();
+        ctx.ellipse(0, radius * 0.95, 3.5, radius * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (level >= 4) {
+        ctx.strokeStyle = "#ffd11a";
+        ctx.lineWidth = level >= 5 ? 2.5 : 1.6;
+        ctx.globalAlpha = 0.78;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 9, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (buddy === "void") {
+      // VOID: Obsidian dragon horns, wide abyssal wings & eclipse black-hole ring
+      if (level >= 3) {
+        const span = radius * (level >= 5 ? 1.65 : level >= 4 ? 1.4 : 1.15);
+        const flap = Math.sin(sec * 6.5) * 3;
+        ctx.fillStyle = level >= 5 ? "#a855f7" : "#7e22ce";
+        ctx.globalAlpha = level >= 5 ? 0.64 : 0.45;
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.4, -2); ctx.lineTo(-span, -radius * 0.95 + flap); ctx.lineTo(-span * 0.7, radius * 0.55 + flap * 0.5); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(radius * 0.4, -2); ctx.lineTo(span, -radius * 0.95 + flap); ctx.lineTo(span * 0.7, radius * 0.55 + flap * 0.5); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = level >= 5 ? "#ff218c" : "#a855f7";
+      ctx.globalAlpha = level >= 4 ? 0.8 : 0.48;
+      ctx.lineWidth = level >= 5 ? 2.4 : 1.5;
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
-      ctx.arc(0, 0, radius + (level - 2) * 3.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, radius + level * 2.5, sec * 2.2, sec * 2.2 + Math.PI * 2);
       ctx.stroke();
-      ctx.restore();
-    }
-
-    if (level >= 4) {
-      const span = level >= 5 ? radius * 1.45 : radius * 1.15;
-      const flap = Math.sin(sec * 7) * 2.5;
-      ctx.fillStyle = color;
-      ctx.globalAlpha = level >= 5 ? 0.55 : 0.38;
-      ctx.beginPath();
-      ctx.moveTo(-radius * 0.45, -2);
-      ctx.lineTo(-span, -radius * 0.8 + flap);
-      ctx.lineTo(-span * 0.75, radius * 0.5 + flap * 0.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(radius * 0.45, -2);
-      ctx.lineTo(span, -radius * 0.8 + flap);
-      ctx.lineTo(span * 0.75, radius * 0.5 + flap * 0.5);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    if (level >= 5) {
-      ctx.globalAlpha = 0.92;
-      ctx.fillStyle = "#ffd11a";
-      const cy = -radius - 4;
-      ctx.beginPath();
-      ctx.moveTo(-7, cy + 5);
-      ctx.lineTo(-5, cy - 2);
-      ctx.lineTo(-2, cy + 2);
-      ctx.lineTo(0, cy - 5);
-      ctx.lineTo(2, cy + 2);
-      ctx.lineTo(5, cy - 2);
-      ctx.lineTo(7, cy + 5);
-      ctx.closePath();
-      ctx.fill();
+      ctx.setLineDash([]);
+    } else {
+      // BIT: Digital CRT scan brackets -> mecha shoulder cannons & golden V-crest
+      ctx.strokeStyle = color || "#08d9ff";
+      ctx.lineWidth = level >= 4 ? 2 : 1.4;
+      ctx.globalAlpha = level >= 4 ? 0.72 : 0.45;
+      if (level >= 3) {
+        const r = radius + (level - 2) * 3.5;
+        ctx.save();
+        ctx.rotate(sec * 1.4);
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (level >= 4) {
+        ctx.fillStyle = "#08d9ff";
+        ctx.globalAlpha = 0.65;
+        ctx.fillRect(-radius - 7, -10, 6, 12);
+        ctx.fillRect(radius + 1, -10, 6, 12);
+      }
+      if (level >= 5) {
+        ctx.fillStyle = "#ffd11a";
+        ctx.globalAlpha = 0.95;
+        const cy = -radius - 4;
+        ctx.beginPath();
+        ctx.moveTo(0, cy + 3);
+        ctx.lineTo(-10, cy - 6);
+        ctx.lineTo(-2, cy);
+        ctx.lineTo(0, cy - 4);
+        ctx.lineTo(2, cy);
+        ctx.lineTo(10, cy - 6);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     ctx.restore();
@@ -1499,20 +1688,36 @@
     }
   }
 
+  function syncLoginButtonStates() {
+    document.querySelectorAll('#modal-google-login, [data-rank-act="login"]').forEach(btn => {
+      btn.disabled = isLoggingIn;
+      btn.textContent = isLoggingIn ? "⏳ MEMBUKA GOOGLE LOGIN..." : "LOGIN WITH GOOGLE";
+    });
+  }
+
   async function triggerGoogleLogin() {
     if (isLoggingIn) return;
     isLoggingIn = true;
     lastAuthError = "";
-    renderRanksBoard();
-    if (activeModalKind === "account") renderModalContent();
 
     try {
-      const authApi = await waitForAuth(5000);
-      if (!authApi) {
-        lastAuthError = "Layanan login belum siap. Muat ulang halaman lalu coba lagi.";
-        return;
+      let signInPromise = null;
+      if (window.DHOL_AUTH) {
+        // Call signIn() synchronously inside the click handler to keep browser popup activation intact.
+        signInPromise = window.DHOL_AUTH.signIn();
       }
-      const res = await authApi.signIn();
+      syncLoginButtonStates();
+
+      if (!signInPromise) {
+        const authApi = await waitForAuth(5000);
+        if (!authApi) {
+          lastAuthError = "Layanan login belum siap. Muat ulang halaman lalu coba lagi.";
+          return;
+        }
+        signInPromise = authApi.signIn();
+      }
+
+      const res = await signInPromise;
       if (!res?.ok) {
         lastAuthError = res?.error || "Login gagal.";
         return;
@@ -1764,24 +1969,26 @@
     if (activeModalKind === "guide") {
       body.innerHTML = `
         <span class="econ-kicker">DHØL ARCADE // PROGRESSION GUIDE</span>
-        <h3 id="dhol-modal-title">LEVEL &amp; COIN SYSTEM</h3>
-        <p>Every game increases your active Mascot's XP, earns 🪙 Coins to unlock new mascots, and raises your Player Rank across all 11 games.</p>
+        <h3 id="dhol-modal-title">EVOLUTION &amp; COIN SYSTEM</h3>
+        <p>Every mascot has its own Lv.1 → Lv.5 evolution path — growing from tiny cute hatchlings into towering titans, ghosts, kaiju &amp; dragons.</p>
         <div class="dhol-modal-grid">
           <div class="econ-card">
-            <span class="econ-kicker">01 · MASCOT EVOLUTION</span>
-            <h4>LV.1 → LV.5 STAGES</h4>
+            <span class="econ-kicker">01 · UNIQUE MASCOT PATHS</span>
+            <h4>LV.1 → LV.5 IDENTITIES</h4>
             <ul>
-              <li><b>LV.1 BABY</b><span>0 XP (Starter)</span></li>
-              <li><b>LV.2 EVOLVED</b><span>500 XP (+Size)</span></li>
-              <li><b>LV.3 CYBER</b><span>1,800 XP (+Ring &amp; Crest)</span></li>
-              <li><b>LV.4 OVERLORD</b><span>4,500 XP (+Battle Wings)</span></li>
-              <li><b>LV.5 TITAN</b><span>9,500 XP (+Titan Crown)</span></li>
+              <li><b>BIT</b><span>Baby Chip → Omega Colossus Robot</span></li>
+              <li><b>GLOW</b><span>Baby Wisp → Terror Phantom Ghost</span></li>
+              <li><b>SPARK</b><span>Tiny Spark → Supernova Storm</span></li>
+              <li><b>REX</b><span>Baby Dino → Atomic Gozilla</span></li>
+              <li><b>NOVA</b><span>Baby Kit → Celestial Nine-Tail Fox</span></li>
+              <li><b>VOID</b><span>Hatchling → Cosmic Leviathan Dragon</span></li>
             </ul>
           </div>
           <div class="econ-card">
-            <span class="econ-kicker">02 · XP &amp; 🪙 COIN RATES</span>
-            <h4>REWARD SOURCES</h4>
+            <span class="econ-kicker">02 · XP THRESHOLDS &amp; 🪙 REWARDS</span>
+            <h4>LEVEL UP &amp; COINS</h4>
             <ul>
+              <li><b>LEVELS</b><span>0 / 500 / 1,800 / 4,500 / 9,500 XP</span></li>
               <li><b>SCORE PLAY</b><span>+3 XP &amp; +1.5 🪙 / 100 pts</span></li>
               <li><b>METER GAMES</b><span>+1 XP &amp; +0.45 🪙 / 10m</span></li>
               <li><b>NEW RECORD</b><span>+35 XP &amp; +25 🪙</span></li>

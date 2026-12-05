@@ -7,6 +7,7 @@ import {
   onAuthStateChanged,
   setPersistence,
   browserSessionPersistence,
+  inMemoryPersistence,
   type User
 } from "firebase/auth";
 import {
@@ -315,8 +316,17 @@ async function signInWithGoogle() {
         authInitialized = true;
         emitAuthChange();
         return { ok: true, user: retryRes.user };
-      } catch (retryErr) {
-        return { ok: false, error: mapAuthError(retryErr) };
+      } catch {
+        try {
+          await setPersistence(auth, inMemoryPersistence);
+          const memRes = await signInWithPopup(auth, googleProvider);
+          currentUser = memRes.user;
+          authInitialized = true;
+          emitAuthChange();
+          return { ok: true, user: memRes.user };
+        } catch (retryErr) {
+          return { ok: false, error: mapAuthError(retryErr) };
+        }
       }
     }
     return { ok: false, error: mapAuthError(err) };

@@ -223,68 +223,114 @@ footer a{color:inherit;text-decoration:none}
 footer a:hover{text-decoration:underline}
 
 /* =========================================================
-   v1.2.1 — distinct pixel mascot crew & dashboard characters
+   v1.3.0 — Distinct Character Silhouettes (Lv.1 -> Lv.5)
    ========================================================= */
 .mascot{position:relative;width:76px;height:72px;margin:4px auto 16px;animation:mascotBounce 2.4s ease-in-out infinite}
 .mascot .m-head,.mascot .m-body,.mascot span,.mascot i{box-sizing:border-box}
 
-/* --- BIT: Retro CRT Scorekeeper Bot --- */
+/* --- BIT: Retro Pocket Chip -> Omega Colossus Robot --- */
 .mascot.bit{color:var(--cyan)}
 .mascot.bit .m-antenna{position:absolute;top:-7px;left:36px;width:4px;height:13px;background:currentColor}
 .mascot.bit .m-antenna:after{content:"";position:absolute;top:-7px;left:-3px;width:10px;height:10px;border-radius:50%;background:var(--yellow);box-shadow:0 0 10px var(--yellow);animation:twinkle 1.6s infinite}
+.mascot.bit .m-antenna i{display:none;position:absolute;top:-4px;width:3px;height:12px;background:var(--cyan)}
+.mascot.bit .m-vcrest{position:absolute;top:-11px;left:50%;transform:translateX(-50%);width:42px;height:14px;opacity:0;pointer-events:none}
+.mascot.bit .m-vcrest i{position:absolute;bottom:0;width:22px;height:6px;background:var(--yellow);box-shadow:0 0 10px var(--yellow)}
+.mascot.bit .m-vcrest i:first-child{left:0;transform-origin:right bottom;transform:rotate(24deg)}
+.mascot.bit .m-vcrest i:last-child{right:0;transform-origin:left bottom;transform:rotate(-24deg)}
 .mascot.bit .m-ear{position:absolute;top:16px;width:6px;height:16px;background:var(--purple);border:1px solid currentColor;border-radius:2px}
 .mascot.bit .m-ear.l{left:7px}.mascot.bit .m-ear.r{right:7px}
+.mascot.bit .m-cannons{position:absolute;inset:0;opacity:0;pointer-events:none}
+.mascot.bit .m-cannons i{position:absolute;top:12px;width:8px;height:16px;background:#0b1235;border:2px solid var(--cyan);border-radius:2px;box-shadow:0 0 8px var(--cyan)}
+.mascot.bit .m-cannons i:after{content:"";position:absolute;top:-5px;left:1px;width:2px;height:4px;background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+.mascot.bit .m-cannons i:first-child{left:2px}.mascot.bit .m-cannons i:last-child{right:2px}
+.mascot.bit .m-thrusters{position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none}
+.mascot.bit .m-thrusters i{position:absolute;top:14px;width:24px;height:30px;background:linear-gradient(135deg,var(--cyan),var(--purple));clip-path:polygon(100% 25%,0 0,20% 100%,100% 78%);box-shadow:0 0 12px var(--cyan)}
+.mascot.bit .m-thrusters i:first-child{left:-16px;transform:skewY(-14deg)}.mascot.bit .m-thrusters i:last-child{right:-16px;transform:scaleX(-1) skewY(-14deg)}
 .mascot.bit .m-head{position:absolute;top:6px;left:13px;width:50px;height:36px;border-radius:8px;background:currentColor;box-shadow:0 0 18px currentColor;padding:5px}
 .mascot.bit .m-visor{display:block;width:100%;height:100%;background:#070c24;border-radius:4px;position:relative;box-shadow:inset 0 0 8px #08d9ff44}
 .mascot.bit .m-eye{position:absolute;top:7px;width:7px;height:9px;background:#08d9ff;border-radius:2px;box-shadow:0 0 8px #08d9ff;animation:mascotBlink 4s infinite}
 .mascot.bit .m-eye.l{left:8px}.mascot.bit .m-eye.r{right:8px}
 .mascot.bit .m-mouth{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:12px;height:3px;background:var(--lime);border-radius:2px}
+.mascot.bit .m-arms{position:absolute;inset:0;opacity:0;pointer-events:none}
+.mascot.bit .m-arms i{position:absolute;top:41px;width:11px;height:16px;background:#0b1235;border:2px solid var(--cyan);border-radius:3px;box-shadow:0 0 8px var(--cyan)}
+.mascot.bit .m-arms i:first-child{left:5px;transform:rotate(10deg)}.mascot.bit .m-arms i:last-child{right:5px;transform:rotate(-10deg)}
 .mascot.bit .m-body{position:absolute;bottom:3px;left:20px;width:36px;height:24px;border-radius:4px 4px 6px 6px;background:#0a0e29;border:2px solid currentColor;display:grid;place-items:center}
 .mascot.bit .m-badge{display:block;width:22px;height:6px;background:linear-gradient(90deg,var(--cyan) 0 45%,var(--yellow) 45% 75%,var(--pink) 75%);border-radius:1px;animation:bitMeter 1.8s steps(3) infinite}
 @keyframes bitMeter{0%,100%{opacity:1}50%{opacity:.65;transform:scaleX(.85)}}
 
-/* --- GLOW: Mischievous Playtest Lab Phantom --- */
+/* --- GLOW: Baby Wisp -> Terrifying Dread Phantom --- */
 .mascot.glow{color:var(--pink);animation:ghostFloat 2.8s ease-in-out infinite}
 .mascot.glow .m-wisp{position:absolute;top:12px;width:6px;height:6px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);transform:rotate(45deg);animation:twinkle 1.9s infinite}
 .mascot.glow .m-wisp.l{left:4px;animation-delay:-.4s}.mascot.glow .m-wisp.r{right:4px;top:24px;background:var(--yellow);box-shadow:0 0 8px var(--yellow);animation-delay:-1.1s}
+.mascot.glow .m-shroud{position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none}
+.mascot.glow .m-shroud i{position:absolute;top:10px;width:26px;height:48px;background:linear-gradient(175deg,#31043b,#9b0b58 55%,transparent);clip-path:polygon(100% 8%,18% 0,0 45%,24% 64%,4% 96%,56% 78%,100% 94%);filter:drop-shadow(0 0 10px #ff218c)}
+.mascot.glow .m-shroud i:first-child{left:-16px}.mascot.glow .m-shroud i:last-child{right:-16px;transform:scaleX(-1)}
+.mascot.glow .m-ghost-horns{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:48px;height:18px;opacity:0;pointer-events:none}
+.mascot.glow .m-ghost-horns i{position:absolute;bottom:0;width:12px;height:18px;background:linear-gradient(180deg,var(--cyan),#6b0744);clip-path:polygon(15% 0,100% 100%,0 100%)}
+.mascot.glow .m-ghost-horns i:first-child{left:4px;transform:rotate(-20deg)}.mascot.glow .m-ghost-horns i:last-child{right:4px;transform:scaleX(-1) rotate(-20deg)}
 .mascot.glow .m-head{position:absolute;top:4px;left:13px;width:50px;height:44px;border-radius:26px 26px 4px 4px;background:linear-gradient(180deg,currentColor 62%,#b7127d);box-shadow:0 0 20px currentColor}
 .mascot.glow .m-eye{position:absolute;top:15px;width:10px;height:11px;background:#ffffff;border-radius:50% 50% 45% 45%;animation:mascotBlink 3.6s infinite}
 .mascot.glow .m-eye:after{content:"";position:absolute;bottom:2px;width:5px;height:5px;background:#0a0e29;border-radius:50%}
 .mascot.glow .m-eye.l{left:9px;transform:rotate(-8deg)}.mascot.glow .m-eye.l:after{right:2px}
 .mascot.glow .m-eye.r{right:9px;transform:rotate(8deg)}.mascot.glow .m-eye.r:after{left:2px}
-.mascot.glow .m-mouth{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:14px;height:6px;border-bottom:3px solid #0a0e29;border-radius:0 0 8px 8px}
+.mascot.glow .m-mouth{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:14px;height:6px;border-bottom:3px solid #0a0e29;border-radius:0 0 8px 8px;display:flex;justify-content:space-around;align-items:flex-start}
+.mascot.glow .m-mouth i{display:none;width:4px;height:5px;background:#ffffff;clip-path:polygon(0 0,100% 0,50% 100%)}
+.mascot.glow .m-claws{position:absolute;inset:0;opacity:0;pointer-events:none}
+.mascot.glow .m-claws i{position:absolute;top:34px;width:13px;height:22px;background:linear-gradient(180deg,#ff218c,#1f0524);clip-path:polygon(35% 0,100% 10%,80% 100%,52% 68%,30% 100%,18% 65%,0 92%);filter:drop-shadow(0 0 8px #ff218c)}
+.mascot.glow .m-claws i:first-child{left:-2px;transform:rotate(14deg)}.mascot.glow .m-claws i:last-child{right:-2px;transform:scaleX(-1) rotate(14deg)}
 .mascot.glow .m-skirt{position:absolute;top:46px;left:13px;width:50px;display:flex;justify-content:space-between}
-.mascot.glow .m-skirt i{display:block;width:14px;height:10px;background:#b7127d;clip-path:polygon(0 0,100% 0,50% 100%)}
+.mascot.glow .m-skirt i{display:block;width:11px;height:10px;background:#b7127d;clip-path:polygon(0 0,100% 0,50% 100%)}
 .mascot.glow .m-tail{position:absolute;bottom:0;left:16px;width:44px;height:10px;background:currentColor;opacity:.35;filter:blur(3px);border-radius:50%}
 @keyframes ghostFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
 
-/* --- SPARK: Hyper-Charged Lightning Core Imp --- */
+/* --- SPARK: Tiny Volt Spark -> Supernova Plasma Entity --- */
 .mascot.spark{color:var(--lime);animation:sparkHop 1.7s ease-in-out infinite}
 .mascot.spark .m-bolt{position:absolute;top:-6px;width:10px;height:18px;background:var(--yellow);filter:drop-shadow(0 0 6px var(--yellow));clip-path:polygon(45% 0,100% 0,55% 52%,88% 52%,20% 100%,42% 58%,10% 58%)}
-.mascot.spark .m-bolt.l{left:16px;transform:rotate(-16deg)}.mascot.spark .m-bolt.r{right:16px;transform:scaleX(-1) rotate(-16deg)}
+.mascot.spark .m-bolt.l{left:14px;transform:rotate(-18deg)}.mascot.spark .m-bolt.r{right:14px;transform:scaleX(-1) rotate(-18deg)}
+.mascot.spark .m-bolt.c{left:33px;top:-11px;display:none}
+.mascot.spark .m-coils{position:absolute;inset:0;opacity:0;pointer-events:none}
+.mascot.spark .m-coils i{position:absolute;top:24px;width:9px;height:12px;background:#10220a;border:2px solid var(--yellow);border-radius:3px}
+.mascot.spark .m-coils i:after{content:"";position:absolute;top:-6px;left:-1px;width:7px;height:7px;border-radius:50%;background:var(--yellow);box-shadow:0 0 10px var(--yellow)}
+.mascot.spark .m-coils i:first-child{left:4px}.mascot.spark .m-coils i:last-child{right:4px}
+.mascot.spark .m-volt-wings{position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none}
+.mascot.spark .m-volt-wings i{position:absolute;top:8px;width:28px;height:38px;background:linear-gradient(135deg,var(--yellow),var(--lime));clip-path:polygon(100% 35%,0 0,38% 48%,8% 68%,38% 72%,10% 100%,100% 74%);filter:drop-shadow(0 0 10px var(--yellow))}
+.mascot.spark .m-volt-wings i:first-child{left:-20px}.mascot.spark .m-volt-wings i:last-child{right:-20px;transform:scaleX(-1)}
 .mascot.spark .m-head{position:absolute;top:8px;left:13px;width:50px;height:32px;border-radius:14px 14px 8px 8px;background:currentColor;box-shadow:0 0 18px currentColor}
 .mascot.spark .m-eye{position:absolute;top:8px;width:9px;height:10px;background:#0a1408;border-radius:50%;animation:mascotBlink 3.1s infinite}
 .mascot.spark .m-eye:after{content:"";position:absolute;top:2px;left:2px;width:3px;height:3px;background:#ffffff;border-radius:50%}
 .mascot.spark .m-eye.l{left:10px}.mascot.spark .m-eye.r{right:10px}
 .mascot.spark .m-mouth{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:14px;height:6px;background:#0a1408;border-radius:0 0 7px 7px}
+.mascot.spark .m-arms{position:absolute;inset:0;opacity:0;pointer-events:none}
+.mascot.spark .m-arms i{position:absolute;top:40px;width:11px;height:15px;background:var(--lime);border:2px solid var(--yellow);border-radius:4px;box-shadow:0 0 10px var(--yellow)}
+.mascot.spark .m-arms i:first-child{left:4px;transform:rotate(14deg)}.mascot.spark .m-arms i:last-child{right:4px;transform:rotate(-14deg)}
 .mascot.spark .m-body{position:absolute;bottom:2px;left:18px;width:40px;height:25px;border-radius:6px;background:#0a1408;border:2px solid currentColor;display:grid;place-items:center}
 .mascot.spark .m-core{font-style:normal;font-size:13px;line-height:1;color:var(--yellow);text-shadow:0 0 8px var(--yellow);animation:twinkle 1.1s infinite}
 @keyframes sparkHop{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-9px) scale(1.04,0.97)}65%{transform:translateY(-3px) scale(0.98,1.03)}}
 
-/* --- REX: Turbo Racing Dino --- */
+/* --- REX: Baby Dino Hatchling -> Atomic Gozilla --- */
 .mascot.rex{color:var(--orange);animation:rexStomp 2.1s ease-in-out infinite}
-.mascot.rex .m-spikes{position:absolute;top:2px;left:10px;width:10px;display:flex;flex-direction:column;gap:4px}
-.mascot.rex .m-spikes i{display:block;width:9px;height:7px;background:var(--yellow);clip-path:polygon(100% 0,0 50%,100% 100%)}
+.mascot.rex .m-dorsal{position:absolute;top:0;left:6px;width:16px;height:52px;display:flex;flex-direction:column;gap:3px;z-index:1}
+.mascot.rex .m-dorsal i{display:block;width:11px;height:8px;background:var(--yellow);clip-path:polygon(100% 0,0 50%,100% 100%)}
+.mascot.rex .m-dorsal i:nth-child(n+4){display:none}
 .mascot.rex .m-head{position:absolute;top:5px;left:15px;width:48px;height:32px;border-radius:10px 14px 6px 4px;background:currentColor;box-shadow:0 0 18px currentColor}
 .mascot.rex .m-goggles{position:absolute;top:4px;left:-2px;right:-2px;height:11px;background:#12163a;border:2px solid var(--cyan);border-radius:4px;box-shadow:0 0 8px var(--cyan)}
+.mascot.rex .m-brow{display:none;position:absolute;top:4px;right:4px;width:24px;height:5px;background:#101424;transform:rotate(10deg);border-radius:2px;z-index:3}
 .mascot.rex .m-eye{position:absolute;top:7px;width:6px;height:6px;background:#ffd11a;border-radius:50%;z-index:2;animation:mascotBlink 4.6s infinite}
 .mascot.rex .m-eye.l{left:14px}.mascot.rex .m-eye.r{right:8px}
 .mascot.rex .m-snout{position:absolute;bottom:0;right:-6px;width:24px;height:13px;background:currentColor;border-radius:0 6px 4px 0;border-bottom:3px solid #fff3c4}
 .mascot.rex .m-snout:after{content:"";position:absolute;right:5px;top:3px;width:3px;height:3px;background:#0a0e29;border-radius:50%}
-.mascot.rex .m-body{position:absolute;bottom:3px;left:18px;width:36px;height:27px;border-radius:4px 8px 6px 6px;background:#0a0e29;border:2px solid currentColor}
-.mascot.rex .m-arm{position:absolute;top:9px;right:-6px;width:9px;height:5px;background:currentColor;border-radius:2px}
+.mascot.rex .m-snout i{display:none;position:absolute;bottom:-3px;width:4px;height:5px;background:#ffffff;clip-path:polygon(0 0,100% 0,50% 100%)}
+.mascot.rex .m-snout i:first-child{right:11px}.mascot.rex .m-snout i:last-child{right:4px}
+.mascot.rex .m-breath{display:none;position:absolute;right:-20px;bottom:0;width:16px;height:10px;background:radial-gradient(circle at left,#ffffff,#08d9ff 55%,transparent);clip-path:polygon(0 35%,100% 0,88% 50%,100% 100%,0 65%);filter:drop-shadow(0 0 8px #08d9ff)}
+.mascot.rex .m-arms{position:absolute;inset:0;opacity:0;pointer-events:none}
+.mascot.rex .m-arms i{position:absolute;top:41px;width:12px;height:16px;background:currentColor;border:2px solid #ffd11a;border-radius:4px;clip-path:polygon(0 0,100% 0,100% 72%,75% 100%,50% 74%,25% 100%,0 72%)}
+.mascot.rex .m-arms i:first-child{left:5px;transform:rotate(14deg)}.mascot.rex .m-arms i:last-child{right:5px;transform:rotate(-14deg)}
+.mascot.rex .m-body{position:absolute;bottom:3px;left:18px;width:36px;height:27px;border-radius:4px 8px 6px 6px;background:#0a0e29;border:2px solid currentColor;overflow:hidden}
 .mascot.rex .m-scarf{position:absolute;top:2px;left:2px;right:2px;height:6px;background:repeating-linear-gradient(90deg,#ffffff 0 5px,#12163a 5px 10px);border-radius:2px}
-.mascot.rex .m-tail{position:absolute;bottom:7px;left:2px;width:20px;height:10px;background:currentColor;border-radius:6px 0 0 6px;transform:rotate(16deg);transform-origin:right center;animation:tailWag 1.1s ease-in-out infinite alternate}
+.mascot.rex .m-ribs{display:none;position:absolute;inset:8px 6px 4px;background:repeating-linear-gradient(180deg,#08d9ff 0 3px,transparent 3px 6px);opacity:.9;box-shadow:0 0 8px #08d9ff}
+.mascot.rex .m-tail{position:absolute;bottom:6px;left:0;width:22px;height:11px;background:currentColor;border-radius:6px 0 0 6px;transform:rotate(16deg);transform-origin:right center;animation:tailWag 1.1s ease-in-out infinite alternate}
+.mascot.rex .m-tail i{display:none;position:absolute;top:-5px;width:6px;height:6px;background:#08d9ff;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.mascot.rex .m-tail i:first-child{left:2px}.mascot.rex .m-tail i:last-child{left:10px}
 @keyframes rexStomp{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(2deg)}}
 @keyframes tailWag{from{transform:rotate(12deg)}to{transform:rotate(28deg)}}
 
@@ -306,13 +352,15 @@ footer a:hover{text-decoration:underline}
 .crew-card.rex-card:hover{border-color:var(--orange);box-shadow:0 8px 24px #ff9e1818}
 .crew-card.nova-card:hover{border-color:var(--yellow);box-shadow:0 8px 24px #ffd11a1e}
 .crew-card.void-card:hover{border-color:#a855f7;box-shadow:0 8px 24px #a855f724}
-.crew-card:hover .mascot{transform:scale(1.07)}
+.crew-card .mascot-stage{transition:transform .2s}
+.crew-card:hover .mascot-stage{transform:scale(1.07)}
 .crew-card h3{font-family:"Press Start 2P";font-size:11px;margin:2px 0 9px;color:white}
 .crew-card p{font:9px "DM Mono";color:var(--muted);margin:0;line-height:1.6}
 .crew-card:nth-child(2) .mascot{animation-delay:-.6s}
 .crew-card:nth-child(3) .mascot{animation-delay:-1.2s}
 .crew-card:nth-child(4) .mascot{animation-delay:-1.8s}
-.hero-buddy{position:absolute;top:-14px;right:4px;z-index:5;display:flex;flex-direction:column;align-items:center;animation:mascotBounce 2.6s ease-in-out infinite;animation-delay:-1s}
+.hero-buddy{position:absolute;top:-22px;right:4px;z-index:5;display:flex;flex-direction:column;align-items:center;animation:mascotBounce 2.6s ease-in-out infinite;animation-delay:-1s}
+.hero-buddy .mascot{margin:6px auto 18px}
 .buddy-bubble{margin-top:4px;background:#141943;border:1px solid var(--cyan);color:white;font:8px "DM Mono";letter-spacing:.04em;padding:8px 10px;text-align:center;line-height:1.5;position:relative;max-width:118px;box-shadow:3px 3px 0 #0a0e29}
 .buddy-bubble:before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:var(--cyan)}
 @media(max-width:900px){.crew-grid{grid-template-columns:repeat(2,1fr)}.hero-buddy{display:none}}
@@ -438,7 +486,7 @@ footer a:hover{text-decoration:underline}
 .crew-bar{margin-top:22px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:4px 4px 0 var(--purple)}
 .crew-bar-left{display:flex;align-items:center;gap:14px;min-width:0}
 .crew-bar-avatar{width:54px;height:52px;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
-.crew-bar-avatar .mascot{margin:0;transform:scale(.66);transform-origin:center}
+.crew-bar-avatar .mascot{margin:0;transform-origin:center}
 .crew-bar-copy{min-width:0}
 .crew-bar-tag{display:inline-block;font:8px "DM Mono",monospace;color:var(--cyan);letter-spacing:.08em}
 .crew-bar[data-buddy="glow"] .crew-bar-tag{color:var(--pink)}
@@ -459,7 +507,7 @@ footer a:hover{text-decoration:underline}
 .cabinet-buddy[data-buddy="spark"]{border-color:#8cf12666}
 .cabinet-buddy[data-buddy="rex"]{border-color:#ff9e1866}
 .cab-buddy-avatar{width:54px;height:52px;padding:0;background:none;border:0;cursor:default;display:grid;place-items:center;flex-shrink:0}
-.cab-buddy-avatar .mascot{margin:0;transform:scale(.66);transform-origin:center}
+.cab-buddy-avatar .mascot{margin:0;transform-origin:center}
 .cab-buddy-speech{flex:1;min-width:200px}
 .cab-buddy-head{display:flex;align-items:center;gap:10px;margin-bottom:5px}
 .cab-buddy-name{font-family:"Press Start 2P";font-size:10px;color:var(--text)}
@@ -539,98 +587,213 @@ footer a:hover{text-decoration:underline}
 [data-buddy="rex"] .cabinet{box-shadow:10px 10px 0 var(--orange)}
 
 /* =========================================================
-   Mascot Evolution Tiers (Lv.1 Baby -> Lv.5 Titan)
+   Mascot Evolution Tiers (Unique Metamorphosis Lv.1 -> Lv.5)
    ========================================================= */
-.crew-card .mascot-stage{height:98px;display:grid;place-items:center;margin:2px 0 8px}
+.crew-card .mascot-stage{height:112px;display:grid;place-items:center;margin:2px 0 8px;overflow:visible}
 .crew-card .mascot-stage .mascot{margin:0}
+.mascot .m-aura{position:absolute;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
 
-.mascot .m-aura,.mascot .m-wings,.mascot .m-crown,.mascot .m-arms{position:absolute;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
+/* Level Scaling: Tiny Baby -> Towering Titan/Kaiju/Phantom */
+.mascot.lv-1{scale:.68}
+.mascot.lv-2{scale:.88}
+.mascot.lv-3{scale:1.00}
+.mascot.lv-4{scale:1.12}
+.mascot.lv-5{scale:1.24}
 
-/* Level Scaling: Baby (small & cute) -> Titan (huge & imposing) */
-.mascot.lv-1{scale:.74}
-.mascot.lv-2{scale:.92}
-.mascot.lv-3{scale:1.03}
-.mascot.lv-4{scale:1.13}
-.mascot.lv-5{scale:1.25}
+.crew-bar-avatar .mascot.lv-1,.cab-buddy-avatar .mascot.lv-1{scale:.50}
+.crew-bar-avatar .mascot.lv-2,.cab-buddy-avatar .mascot.lv-2{scale:.58}
+.crew-bar-avatar .mascot.lv-3,.cab-buddy-avatar .mascot.lv-3{scale:.64}
+.crew-bar-avatar .mascot.lv-4,.cab-buddy-avatar .mascot.lv-4{scale:.70}
+.crew-bar-avatar .mascot.lv-5,.cab-buddy-avatar .mascot.lv-5{scale:.74}
 
-.crew-bar-avatar .mascot.lv-1,.cab-buddy-avatar .mascot.lv-1{scale:.56}
-.crew-bar-avatar .mascot.lv-2,.cab-buddy-avatar .mascot.lv-2{scale:.65}
-.crew-bar-avatar .mascot.lv-3,.cab-buddy-avatar .mascot.lv-3{scale:.70}
-.crew-bar-avatar .mascot.lv-4,.cab-buddy-avatar .mascot.lv-4{scale:.75}
-.crew-bar-avatar .mascot.lv-5,.cab-buddy-avatar .mascot.lv-5{scale:.80}
-
-/* Lv.1 Baby Overrides: rounder, simpler, big innocent eyes, minimal gear */
-.mascot.bit.lv-1 .m-ear,.mascot.bit.lv-1 .m-badge{display:none}
-.mascot.bit.lv-1 .m-antenna{height:7px;top:-2px}
-.mascot.bit.lv-1 .m-head{border-radius:16px;height:40px}
-.mascot.bit.lv-1 .m-body{height:17px;width:28px;left:24px}
-.mascot.bit.lv-1 .m-eye{width:9px;height:10px;border-radius:50%}
-
-.mascot.glow.lv-1 .m-wisp,.mascot.glow.lv-1 .m-skirt{display:none}
-.mascot.glow.lv-1 .m-head{height:48px;border-radius:26px;width:44px;left:16px}
-.mascot.glow.lv-1 .m-eye{width:12px;height:13px;top:14px}
-
-.mascot.spark.lv-1 .m-body{display:none}
-.mascot.spark.lv-1 .m-bolt{height:10px;top:2px;width:7px}
-.mascot.spark.lv-1 .m-head{top:16px;height:38px;border-radius:20px}
-.mascot.spark.lv-1 .m-eye{width:11px;height:12px;top:11px}
-
-.mascot.rex.lv-1 .m-goggles,.mascot.rex.lv-1 .m-scarf,.mascot.rex.lv-1 .m-arm{display:none}
-.mascot.rex.lv-1 .m-spikes i:nth-child(n+2){display:none}
-.mascot.rex.lv-1 .m-head{border-radius:16px;height:35px;width:42px;left:17px}
-.mascot.rex.lv-1 .m-snout{width:15px;height:10px;right:-3px}
-.mascot.rex.lv-1 .m-body{height:20px;width:30px;left:21px}
-.mascot.rex.lv-1 .m-tail{width:13px;height:7px}
-
-/* Lv.3+ Armored Arms / Spectral Claws / Energy Gauntlets */
-.mascot.lv-3 .m-arms,.mascot.lv-4 .m-arms,.mascot.lv-5 .m-arms{opacity:1;inset:0}
-.mascot .m-arms i{position:absolute;top:40px;width:11px;height:16px;border-radius:3px}
-.mascot .m-arms i:first-child{left:4px;transform:rotate(12deg)}
-.mascot .m-arms i:last-child{right:4px;transform:rotate(-12deg)}
-
-.mascot.bit .m-arms i{background:#0b1235;border:2px solid var(--cyan);box-shadow:0 0 8px var(--cyan)}
-.mascot.glow .m-arms i{background:linear-gradient(180deg,var(--pink),#7a0b4e);border-radius:8px 8px 2px 2px;box-shadow:0 0 10px var(--pink)}
-.mascot.spark .m-arms i{background:var(--lime);border:2px solid var(--yellow);box-shadow:0 0 10px var(--yellow)}
-.mascot.rex .m-arms i{background:var(--orange);border:2px solid #ffd11a;box-shadow:0 0 8px var(--orange)}
-
-/* Lv.5 Titan Giant Cannons / Claws */
-.mascot.lv-5 .m-arms i{top:34px;width:15px;height:24px;border-width:2px}
-.mascot.lv-5 .m-arms i:first-child{left:-2px}
-.mascot.lv-5 .m-arms i:last-child{right:-2px}
-.mascot.bit.lv-5 .m-arms i:after{content:"";position:absolute;top:-6px;left:2px;width:7px;height:6px;background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
-
-/* Lv.4+ Wings (Jetpack Wings / Spectral Cape / Plasma Arcs / Dragon Wings) */
-.mascot.lv-4 .m-wings,.mascot.lv-5 .m-wings{opacity:1;inset:0;z-index:-1}
-.mascot .m-wings i{position:absolute;top:14px;width:24px;height:30px}
-.mascot .m-wings i:first-child{left:-16px;transform:skewY(-14deg)}
-.mascot .m-wings i:last-child{right:-16px;transform:scaleX(-1) skewY(-14deg)}
-
-.mascot.bit .m-wings i{background:linear-gradient(135deg,var(--cyan),var(--purple));clip-path:polygon(100% 25%,0 0,22% 100%,100% 78%);box-shadow:0 0 12px var(--cyan)}
-.mascot.glow .m-wings i{background:linear-gradient(160deg,var(--pink),#500b5e);clip-path:polygon(100% 15%,0 5%,15% 55%,0 95%,48% 78%,100% 88%);filter:drop-shadow(0 0 10px var(--pink))}
-.mascot.spark .m-wings i{background:linear-gradient(135deg,var(--yellow),var(--lime));clip-path:polygon(100% 35%,0 0,38% 55%,8% 98%,100% 74%);filter:drop-shadow(0 0 10px var(--yellow))}
-.mascot.rex .m-wings i{background:linear-gradient(145deg,var(--orange),#ff218c);clip-path:polygon(100% 30%,0 0,25% 52%,5% 96%,100% 75%);filter:drop-shadow(0 0 10px var(--orange))}
-
-.mascot.lv-5 .m-wings i{top:6px;width:32px;height:40px}
-.mascot.lv-5 .m-wings i:first-child{left:-24px}
-.mascot.lv-5 .m-wings i:last-child{right:-24px}
-
-/* Lv.3+ Crown / Horns / Titan Crest */
-.mascot.lv-3 .m-crown,.mascot.lv-4 .m-crown,.mascot.lv-5 .m-crown{opacity:1;top:-11px;left:50%;transform:translateX(-50%);width:42px;height:14px;display:flex;justify-content:space-between;align-items:flex-end}
-.mascot .m-crown i{display:block;width:9px;height:10px;background:var(--yellow);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 6px var(--yellow))}
-.mascot.lv-3 .m-crown i:nth-child(2){opacity:0}
-.mascot.lv-4 .m-crown i:nth-child(2){height:14px}
-.mascot.lv-5 .m-crown{top:-15px;width:52px;height:18px}
-.mascot.lv-5 .m-crown i{width:12px;height:14px}
-.mascot.lv-5 .m-crown i:nth-child(2){width:15px;height:19px;background:#ffffff;box-shadow:0 0 12px var(--yellow)}
-.mascot.glow.lv-3 .m-crown i,.mascot.glow.lv-4 .m-crown i,.mascot.glow.lv-5 .m-crown i{background:var(--cyan)}
-.mascot.rex.lv-5 .m-crown i{background:#ff218c}
-
-/* Lv.3..Lv.5 Aura Field */
+/* Aura Ring Base (Lv.3..Lv.5) */
 .mascot.lv-3 .m-aura{opacity:.35;inset:-6px;border-radius:50%;border:1px dashed currentColor}
 .mascot.lv-4 .m-aura{opacity:.65;inset:-10px;border-radius:50%;border:2px dashed currentColor;box-shadow:0 0 16px currentColor;animation:auraSpin 6s linear infinite}
-.mascot.lv-5 .m-aura{opacity:.9;inset:-14px;border-radius:50%;border:2px solid currentColor;box-shadow:0 0 22px currentColor,inset 0 0 14px currentColor;animation:auraSpin 4s linear infinite}
-.mascot.lv-5 .m-aura:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px dashed var(--yellow);animation:auraSpin 7s linear infinite reverse}
+.mascot.lv-5 .m-aura{opacity:.9;inset:-15px;border-radius:50%;border:2px solid currentColor;box-shadow:0 0 22px currentColor,inset 0 0 14px currentColor;animation:auraSpin 4s linear infinite}
 @keyframes auraSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+/* --- 1. BIT Evolution: Baby Chip -> Score Bot -> Cyber Droid -> Mecha Guardian -> Omega Colossus --- */
+.mascot.bit.lv-1 .m-ear,.mascot.bit.lv-1 .m-body{display:none}
+.mascot.bit.lv-1 .m-antenna{height:7px;top:3px}
+.mascot.bit.lv-1 .m-head{top:16px;left:16px;width:44px;height:36px;border-radius:15px}
+.mascot.bit.lv-1 .m-eye{width:8px;height:9px;border-radius:50%}
+
+.mascot.bit.lv-3 .m-arms,.mascot.bit.lv-4 .m-arms,.mascot.bit.lv-5 .m-arms{opacity:1}
+.mascot.bit.lv-3 .m-antenna{width:0}
+.mascot.bit.lv-3 .m-antenna i,.mascot.bit.lv-4 .m-antenna i,.mascot.bit.lv-5 .m-antenna i{display:block}
+.mascot.bit.lv-3 .m-antenna i:first-child{left:-8px}.mascot.bit.lv-3 .m-antenna i:last-child{left:8px}
+.mascot.bit.lv-3 .m-eye,.mascot.bit.lv-4 .m-eye,.mascot.bit.lv-5 .m-eye{height:5px;top:9px;width:10px;border-radius:1px}
+
+.mascot.bit.lv-4 .m-cannons,.mascot.bit.lv-5 .m-cannons,
+.mascot.bit.lv-4 .m-thrusters,.mascot.bit.lv-5 .m-thrusters{opacity:1}
+.mascot.bit.lv-4 .m-head,.mascot.bit.lv-5 .m-head{background:linear-gradient(180deg,#08d9ff,#0266a3);border:1px solid #8bf3ff}
+.mascot.bit.lv-5 .m-vcrest{opacity:1}
+.mascot.bit.lv-5 .m-cannons i{top:6px;width:10px;height:20px}
+.mascot.bit.lv-5 .m-arms i{top:35px;width:14px;height:22px}
+.mascot.bit.lv-5 .m-arms i:first-child{left:0}.mascot.bit.lv-5 .m-arms i:last-child{right:0}
+.mascot.bit.lv-5 .m-thrusters i{top:4px;width:32px;height:40px}
+.mascot.bit.lv-5 .m-thrusters i:first-child{left:-24px}.mascot.bit.lv-5 .m-thrusters i:last-child{right:-24px}
+
+/* --- 2. GLOW Evolution: Baby Wisp -> Spooky Ghost -> Night Banshee -> Dread Reaper -> Terror Phantom --- */
+.mascot.glow.lv-1 .m-wisp,.mascot.glow.lv-1 .m-skirt,.mascot.glow.lv-1 .m-tail{display:none}
+.mascot.glow.lv-1 .m-head{top:15px;left:18px;width:40px;height:40px;border-radius:50% 50% 44% 44%;background:linear-gradient(180deg,#ffe0f0,#ff5ca8)}
+.mascot.glow.lv-1 .m-eye{top:13px;width:10px;height:11px;transform:none;left:auto;right:auto}
+.mascot.glow.lv-1 .m-eye.l{left:7px}.mascot.glow.lv-1 .m-eye.r{right:7px}
+.mascot.glow.lv-1 .m-mouth{bottom:7px;width:10px;height:5px}
+
+.mascot.glow.lv-3 .m-shroud,.mascot.glow.lv-4 .m-shroud,.mascot.glow.lv-5 .m-shroud{opacity:1}
+.mascot.glow.lv-3 .m-head{background:linear-gradient(180deg,#ff218c 25%,#4f084d);box-shadow:0 0 22px #ff218c}
+.mascot.glow.lv-3 .m-eye,.mascot.glow.lv-4 .m-eye,.mascot.glow.lv-5 .m-eye{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.mascot.glow.lv-3 .m-mouth,.mascot.glow.lv-4 .m-mouth,.mascot.glow.lv-5 .m-mouth{width:22px;height:9px;background:#090212;border:1px solid #ff218c;border-radius:3px 3px 8px 8px;bottom:8px}
+.mascot.glow.lv-3 .m-mouth i,.mascot.glow.lv-4 .m-mouth i,.mascot.glow.lv-5 .m-mouth i{display:block}
+
+.mascot.glow.lv-4,.mascot.glow.lv-5{color:#ff218c}
+.mascot.glow.lv-4 .m-ghost-horns,.mascot.glow.lv-5 .m-ghost-horns,
+.mascot.glow.lv-4 .m-claws,.mascot.glow.lv-5 .m-claws{opacity:1}
+.mascot.glow.lv-4 .m-head{top:2px;left:11px;width:54px;height:48px;background:linear-gradient(180deg,#290633 18%,#9b0b58 75%,#ff218c);border:1px solid #ff218c}
+.mascot.glow.lv-4 .m-skirt,.mascot.glow.lv-5 .m-skirt{top:48px;left:11px;width:54px}
+.mascot.glow.lv-4 .m-skirt i,.mascot.glow.lv-5 .m-skirt i{background:#ff218c;height:14px}
+
+.mascot.glow.lv-5 .m-head{top:0;left:9px;width:58px;height:52px;background:linear-gradient(180deg,#080210 18%,#52063f 66%,#ff218c);border:2px solid #ff218c;box-shadow:0 0 26px #ff218c}
+.mascot.glow.lv-5 .m-eye{top:14px;width:13px;height:7px;border-radius:1px;clip-path:polygon(0 20%,100% 0,85% 100%,15% 100%);background:#ff218c;box-shadow:0 0 12px #ff218c}
+.mascot.glow.lv-5 .m-eye:after{background:#ffffff;width:4px;height:4px;bottom:1px}
+.mascot.glow.lv-5 .m-eye.r{clip-path:polygon(0 0,100% 20%,85% 100%,15% 100%)}
+.mascot.glow.lv-5 .m-mouth{width:28px;height:11px;bottom:7px}
+.mascot.glow.lv-5 .m-shroud i{top:2px;width:32px;height:58px}
+.mascot.glow.lv-5 .m-shroud i:first-child{left:-22px}.mascot.glow.lv-5 .m-shroud i:last-child{right:-22px}
+.mascot.glow.lv-5 .m-claws i{top:30px;width:16px;height:28px}
+.mascot.glow.lv-5 .m-claws i:first-child{left:-7px}.mascot.glow.lv-5 .m-claws i:last-child{right:-7px}
+.mascot.glow.lv-5 .m-aura{border-color:#ff218c;box-shadow:0 0 24px #ff218c,inset 0 0 16px #3a0436}
+
+/* --- 3. SPARK Evolution: Tiny Spark -> Zap Imp -> Tesla Knight -> Thunder Archon -> Supernova Storm --- */
+.mascot.spark.lv-1 .m-body,.mascot.spark.lv-1 .m-bolt.l,.mascot.spark.lv-1 .m-bolt.r{display:none}
+.mascot.spark.lv-1 .m-bolt.c{display:block;top:3px;width:9px;height:14px}
+.mascot.spark.lv-1 .m-head{top:18px;left:18px;width:40px;height:36px;border-radius:50%}
+.mascot.spark.lv-1 .m-eye{width:10px;height:11px;top:11px}
+
+.mascot.spark.lv-3 .m-coils,.mascot.spark.lv-4 .m-coils,.mascot.spark.lv-5 .m-coils,
+.mascot.spark.lv-3 .m-arms,.mascot.spark.lv-4 .m-arms,.mascot.spark.lv-5 .m-arms{opacity:1}
+.mascot.spark.lv-3 .m-eye,.mascot.spark.lv-4 .m-eye,.mascot.spark.lv-5 .m-eye{border-radius:2px;height:6px;top:10px;background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+
+.mascot.spark.lv-4 .m-volt-wings,.mascot.spark.lv-5 .m-volt-wings{opacity:1}
+.mascot.spark.lv-4 .m-bolt.c,.mascot.spark.lv-5 .m-bolt.c{display:block}
+.mascot.spark.lv-5 .m-volt-wings i{top:2px;width:34px;height:46px}
+.mascot.spark.lv-5 .m-volt-wings i:first-child{left:-26px}.mascot.spark.lv-5 .m-volt-wings i:last-child{right:-26px}
+.mascot.spark.lv-5 .m-arms i{top:35px;width:14px;height:21px}
+.mascot.spark.lv-5 .m-arms i:first-child{left:-1px}.mascot.spark.lv-5 .m-arms i:last-child{right:-1px}
+
+/* --- 4. REX Evolution: Baby Dino -> Turbo Raptor -> Armor Saur -> Kaiju Rex -> Atomic Gozilla --- */
+.mascot.rex.lv-1 .m-goggles,.mascot.rex.lv-1 .m-scarf{display:none}
+.mascot.rex.lv-1 .m-dorsal i:nth-child(n+2){display:none}
+.mascot.rex.lv-1 .m-dorsal{top:16px;left:11px}
+.mascot.rex.lv-1 .m-head{top:14px;left:17px;width:40px;height:31px;border-radius:17px 17px 10px 10px}
+.mascot.rex.lv-1 .m-eye{width:9px;height:9px;top:9px;background:#10142a;border:2px solid #ffffff}
+.mascot.rex.lv-1 .m-eye.l{left:9px}.mascot.rex.lv-1 .m-eye.r{right:8px}
+.mascot.rex.lv-1 .m-snout{width:14px;height:9px;right:-3px;border-bottom-width:2px}
+.mascot.rex.lv-1 .m-body{height:20px;width:30px;left:21px;bottom:4px;border-radius:10px}
+.mascot.rex.lv-1 .m-tail{width:14px;height:7px;left:8px}
+
+.mascot.rex.lv-3 .m-arms,.mascot.rex.lv-4 .m-arms,.mascot.rex.lv-5 .m-arms{opacity:1}
+.mascot.rex.lv-3 .m-brow,.mascot.rex.lv-4 .m-brow,.mascot.rex.lv-5 .m-brow{display:block}
+.mascot.rex.lv-3 .m-snout i,.mascot.rex.lv-4 .m-snout i,.mascot.rex.lv-5 .m-snout i{display:block}
+
+.mascot.rex.lv-4,.mascot.rex.lv-5{color:#08d9ff}
+.mascot.rex.lv-4 .m-goggles,.mascot.rex.lv-5 .m-goggles,.mascot.rex.lv-4 .m-scarf,.mascot.rex.lv-5 .m-scarf{display:none}
+.mascot.rex.lv-4 .m-dorsal i:nth-child(n+4),.mascot.rex.lv-5 .m-dorsal i{display:block}
+.mascot.rex.lv-4 .m-dorsal,.mascot.rex.lv-5 .m-dorsal{left:2px;top:-2px}
+.mascot.rex.lv-4 .m-dorsal i{background:var(--orange);width:14px;height:9px;box-shadow:0 0 8px var(--orange)}
+.mascot.rex.lv-4 .m-head,.mascot.rex.lv-5 .m-head{background:linear-gradient(180deg,#253047,#111827);border:2px solid #475569;box-shadow:0 0 18px rgba(8,217,255,.35)}
+.mascot.rex.lv-4 .m-snout,.mascot.rex.lv-5 .m-snout{background:#182235;border-bottom-color:#08d9ff;width:27px;height:15px;right:-8px}
+.mascot.rex.lv-4 .m-eye,.mascot.rex.lv-5 .m-eye{background:#ffd11a;width:8px;height:5px;border-radius:1px;top:9px;box-shadow:0 0 8px #ffd11a}
+.mascot.rex.lv-4 .m-body,.mascot.rex.lv-5 .m-body{background:#0f172a;border-color:#475569;width:42px;left:15px}
+.mascot.rex.lv-4 .m-ribs,.mascot.rex.lv-5 .m-ribs{display:block}
+.mascot.rex.lv-4 .m-tail,.mascot.rex.lv-5 .m-tail{background:#182235;border:1px solid #475569;width:28px;height:13px;left:-6px}
+.mascot.rex.lv-4 .m-tail i,.mascot.rex.lv-5 .m-tail i{display:block}
+.mascot.rex.lv-4 .m-arms i,.mascot.rex.lv-5 .m-arms i{background:#182235;border-color:#08d9ff;box-shadow:0 0 8px #08d9ff}
+
+.mascot.rex.lv-5 .m-dorsal i{background:#08d9ff;width:17px;height:10px;box-shadow:0 0 12px #08d9ff}
+.mascot.rex.lv-5 .m-head{border-color:#08d9ff;box-shadow:0 0 22px #08d9ff66}
+.mascot.rex.lv-5 .m-body{border-color:#08d9ff;height:30px;width:46px;left:13px}
+.mascot.rex.lv-5 .m-eye{background:#ff218c;box-shadow:0 0 10px #ff218c}
+.mascot.rex.lv-5 .m-breath{display:block}
+.mascot.rex.lv-5 .m-arms i{top:35px;width:15px;height:22px}
+.mascot.rex.lv-5 .m-arms i:first-child{left:-2px}.mascot.rex.lv-5 .m-arms i:last-child{right:-2px}
+
+/* --- 5. NOVA: Baby Kit -> Star Fox -> Astral Kitsune -> Solar Nine-Tail -> Celestial Kitsune --- */
+.mascot.nova{color:var(--yellow);animation:mascotBounce 2.2s ease-in-out infinite}
+.mascot.nova .m-ear{position:absolute;top:-5px;width:14px;height:18px;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.mascot.nova .m-ear:after{content:"";position:absolute;inset:5px 3px 2px;background:var(--pink);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.mascot.nova .m-ear.l{left:14px;transform:rotate(-14deg)}.mascot.nova .m-ear.r{right:14px;transform:rotate(14deg)}
+.mascot.nova .m-halo{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;border:2px solid var(--yellow);box-shadow:0 0 14px var(--yellow);opacity:0;z-index:-1;pointer-events:none}
+.mascot.nova .m-tails{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.mascot.nova .m-tails i{position:absolute;bottom:6px;left:-2px;width:24px;height:11px;background:linear-gradient(90deg,#ffffff,var(--yellow) 45%,var(--pink));border-radius:12px 2px 2px 12px;transform-origin:right center;display:none}
+.mascot.nova .m-tails i:nth-child(1){display:block;transform:rotate(18deg);animation:tailWag 1s ease-in-out infinite alternate}
+.mascot.nova .m-head{position:absolute;top:8px;left:13px;width:50px;height:33px;border-radius:14px 14px 12px 12px;background:currentColor;box-shadow:0 0 18px currentColor;padding:5px}
+.mascot.nova .m-crest{display:none;position:absolute;top:1px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;color:var(--pink);z-index:3}
+.mascot.nova .m-visor{display:block;width:100%;height:19px;background:#1a0f3b;border-radius:7px;position:relative;border:1px solid var(--cyan)}
+.mascot.nova .m-eye{position:absolute;top:4px;width:8px;height:8px;background:var(--cyan);border-radius:50%;box-shadow:0 0 8px var(--cyan);animation:mascotBlink 3.4s infinite}
+.mascot.nova .m-eye.l{left:7px}.mascot.nova .m-eye.r{right:7px}
+.mascot.nova .m-arms{position:absolute;inset:0;opacity:0;pointer-events:none}
+.mascot.nova .m-arms i{position:absolute;top:41px;width:11px;height:15px;background:var(--yellow);border:2px solid var(--pink);border-radius:4px;box-shadow:0 0 8px var(--yellow)}
+.mascot.nova .m-arms i:first-child{left:5px;transform:rotate(12deg)}.mascot.nova .m-arms i:last-child{right:5px;transform:rotate(-12deg)}
+.mascot.nova .m-body{position:absolute;bottom:3px;left:19px;width:38px;height:25px;border-radius:6px;background:#181038;border:2px solid currentColor;display:grid;place-items:center}
+.mascot.nova .m-star{font-style:normal;font-size:13px;color:var(--pink);text-shadow:0 0 8px var(--pink);animation:twinkle 1.3s infinite}
+
+.mascot.nova.lv-1 .m-body,.mascot.nova.lv-1 .m-visor{background:transparent;border-color:transparent}
+.mascot.nova.lv-1 .m-body{display:none}
+.mascot.nova.lv-1 .m-head{top:14px;height:38px;border-radius:20px}
+.mascot.nova.lv-1 .m-ear{top:2px;width:11px;height:14px}
+.mascot.nova.lv-1 .m-eye{width:10px;height:11px;background:#111936}
+
+.mascot.nova.lv-3 .m-crest,.mascot.nova.lv-4 .m-crest,.mascot.nova.lv-5 .m-crest{display:block}
+.mascot.nova.lv-3 .m-arms,.mascot.nova.lv-4 .m-arms,.mascot.nova.lv-5 .m-arms{opacity:1}
+.mascot.nova.lv-3 .m-tails i:nth-child(2),.mascot.nova.lv-3 .m-tails i:nth-child(3){display:block}
+.mascot.nova.lv-3 .m-tails i:nth-child(2){transform:rotate(42deg);left:-4px;bottom:14px}
+.mascot.nova.lv-3 .m-tails i:nth-child(3){transform:rotate(-8deg);left:-3px;bottom:2px}
+
+.mascot.nova.lv-4 .m-halo,.mascot.nova.lv-5 .m-halo{opacity:.85}
+.mascot.nova.lv-4 .m-tails i,.mascot.nova.lv-5 .m-tails i{display:block}
+.mascot.nova.lv-4 .m-tails i:nth-child(2),.mascot.nova.lv-5 .m-tails i:nth-child(2){transform:rotate(48deg);left:-6px;bottom:18px}
+.mascot.nova.lv-4 .m-tails i:nth-child(3),.mascot.nova.lv-5 .m-tails i:nth-child(3){transform:rotate(-12deg);left:-4px;bottom:2px}
+.mascot.nova.lv-4 .m-tails i:nth-child(4),.mascot.nova.lv-5 .m-tails i:nth-child(4){left:auto;right:-6px;transform:scaleX(-1) rotate(48deg);bottom:18px;transform-origin:left center}
+.mascot.nova.lv-4 .m-tails i:nth-child(5),.mascot.nova.lv-5 .m-tails i:nth-child(5){left:auto;right:-4px;transform:scaleX(-1) rotate(12deg);bottom:6px;transform-origin:left center}
+.mascot.nova.lv-5 .m-tails i{width:30px;height:13px}
+.mascot.nova.lv-5 .m-halo{width:76px;height:76px;top:-14px;border-width:3px;box-shadow:0 0 22px var(--yellow),inset 0 0 12px var(--pink)}
+
+/* --- 6. VOID: Hatchling -> Shadow Drake -> Abyss Wyvern -> Eclipse Dragon -> Cosmic Leviathan --- */
+.mascot.void{color:#a855f7;animation:ghostFloat 2.5s ease-in-out infinite}
+.mascot.void .m-horn{position:absolute;top:-7px;width:13px;height:20px;background:linear-gradient(180deg,var(--pink),#7e22ce);clip-path:polygon(25% 0,100% 100%,0 100%)}
+.mascot.void .m-horn.l{left:12px;transform:rotate(-22deg)}.mascot.void .m-horn.r{right:12px;transform:scaleX(-1) rotate(-22deg)}
+.mascot.void .m-subhorn{display:none;position:absolute;top:0;width:8px;height:12px;background:var(--cyan);clip-path:polygon(30% 0,100% 100%,0 100%)}
+.mascot.void .m-subhorn.l{left:24px;transform:rotate(-8deg)}.mascot.void .m-subhorn.r{right:24px;transform:scaleX(-1) rotate(-8deg)}
+.mascot.void .m-dragon-wings{position:absolute;inset:0;z-index:-1;opacity:0;pointer-events:none}
+.mascot.void .m-dragon-wings i{position:absolute;top:8px;width:28px;height:38px;background:linear-gradient(150deg,#a855f7,var(--pink));clip-path:polygon(100% 22%,0 0,20% 50%,0 95%,52% 72%,100% 84%);filter:drop-shadow(0 0 12px #a855f7)}
+.mascot.void .m-dragon-wings i:first-child{left:-20px}.mascot.void .m-dragon-wings i:last-child{right:-20px;transform:scaleX(-1)}
+.mascot.void .m-head{position:absolute;top:7px;left:13px;width:50px;height:34px;border-radius:10px 10px 16px 16px;background:linear-gradient(180deg,#2e1065,#0f0724);border:2px solid currentColor;box-shadow:0 0 20px currentColor}
+.mascot.void .m-eye{position:absolute;top:10px;width:9px;height:7px;background:var(--pink);clip-path:polygon(0 0,100% 35%,80% 100%,10% 100%);box-shadow:0 0 8px var(--pink);animation:mascotBlink 3.9s infinite}
+.mascot.void .m-eye.l{left:8px}.mascot.void .m-eye.r{right:8px;transform:scaleX(-1)}
+.mascot.void .m-fangs{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:18px;height:5px;border-left:4px solid #ffffff;border-right:4px solid #ffffff}
+.mascot.void .m-arms{position:absolute;inset:0;opacity:0;pointer-events:none}
+.mascot.void .m-arms i{position:absolute;top:40px;width:12px;height:16px;background:#2e1065;border:2px solid var(--pink);border-radius:4px;box-shadow:0 0 8px var(--pink)}
+.mascot.void .m-arms i:first-child{left:4px;transform:rotate(14deg)}.mascot.void .m-arms i:last-child{right:4px;transform:rotate(-14deg)}
+.mascot.void .m-body{position:absolute;bottom:3px;left:18px;width:40px;height:26px;border-radius:6px 6px 10px 10px;background:#0b061a;border:2px solid currentColor;display:grid;place-items:center}
+.mascot.void .m-core{font-style:normal;font-size:13px;color:var(--cyan);text-shadow:0 0 10px var(--cyan);animation:twinkle 1.4s infinite}
+.mascot.void .m-tail{position:absolute;bottom:6px;left:2px;width:20px;height:8px;background:currentColor;clip-path:polygon(0 50%,100% 0,100% 100%);transform:rotate(12deg);transform-origin:right center;animation:tailWag 1.2s ease-in-out infinite alternate}
+
+.mascot.void.lv-1 .m-body,.mascot.void.lv-1 .m-fangs{display:none}
+.mascot.void.lv-1 .m-horn{top:3px;width:9px;height:12px}
+.mascot.void.lv-1 .m-head{top:15px;height:37px;border-radius:18px}
+.mascot.void.lv-1 .m-eye{width:10px;height:10px;border-radius:50%;clip-path:none}
+
+.mascot.void.lv-3 .m-dragon-wings,.mascot.void.lv-4 .m-dragon-wings,.mascot.void.lv-5 .m-dragon-wings,
+.mascot.void.lv-3 .m-arms,.mascot.void.lv-4 .m-arms,.mascot.void.lv-5 .m-arms{opacity:1}
+.mascot.void.lv-4 .m-subhorn,.mascot.void.lv-5 .m-subhorn{display:block}
+.mascot.void.lv-5 .m-horn{top:-12px;width:16px;height:26px}
+.mascot.void.lv-5 .m-dragon-wings i{top:0;width:36px;height:48px}
+.mascot.void.lv-5 .m-dragon-wings i:first-child{left:-28px}.mascot.void.lv-5 .m-dragon-wings i:last-child{right:-28px}
+.mascot.void.lv-5 .m-arms i{top:35px;width:15px;height:22px}
+.mascot.void.lv-5 .m-arms i:first-child{left:-1px}.mascot.void.lv-5 .m-arms i:last-child{right:-1px}
+.mascot.void.lv-5 .m-aura{border-color:var(--pink);box-shadow:0 0 24px #a855f7,inset 0 0 16px #ff218c}
 
 /* Evolution Stage & XP Progress Bars */
 .crew-evo{display:flex;flex-direction:column;gap:5px;padding:7px 9px;background:#080c24;border:1px solid #222850;text-align:left}
@@ -658,51 +821,6 @@ footer a:hover{text-decoration:underline}
 [data-theme="light"] .crew-evo{background:#f4f6ff;border-color:#cfd7f6}
 [data-theme="light"] .crew-xp-bar,[data-theme="light"] .cab-xp-bar{background:#e2e7fb;border-color:#c6cff5}
 [data-theme="light"] .crew-evo-pips i{background:#d4dcf7}
-
-/* =========================================================
-   Coin Economy & New Unlockable Mascots (NOVA & VOID)
-   ========================================================= */
-/* --- NOVA: Golden Star Fox --- */
-.mascot.nova{color:var(--yellow);animation:mascotBounce 2.2s ease-in-out infinite}
-.mascot.nova .m-ear{position:absolute;top:-5px;width:14px;height:18px;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.mascot.nova .m-ear:after{content:"";position:absolute;inset:5px 3px 2px;background:var(--pink);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.mascot.nova .m-ear.l{left:14px;transform:rotate(-14deg)}
-.mascot.nova .m-ear.r{right:14px;transform:rotate(14deg)}
-.mascot.nova .m-head{position:absolute;top:8px;left:13px;width:50px;height:33px;border-radius:14px 14px 12px 12px;background:currentColor;box-shadow:0 0 18px currentColor;padding:5px}
-.mascot.nova .m-visor{display:block;width:100%;height:19px;background:#1a0f3b;border-radius:7px;position:relative;border:1px solid var(--cyan)}
-.mascot.nova .m-eye{position:absolute;top:4px;width:8px;height:8px;background:var(--cyan);border-radius:50%;box-shadow:0 0 8px var(--cyan);animation:mascotBlink 3.4s infinite}
-.mascot.nova .m-eye.l{left:7px}.mascot.nova .m-eye.r{right:7px}
-.mascot.nova .m-body{position:absolute;bottom:3px;left:19px;width:38px;height:25px;border-radius:6px;background:#181038;border:2px solid currentColor;display:grid;place-items:center}
-.mascot.nova .m-star{font-style:normal;font-size:13px;color:var(--pink);text-shadow:0 0 8px var(--pink);animation:twinkle 1.3s infinite}
-.mascot.nova .m-tail{position:absolute;bottom:6px;left:0;width:22px;height:12px;background:linear-gradient(90deg,#ffffff,currentColor 45%);border-radius:10px 2px 2px 10px;transform:rotate(20deg);transform-origin:right center;animation:tailWag 1s ease-in-out infinite alternate}
-.mascot.nova.lv-1 .m-body,.mascot.nova.lv-1 .m-visor{background:transparent;border-color:transparent}
-.mascot.nova.lv-1 .m-body{display:none}
-.mascot.nova.lv-1 .m-head{top:14px;height:38px;border-radius:20px}
-.mascot.nova.lv-1 .m-ear{top:2px;width:11px;height:14px}
-.mascot.nova.lv-1 .m-eye{width:10px;height:11px;background:#111936}
-.mascot.nova .m-arms i{background:var(--yellow);border:2px solid var(--pink);box-shadow:0 0 8px var(--yellow)}
-.mascot.nova .m-wings i{background:linear-gradient(145deg,var(--yellow),var(--pink));clip-path:polygon(100% 30%,0 0,30% 52%,10% 96%,100% 74%);filter:drop-shadow(0 0 10px var(--yellow))}
-.mascot.nova.lv-5 .m-crown i{background:#ffffff;box-shadow:0 0 10px var(--cyan)}
-
-/* --- VOID: Abyssal Cyber Wyrm --- */
-.mascot.void{color:#a855f7;animation:ghostFloat 2.5s ease-in-out infinite}
-.mascot.void .m-horn{position:absolute;top:-7px;width:13px;height:20px;background:linear-gradient(180deg,var(--pink),#7e22ce);clip-path:polygon(25% 0,100% 100%,0 100%)}
-.mascot.void .m-horn.l{left:12px;transform:rotate(-22deg)}
-.mascot.void .m-horn.r{right:12px;transform:scaleX(-1) rotate(-22deg)}
-.mascot.void .m-head{position:absolute;top:7px;left:13px;width:50px;height:34px;border-radius:10px 10px 16px 16px;background:linear-gradient(180deg,#2e1065,#0f0724);border:2px solid currentColor;box-shadow:0 0 20px currentColor}
-.mascot.void .m-eye{position:absolute;top:10px;width:9px;height:7px;background:var(--pink);clip-path:polygon(0 0,100% 35%,80% 100%,10% 100%);box-shadow:0 0 8px var(--pink);animation:mascotBlink 3.9s infinite}
-.mascot.void .m-eye.l{left:8px}.mascot.void .m-eye.r{right:8px;transform:scaleX(-1)}
-.mascot.void .m-fangs{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:18px;height:5px;border-left:4px solid #ffffff;border-right:4px solid #ffffff}
-.mascot.void .m-body{position:absolute;bottom:3px;left:18px;width:40px;height:26px;border-radius:6px 6px 10px 10px;background:#0b061a;border:2px solid currentColor;display:grid;place-items:center}
-.mascot.void .m-core{font-style:normal;font-size:13px;color:var(--cyan);text-shadow:0 0 10px var(--cyan);animation:twinkle 1.4s infinite}
-.mascot.void .m-tail{position:absolute;bottom:6px;left:2px;width:20px;height:8px;background:currentColor;clip-path:polygon(0 50%,100% 0,100% 100%);transform:rotate(12deg);transform-origin:right center;animation:tailWag 1.2s ease-in-out infinite alternate}
-.mascot.void.lv-1 .m-body{display:none}
-.mascot.void.lv-1 .m-horn{top:3px;width:9px;height:12px}
-.mascot.void.lv-1 .m-head{top:15px;height:37px;border-radius:18px}
-.mascot.void.lv-1 .m-eye{width:10px;height:10px;border-radius:50%;clip-path:none}
-.mascot.void .m-arms i{background:#2e1065;border:2px solid var(--pink);box-shadow:0 0 8px var(--pink)}
-.mascot.void .m-wings i{background:linear-gradient(150deg,#a855f7,var(--pink));clip-path:polygon(100% 20%,0 0,18% 54%,0 95%,52% 76%,100% 82%);filter:drop-shadow(0 0 12px #a855f7)}
-.mascot.void.lv-5 .m-crown i{background:var(--pink);box-shadow:0 0 10px var(--pink)}
 
 .crew-card.nova-card .crew-evo-stage,.crew-card.nova-card .crew-buff-box strong,.crew-card.nova-card .crew-action{color:var(--yellow)}
 .crew-card.nova-card .crew-xp-fill{background:linear-gradient(90deg,var(--yellow),var(--pink))}

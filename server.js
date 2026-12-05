@@ -2,9 +2,42 @@ import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildSync } from "esbuild";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function ensureFirebaseBundle() {
+  const entryFile = path.join(__dirname, "src", "firebase-client.ts");
+  const configFile = path.join(__dirname, "firebase-applet-config.json");
+  const outFile = path.join(__dirname, "firebase-client.js");
+  if (!fs.existsSync(entryFile)) return;
+
+  let needsBuild = !fs.existsSync(outFile);
+  if (!needsBuild) {
+    const outMtime = fs.statSync(outFile).mtimeMs;
+    const entryMtime = fs.statSync(entryFile).mtimeMs;
+    const configMtime = fs.existsSync(configFile) ? fs.statSync(configFile).mtimeMs : 0;
+    if (entryMtime > outMtime || configMtime > outMtime) {
+      needsBuild = true;
+    }
+  }
+
+  if (needsBuild) {
+    buildSync({
+      entryPoints: [entryFile],
+      bundle: true,
+      format: "esm",
+      outfile: outFile
+    });
+  }
+}
+
+try {
+  ensureFirebaseBundle();
+} catch (error) {
+  console.error("Failed to build firebase-client.js:", error);
+}
 
 const app = express();
 const PORT = 3000;
