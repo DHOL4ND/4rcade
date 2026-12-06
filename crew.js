@@ -112,6 +112,24 @@
   let lastAuthError = "";
   let isLoggingIn = false;
   let devCloudSyncEnabled = false;
+  const MABAR_ROOM_KEY = "dhol_mabar_room";
+  const MABAR_REWARD_PREFIX = "dhol_mabar_reward_";
+  let activeMabarRoomId = "";
+  let mabarRoomData = null;
+  let mabarPlayers = [];
+  let mabarOpenRooms = [];
+  let mabarRoomUnsub = null;
+  let mabarOpenUnsub = null;
+  let mabarError = "";
+  let mabarBusy = false;
+  let mabarCopied = false;
+  let mabarBestScore = 0;
+  let mabarLastSyncedScore = -1;
+  let mabarLastSyncAt = 0;
+  let mabarSyncTimer = null;
+  let mabarTickTimer = null;
+  let mabarAutoJoinTarget = "";
+  let mabarFinishedPopupShown = "";
 
   function escHtml(val) {
     return String(val ?? "")
@@ -1419,7 +1437,7 @@
       obs.observe(highEl, { childList: true, characterData: true, subtree: true });
     }
 
-    // Track in-game HUD score progress for steady Coin + XP earning
+    // Track in-game HUD score progress for steady Coin + XP earning & Mabar live score sync
     const mountEl = document.getElementById("mount");
     if (mountEl && !mountEl.dataset.xpObserved) {
       mountEl.dataset.xpObserved = "1";
@@ -1435,9 +1453,12 @@
       const SESSION_COIN_CAP = 80;
 
       const hudObs = new MutationObserver(() => {
-        const scoreNode = mountEl.querySelector(".hud span:first-child b");
+        const scoreNode = mountEl.querySelector(".hud span:first-child b, .color-status > div:first-child b");
         if (!scoreNode) return;
         const val = parseInt(String(scoreNode.textContent).replace(/[^0-9]/g, ""), 10) || 0;
+        if (val > 0 && activeMabarRoomId && mabarRoomData?.status === "playing") {
+          pushMabarLiveScore(val, false);
+        }
         if (val < lastScore) {
           lastScore = val;
           sessionXp = 0;
@@ -1636,10 +1657,12 @@
 
     if (!user) {
       if (activeModalKind === "dev") closeModal();
+      teardownMabarSubscriptions();
       renderHeaderAuthChip();
       renderDevChip();
       renderRanksBoard();
-      if (activeModalKind === "account") renderModalContent();
+      renderMabarUi();
+      if (activeModalKind === "account" || activeModalKind === "mabar") renderModalContent();
       return;
     }
 
@@ -1686,6 +1709,8 @@
         refreshAllArcadeUi();
       }
     }
+
+    initMabarForAuthenticatedUser();
   }
 
   function syncLoginButtonStates() {
@@ -1941,7 +1966,11 @@
   function closeModal() {
     const backdrop = document.getElementById("dhol-modal-backdrop");
     if (backdrop) backdrop.hidden = true;
+    const prev = activeModalKind;
     activeModalKind = null;
+    if (prev === "mabar" && !document.getElementById("mabar-lobby-mount")) {
+      stopOpenRoomsSubscription();
+    }
   }
 
   function openModal(kind) {
@@ -1949,6 +1978,10 @@
     ensureModal();
     activeModalKind = kind;
     lastAuthError = "";
+    if (kind === "mabar") {
+      mabarError = "";
+      subscribeOpenRoomsIfNeeded();
+    }
     renderModalContent();
     document.getElementById("dhol-modal-backdrop").hidden = false;
   }
@@ -1963,6 +1996,11 @@
         return;
       }
       renderDevModal(body);
+      return;
+    }
+
+    if (activeModalKind === "mabar") {
+      renderMabarModal(body);
       return;
     }
 
@@ -2402,6 +2440,7 @@
           <span class="focus-bar-best">BEST <b id="focus-high">${escHtml(document.getElementById("high")?.textContent || "0")}</b></span>
         </div>
         <div class="focus-bar-actions">
+          <button class="focus-bar-btn mabar" id="focus-mabar-btn" type="button">⚔ MABAR</button>
           <button class="focus-bar-btn dev" id="focus-dev-btn" type="button" ${isDevSession() ? "" : "hidden"}>🛠 DEV</button>
           <button class="focus-bar-btn" id="focus-sfx-btn" type="button">${isSfxOn() ? "🔊 SFX" : "🔇 MUTE"}</button>
           <button class="focus-bar-btn" id="focus-native-btn" type="button" title="Toggle OS Fullscreen">⛶ FULLSCREEN</button>
@@ -2521,6 +2560,10 @@
       openModal("dev");
     });
 
+    document.getElementById("focus-mabar-btn")?.addEventListener("click", () => {
+      openModal("mabar");
+    });
+
     window.addEventListener("resize", fitCanvasToViewport);
     window.addEventListener("orientationchange", () => setTimeout(fitCanvasToViewport, 120));
     document.addEventListener("fullscreenchange", () => setTimeout(fitCanvasToViewport, 80));
@@ -2561,6 +2604,856 @@
     }
   }
 
+  /* =========================================================
+     MABAR MULTIPLAYER ENGINE (Real-Time Rooms & Score Sprint)
+     ========================================================= */
+  function normalizeMabarCode(raw) {
+    return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  }
+
+  function getStoredMabarRoom() {
+    const params = new URLSearchParams(location.search);
+    const fromUrl = normalizeMabarCode(params.get("room") || "");
+    if (fromUrl.length === 6) return fromUrl;
+    try {
+      const saved = normalizeMabarCode(sessionStorage.getItem(MABAR_ROOM_KEY) || "");
+      return saved.length === 6 ? saved : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function setStoredMabarRoom(code) {
+    const clean = normalizeMabarCode(code);
+    activeMabarRoomId = clean.length === 6 ? clean : "";
+    try {
+      if (activeMabarRoomId) sessionStorage.setItem(MABAR_ROOM_KEY, activeMabarRoomId);
+      else sessionStorage.removeItem(MABAR_ROOM_KEY);
+    } catch {}
+  }
+
+  function getBuddyMetaForMabar() {
+    const id = getBuddy();
+    return { activeBuddy: id, buddyLevel: getLevel(id) };
+  }
+
+  function formatMabarClock(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+  }
+
+  function getMabarRemainingSec(room) {
+    if (!room) return 0;
+    const dur = Math.max(30, Math.min(300, Number(room.durationSec) || 90));
+    if (room.status !== "playing") return room.status === "finished" ? 0 : dur;
+    const startMs = room.startedAt?.toMillis ? room.startedAt.toMillis() : Date.now();
+    const elapsed = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+    return Math.max(0, dur - elapsed);
+  }
+
+  function getMabarShareUrl(room) {
+    const gameId = GAME_MAP[room?.gameId] ? room.gameId : "neon";
+    const roomId = normalizeMabarCode(room?.roomId || activeMabarRoomId);
+    const base = location.origin && location.origin !== "null"
+      ? location.origin
+      : location.href.replace(/\/[^/]*(\?.*)?$/, "");
+    return `${base}/game.html?game=${encodeURIComponent(gameId)}&room=${encodeURIComponent(roomId)}`;
+  }
+
+  function stopOpenRoomsSubscription() {
+    if (mabarOpenUnsub) {
+      mabarOpenUnsub();
+      mabarOpenUnsub = null;
+    }
+  }
+
+  function teardownMabarSubscriptions() {
+    stopOpenRoomsSubscription();
+    if (mabarRoomUnsub) {
+      mabarRoomUnsub();
+      mabarRoomUnsub = null;
+    }
+    if (mabarTickTimer) {
+      clearInterval(mabarTickTimer);
+      mabarTickTimer = null;
+    }
+    if (mabarSyncTimer) {
+      clearTimeout(mabarSyncTimer);
+      mabarSyncTimer = null;
+    }
+    mabarRoomData = null;
+    mabarPlayers = [];
+    mabarOpenRooms = [];
+    mabarBestScore = 0;
+    mabarLastSyncedScore = -1;
+  }
+
+  function subscribeOpenRoomsIfNeeded() {
+    const authApi = window.DHOL_AUTH;
+    const user = authApi?.getUser?.();
+    if (!user || !user.emailVerified || !authApi?.subscribeOpenMabarRooms) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    const needsOpenLobby = Boolean(document.getElementById("mabar-lobby-mount")) || activeModalKind === "mabar";
+    if (!needsOpenLobby || mabarOpenUnsub) return;
+
+    try {
+      mabarOpenUnsub = authApi.subscribeOpenMabarRooms(
+        rooms => {
+          mabarOpenRooms = Array.isArray(rooms) ? rooms : [];
+          renderMabarUi();
+        },
+        err => {
+          mabarError = err instanceof Error ? err.message : "Gagal memuat daftar room.";
+          renderMabarUi();
+        }
+      );
+    } catch {}
+  }
+
+  function grantMabarRewardsOnce(room, players) {
+    const user = window.DHOL_AUTH?.getUser?.();
+    if (!user || !room?.roomId || !Array.isArray(players)) return null;
+    const inMatch = players.some(p => p.uid === user.uid);
+    if (!inMatch) return null;
+
+    const rKey = `${MABAR_REWARD_PREFIX}${room.roomId}`;
+    try {
+      if (localStorage.getItem(rKey)) return null;
+      localStorage.setItem(rKey, "1");
+    } catch {
+      return null;
+    }
+
+    const isWinner = players.length >= 2 && room.winnerUid === user.uid && Number(room.winnerScore) > 0;
+    const baseCoins = isWinner ? 60 : 25;
+    const baseXp = isWinner ? 80 : 40;
+    const buddyId = getBuddy();
+    const coinMult = buddyId === "nova" ? 1.35 : 1;
+    const coinsEarned = Math.round(baseCoins * coinMult);
+    addCoins(coinsEarned);
+    const xpRes = addXp(buddyId, baseXp);
+    window.DHOL_SFX?.play(isWinner ? "victory" : "coin");
+    refreshAllArcadeUi();
+    return { isWinner, coinsEarned, xpEarned: xpRes.actualGain || baseXp };
+  }
+
+  function pushMabarLiveScore(rawScore, force = false) {
+    const authApi = window.DHOL_AUTH;
+    if (!authApi?.syncMabarScore || !activeMabarRoomId || !mabarRoomData) return;
+    if (mabarRoomData.status !== "playing") return;
+
+    const scoreVal = Math.max(0, Math.floor(Number(rawScore) || 0));
+    if (scoreVal > mabarBestScore) mabarBestScore = scoreVal;
+    const targetScore = mabarBestScore;
+
+    if (!force && targetScore <= mabarLastSyncedScore) return;
+    const now = Date.now();
+    const waitMs = force ? 0 : Math.max(0, 1500 - (now - mabarLastSyncAt));
+
+    if (waitMs === 0) {
+      if (mabarSyncTimer) {
+        clearTimeout(mabarSyncTimer);
+        mabarSyncTimer = null;
+      }
+      mabarLastSyncedScore = targetScore;
+      mabarLastSyncAt = now;
+      void authApi.syncMabarScore(activeMabarRoomId, targetScore, force, getBuddyMetaForMabar()).catch(() => {});
+      return;
+    }
+
+    if (!mabarSyncTimer) {
+      mabarSyncTimer = setTimeout(() => {
+        mabarSyncTimer = null;
+        if (!activeMabarRoomId || mabarRoomData?.status !== "playing") return;
+        mabarLastSyncedScore = mabarBestScore;
+        mabarLastSyncAt = Date.now();
+        void authApi.syncMabarScore(activeMabarRoomId, mabarBestScore, false, getBuddyMetaForMabar()).catch(() => {});
+      }, waitMs);
+    }
+  }
+
+  async function finalizeMabarMatchIfDue() {
+    const authApi = window.DHOL_AUTH;
+    if (!authApi?.finishMabarMatch || !activeMabarRoomId || !mabarRoomData) return;
+    if (mabarRoomData.status !== "playing") return;
+    if (getMabarRemainingSec(mabarRoomData) > 0) return;
+
+    // Flush final score before picking winner
+    const sorted = [...mabarPlayers].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+    const user = authApi.getUser();
+    const myBest = mabarBestScore;
+    if (user) {
+      const meIdx = sorted.findIndex(p => p.uid === user.uid);
+      if (meIdx >= 0 && myBest > Number(sorted[meIdx].score || 0)) {
+        sorted[meIdx] = { ...sorted[meIdx], score: myBest };
+        sorted.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+      }
+      try {
+        await authApi.syncMabarScore(activeMabarRoomId, myBest, true, getBuddyMetaForMabar());
+      } catch {}
+    }
+    const top = sorted[0] || {
+      uid: user?.uid || "player",
+      displayName: user?.displayName || "PLAYER",
+      score: myBest
+    };
+    try {
+      await authApi.finishMabarMatch(activeMabarRoomId, {
+        winnerUid: String(top.uid || "player"),
+        winnerName: String(top.displayName || "PLAYER"),
+        winnerScore: Number(top.score || 0)
+      });
+    } catch {}
+  }
+
+  function attachMabarRoom(code) {
+    const clean = normalizeMabarCode(code);
+    const authApi = window.DHOL_AUTH;
+    if (!clean || !authApi?.subscribeMabarRoom) return;
+    if (mabarRoomUnsub) {
+      mabarRoomUnsub();
+      mabarRoomUnsub = null;
+    }
+    if (mabarTickTimer) {
+      clearInterval(mabarTickTimer);
+      mabarTickTimer = null;
+    }
+
+    setStoredMabarRoom(clean);
+    mabarBestScore = 0;
+    mabarLastSyncedScore = -1;
+    mabarFinishedPopupShown = "";
+
+    mabarRoomUnsub = authApi.subscribeMabarRoom(
+      clean,
+      room => {
+        if (!room) {
+          setStoredMabarRoom("");
+          mabarRoomData = null;
+          mabarPlayers = [];
+          mabarError = "Room sudah ditutup atau tidak ditemukan.";
+          renderMabarUi();
+          return;
+        }
+        mabarRoomData = room;
+
+        if (room.status === "playing") {
+          const isGamePage = Boolean(document.getElementById("mount"));
+          const pageGame = new URLSearchParams(location.search).get("game") || "";
+          const pageRoom = normalizeMabarCode(new URLSearchParams(location.search).get("room") || "");
+          if (!isGamePage || pageGame !== room.gameId || pageRoom !== room.roomId) {
+            location.href = `game.html?game=${encodeURIComponent(room.gameId)}&room=${encodeURIComponent(room.roomId)}`;
+            return;
+          }
+          if (!mabarTickTimer) {
+            mabarTickTimer = setInterval(() => {
+              const clockEl = document.getElementById("mabar-live-clock");
+              if (clockEl && mabarRoomData) {
+                clockEl.textContent = formatMabarClock(getMabarRemainingSec(mabarRoomData));
+              }
+              if (mabarRoomData?.status === "playing" && getMabarRemainingSec(mabarRoomData) <= 0) {
+                clearInterval(mabarTickTimer);
+                mabarTickTimer = null;
+                void finalizeMabarMatchIfDue();
+              }
+            }, 500);
+          }
+        } else if (mabarTickTimer) {
+          clearInterval(mabarTickTimer);
+          mabarTickTimer = null;
+        }
+
+        if (room.status === "finished") {
+          grantMabarRewardsOnce(room, mabarPlayers);
+          if (document.getElementById("mount") && mabarFinishedPopupShown !== room.roomId) {
+            mabarFinishedPopupShown = room.roomId;
+            openModal("mabar");
+          }
+        }
+        renderMabarUi();
+      },
+      players => {
+        mabarPlayers = Array.isArray(players) ? players : [];
+        if (mabarRoomData?.status === "finished") {
+          grantMabarRewardsOnce(mabarRoomData, mabarPlayers);
+        }
+        renderMabarUi();
+      },
+      err => {
+        mabarError = err instanceof Error ? err.message : "Koneksi Mabar terganggu.";
+        renderMabarUi();
+      }
+    );
+  }
+
+  async function initMabarForAuthenticatedUser() {
+    const authApi = window.DHOL_AUTH;
+    const user = authApi?.getUser?.();
+    if (!user || !user.emailVerified) return;
+
+    subscribeOpenRoomsIfNeeded();
+
+    const params = new URLSearchParams(location.search);
+    const urlRoom = normalizeMabarCode(params.get("room") || "");
+    const targetRoom = urlRoom.length === 6 ? urlRoom : getStoredMabarRoom();
+
+    if (targetRoom && targetRoom !== activeMabarRoomId) {
+      if (urlRoom.length === 6 && mabarAutoJoinTarget !== urlRoom) {
+        mabarAutoJoinTarget = urlRoom;
+        try {
+          await authApi.joinMabarRoom(urlRoom, getBuddyMetaForMabar());
+          attachMabarRoom(urlRoom);
+        } catch (err) {
+          mabarError = err instanceof Error ? err.message : "Gagal bergabung ke room.";
+          setStoredMabarRoom("");
+          renderMabarUi();
+        }
+      } else {
+        attachMabarRoom(targetRoom);
+      }
+    }
+    renderMabarUi();
+  }
+
+  async function handleCreateMabarRoom(gameId, durationSec, isPublic) {
+    const authApi = window.DHOL_AUTH;
+    if (!authApi?.createMabarRoom || mabarBusy) return;
+    mabarBusy = true;
+    mabarError = "";
+    renderMabarUi();
+    try {
+      const g = GAME_MAP[gameId] || GAMES[0];
+      const res = await authApi.createMabarRoom({
+        gameId: g.id,
+        gameTitle: g.title,
+        durationSec,
+        isPublic,
+        ...getBuddyMetaForMabar()
+      });
+      window.DHOL_SFX?.play("coin");
+      attachMabarRoom(res.roomId);
+      if (document.getElementById("mount") && g.id !== (new URLSearchParams(location.search).get("game") || "")) {
+        location.href = `game.html?game=${encodeURIComponent(g.id)}&room=${encodeURIComponent(res.roomId)}`;
+      }
+    } catch (err) {
+      mabarError = err instanceof Error ? err.message : "Gagal membuat room.";
+    } finally {
+      mabarBusy = false;
+      renderMabarUi();
+    }
+  }
+
+  async function handleJoinMabarRoom(codeInput) {
+    const authApi = window.DHOL_AUTH;
+    if (!authApi?.joinMabarRoom || mabarBusy) return;
+    const code = normalizeMabarCode(codeInput);
+    if (code.length !== 6) {
+      mabarError = "Masukkan 6 karakter kode room (contoh: AB12CD).";
+      renderMabarUi();
+      return;
+    }
+    mabarBusy = true;
+    mabarError = "";
+    renderMabarUi();
+    try {
+      const res = await authApi.joinMabarRoom(code, getBuddyMetaForMabar());
+      window.DHOL_SFX?.play("coin");
+      attachMabarRoom(res.roomId);
+      const isGamePage = Boolean(document.getElementById("mount"));
+      if (isGamePage && res.room?.gameId) {
+        const curGame = new URLSearchParams(location.search).get("game") || "";
+        if (curGame !== res.room.gameId || normalizeMabarCode(new URLSearchParams(location.search).get("room") || "") !== res.roomId) {
+          location.href = `game.html?game=${encodeURIComponent(res.room.gameId)}&room=${encodeURIComponent(res.roomId)}`;
+        }
+      }
+    } catch (err) {
+      mabarError = err instanceof Error ? err.message : "Gagal bergabung ke room.";
+    } finally {
+      mabarBusy = false;
+      renderMabarUi();
+    }
+  }
+
+  async function handleLeaveMabarRoom() {
+    const authApi = window.DHOL_AUTH;
+    const code = activeMabarRoomId;
+    if (!code) return;
+    mabarBusy = true;
+    mabarError = "";
+    try {
+      if (mabarRoomData?.status === "waiting" && authApi?.leaveMabarRoom) {
+        await authApi.leaveMabarRoom(code);
+      }
+    } catch (err) {
+      mabarError = err instanceof Error ? err.message : "Gagal keluar dari room.";
+    } finally {
+      if (mabarRoomUnsub) {
+        mabarRoomUnsub();
+        mabarRoomUnsub = null;
+      }
+      if (mabarTickTimer) {
+        clearInterval(mabarTickTimer);
+        mabarTickTimer = null;
+      }
+      setStoredMabarRoom("");
+      mabarRoomData = null;
+      mabarPlayers = [];
+      mabarBusy = false;
+      subscribeOpenRoomsIfNeeded();
+      renderMabarUi();
+    }
+  }
+
+  function copyMabarInvite(room) {
+    const url = getMabarShareUrl(room);
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        mabarCopied = true;
+        renderMabarUi();
+        setTimeout(() => { mabarCopied = false; renderMabarUi(); }, 1800);
+      }).catch(() => {});
+    }
+  }
+
+  function buildMabarRoomViewHtml(room, players, user) {
+    const isHost = user && room.hostUid === user.uid;
+    const me = user ? players.find(p => p.uid === user.uid) : null;
+    const myReady = Boolean(me?.ready);
+    const readyCount = players.filter(p => p.ready).length;
+    const status = String(room.status || "waiting");
+    const gameMeta = GAME_MAP[room.gameId] || GAMES[0];
+    const remaining = getMabarRemainingSec(room);
+    const shareUrl = getMabarShareUrl(room);
+
+    const gameOpts = GAMES.map(g =>
+      `<option value="${g.id}" ${g.id === room.gameId ? "selected" : ""}>${escHtml(g.title)}</option>`
+    ).join("");
+    const durOpts = [60, 90, 180].map(sec =>
+      `<option value="${sec}" ${Number(room.durationSec) === sec ? "selected" : ""}>${sec}s (${sec === 60 ? "Blitz" : sec === 90 ? "Standard" : "Marathon"})</option>`
+    ).join("");
+
+    const playersHtml = players.map((p, idx) => {
+      const isMe = user && p.uid === user.uid;
+      const isSeatHost = p.uid === room.hostUid;
+      const photo = safeAvatarUrl(p.photoURL);
+      const avatar = photo
+        ? `<img class="mabar-p-avatar" src="${escHtml(photo)}" alt="" referrerpolicy="no-referrer">`
+        : `<span class="mabar-p-avatar">${escHtml(String(p.displayName || "P").charAt(0).toUpperCase())}</span>`;
+      const buddyName = CREW[p.activeBuddy]?.name || "BIT";
+      const buddyLv = Math.max(1, Math.min(5, Number(p.buddyLevel) || 1));
+      const rightBadge = status === "waiting"
+        ? `<span class="mabar-p-badge ${p.ready ? "is-ready" : ""}">${p.ready ? "✓ READY" : "⏳ WAIT"}</span>`
+        : `<span class="mabar-p-score ${idx === 0 ? "top" : ""}">${idx === 0 ? "👑 " : ""}${Number(p.score || 0).toLocaleString("en-US")}${gameMeta.unit === "m" ? "m" : ""}</span>`;
+      return `
+        <div class="mabar-player-row ${isMe ? "is-me" : ""}">
+          <div class="mabar-player-left">
+            ${avatar}
+            <div class="mabar-player-meta">
+              <strong>${escHtml(p.displayName || "PLAYER")}${isMe ? " (YOU)" : ""}${isSeatHost ? " · HOST" : ""}</strong>
+              <span>${escHtml(buddyName)} LV.${buddyLv}</span>
+            </div>
+          </div>
+          ${rightBadge}
+        </div>
+      `;
+    }).join("");
+
+    const sorted = [...players].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+    const winner = sorted[0];
+
+    return `
+      <div class="mabar-room-panel">
+        <div class="mabar-room-top">
+          <div>
+            <span class="econ-kicker">${room.isPublic ? "🌐 PUBLIC ROOM" : "🔒 PRIVATE ROOM"} · ${players.length}/${Number(room.maxPlayers || 4)} PLAYERS</span>
+            <div class="mabar-code-row">
+              <strong class="mabar-code">${escHtml(room.roomId)}</strong>
+              <button class="mabar-mini-btn" type="button" data-mabar-act="copy">${mabarCopied ? "✓ COPIED!" : "📋 COPY LINK"}</button>
+            </div>
+          </div>
+          <div class="mabar-status-pill status-${escHtml(status)}">
+            ${status === "waiting" ? `WAITING (${readyCount}/${players.length} READY)` : status === "playing" ? `LIVE · ⏱ ${formatMabarClock(remaining)}` : "🏆 MATCH FINISHED"}
+          </div>
+        </div>
+
+        <div class="mabar-share-box">
+          <small>INVITE LINK:</small>
+          <input type="text" readonly value="${escHtml(shareUrl)}" aria-label="Mabar invite link" onclick="this.select()">
+        </div>
+
+        ${status === "waiting" && isHost ? `
+          <div class="mabar-settings-grid">
+            <label>GAME
+              <select id="mabar-host-game">${gameOpts}</select>
+            </label>
+            <label>DURATION
+              <select id="mabar-host-dur">${durOpts}</select>
+            </label>
+            <label>VISIBILITY
+              <select id="mabar-host-vis">
+                <option value="public" ${room.isPublic ? "selected" : ""}>PUBLIC LOBBY</option>
+                <option value="private" ${!room.isPublic ? "selected" : ""}>PRIVATE CODE</option>
+              </select>
+            </label>
+          </div>
+        ` : `
+          <div class="mabar-match-meta">
+            <span>GAME: <b>${escHtml(gameMeta.title)}</b></span>
+            <span>DURATION: <b>${Number(room.durationSec || 90)}s</b></span>
+            <span>REWARD: <b>WIN +60 🪙 · PLAY +25 🪙</b></span>
+          </div>
+        `}
+
+        ${status === "finished" ? `
+          <div class="mabar-result-banner">
+            <span class="econ-kicker">FINAL RESULT</span>
+            <h4>🏆 ${escHtml(room.winnerName || winner?.displayName || "WINNER")} WINS (${Number(room.winnerScore ?? winner?.score ?? 0).toLocaleString("en-US")}${gameMeta.unit === "m" ? "m" : " PTS"})</h4>
+            <p>${players.length >= 2 ? "Bonus Mabar Coins & Mascot XP telah ditambahkan ke akunmu!" : "Main minimal 2 pemain untuk klaim hadiah juara penuh."}</p>
+          </div>
+        ` : ""}
+
+        <div class="mabar-player-list">${playersHtml}</div>
+
+        ${mabarError ? `<div class="dhol-modal-error">${escHtml(mabarError)}</div>` : ""}
+
+        <div class="mabar-room-actions">
+          ${status === "waiting" ? `
+            <button class="rank-btn ${myReady ? "ghost" : ""}" type="button" data-mabar-act="ready" ${mabarBusy ? "disabled" : ""}>
+              ${myReady ? "✓ READY (TAP TO UNREADY)" : "TAP READY"}
+            </button>
+            ${isHost ? `
+              <button class="rank-btn pink" type="button" data-mabar-act="start" ${mabarBusy || players.length < 2 ? "disabled" : ""}>
+                ${players.length < 2 ? "WAIT 2+ PLAYERS..." : "▶ START MABAR!"}
+              </button>
+            ` : `
+              <a class="rank-btn ghost" href="game.html?game=${encodeURIComponent(room.gameId)}&room=${encodeURIComponent(room.roomId)}">OPEN GAME CABINET →</a>
+            `}
+            <button class="rank-btn ghost" type="button" data-mabar-act="leave" ${mabarBusy ? "disabled" : ""}>LEAVE ROOM</button>
+          ` : status === "playing" ? `
+            <a class="rank-btn pink" href="game.html?game=${encodeURIComponent(room.gameId)}&room=${encodeURIComponent(room.roomId)}">🚀 ENTER LIVE MATCH →</a>
+            <button class="rank-btn ghost" type="button" data-mabar-act="leave">EXIT VIEW</button>
+          ` : `
+            ${isHost ? `<button class="rank-btn pink" type="button" data-mabar-act="rematch" ${mabarBusy ? "disabled" : ""}>⚔ REMATCH (NEW ROOM)</button>` : ""}
+            <button class="rank-btn ghost" type="button" data-mabar-act="leave">BACK TO LOBBY</button>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  function buildMabarLobbyHtml(defaultGameId) {
+    const gameOpts = GAMES.map(g =>
+      `<option value="${g.id}" ${g.id === defaultGameId ? "selected" : ""}>${escHtml(g.title)} (${escHtml(g.cat.toUpperCase())})</option>`
+    ).join("");
+
+    const openHtml = mabarOpenRooms.length
+      ? mabarOpenRooms.map(r => {
+          const g = GAME_MAP[r.gameId] || GAMES[0];
+          const count = Number(r.playerCount || 1);
+          const maxP = Number(r.maxPlayers || 4);
+          return `
+            <div class="mabar-open-row">
+              <div class="mabar-open-info">
+                <strong>${escHtml(g.title)} · <b>${escHtml(r.roomId)}</b></strong>
+                <span>HOST: ${escHtml(r.hostName || "PLAYER")} · ${count}/${maxP} PLAYERS · ${Number(r.durationSec || 90)}s</span>
+              </div>
+              <button class="mabar-join-btn" type="button" data-mabar-join="${escHtml(r.roomId)}" ${mabarBusy || count >= maxP ? "disabled" : ""}>
+                ${count >= maxP ? "FULL" : "JOIN →"}
+              </button>
+            </div>
+          `;
+        }).join("")
+      : `<div class="mabar-open-empty">Belum ada room publik yang menunggu. Buat room baru &amp; bagikan kodenya!</div>`;
+
+    return `
+      <div class="mabar-grid">
+        <div class="mabar-card">
+          <span class="econ-kicker">HOST BATTLE</span>
+          <h4>CREATE MABAR ROOM</h4>
+          <form class="mabar-form" data-mabar-form="create">
+            <label>CHOOSE GAME
+              <select name="gameId">${gameOpts}</select>
+            </label>
+            <div class="mabar-form-row">
+              <label>DURATION
+                <select name="durationSec">
+                  <option value="60">60s Blitz</option>
+                  <option value="90" selected>90s Standard</option>
+                  <option value="180">180s Marathon</option>
+                </select>
+              </label>
+              <label>ROOM TYPE
+                <select name="isPublic">
+                  <option value="public" selected>🌐 Public Lobby</option>
+                  <option value="private">🔒 Private Code</option>
+                </select>
+              </label>
+            </div>
+            <button class="rank-btn pink" type="submit" ${mabarBusy ? "disabled" : ""}>⚔ CREATE MABAR ROOM</button>
+          </form>
+        </div>
+        <div class="mabar-card">
+          <span class="econ-kicker">JOIN FRIEND</span>
+          <h4>ENTER ROOM CODE</h4>
+          <form class="mabar-join-form" data-mabar-form="join">
+            <input name="code" type="text" maxlength="6" placeholder="KODE 6 DIGIT (MIS. AB12CD)" autocomplete="off" spellcheck="false" required>
+            <button class="rank-btn" type="submit" ${mabarBusy ? "disabled" : ""}>JOIN →</button>
+          </form>
+          <div class="mabar-open-head"><span>🌐 OPEN PUBLIC ROOMS</span><span>LIVE</span></div>
+          <div class="mabar-open-list">${openHtml}</div>
+        </div>
+      </div>
+      ${mabarError ? `<div class="dhol-modal-error" style="margin-top:12px">${escHtml(mabarError)}</div>` : ""}
+    `;
+  }
+
+  function wireMabarHandlers(container) {
+    if (!container) return;
+    const authApi = window.DHOL_AUTH;
+
+    container.querySelector('[data-mabar-act="login"]')?.addEventListener("click", triggerGoogleLogin);
+    container.querySelector('[data-mabar-act="copy"]')?.addEventListener("click", () => {
+      if (mabarRoomData) copyMabarInvite(mabarRoomData);
+    });
+    container.querySelector('[data-mabar-act="leave"]')?.addEventListener("click", () => {
+      void handleLeaveMabarRoom();
+    });
+    container.querySelector('[data-mabar-act="ready"]')?.addEventListener("click", async () => {
+      if (!authApi?.setMabarReady || !activeMabarRoomId) return;
+      const user = authApi.getUser();
+      const me = user ? mabarPlayers.find(p => p.uid === user.uid) : null;
+      await authApi.setMabarReady(activeMabarRoomId, !me?.ready, getBuddyMetaForMabar());
+    });
+    container.querySelector('[data-mabar-act="start"]')?.addEventListener("click", async () => {
+      if (!authApi?.startMabarMatch || !activeMabarRoomId) return;
+      mabarBusy = true;
+      renderMabarUi();
+      try {
+        await authApi.startMabarMatch(activeMabarRoomId);
+      } catch (err) {
+        mabarError = err instanceof Error ? err.message : "Gagal memulai Mabar.";
+      } finally {
+        mabarBusy = false;
+        renderMabarUi();
+      }
+    });
+    container.querySelector('[data-mabar-act="rematch"]')?.addEventListener("click", async () => {
+      const prevGame = mabarRoomData?.gameId || "neon";
+      const prevDur = Number(mabarRoomData?.durationSec) || 90;
+      const prevPub = mabarRoomData?.isPublic !== false;
+      await handleLeaveMabarRoom();
+      await handleCreateMabarRoom(prevGame, prevDur, prevPub);
+    });
+
+    const hostGame = container.querySelector("#mabar-host-game");
+    const hostDur = container.querySelector("#mabar-host-dur");
+    const hostVis = container.querySelector("#mabar-host-vis");
+    if (hostGame && hostDur && hostVis) {
+      const pushSettings = () => {
+        const gid = hostGame.value;
+        const g = GAME_MAP[gid] || GAMES[0];
+        void authApi?.updateMabarRoomSettings?.(activeMabarRoomId, {
+          gameId: g.id,
+          gameTitle: g.title,
+          durationSec: Number(hostDur.value) || 90,
+          isPublic: hostVis.value === "public"
+        });
+      };
+      hostGame.addEventListener("change", pushSettings);
+      hostDur.addEventListener("change", pushSettings);
+      hostVis.addEventListener("change", pushSettings);
+    }
+
+    container.querySelector('[data-mabar-form="create"]')?.addEventListener("submit", e => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      void handleCreateMabarRoom(
+        String(fd.get("gameId") || "neon"),
+        Number(fd.get("durationSec") || 90),
+        String(fd.get("isPublic")) === "public"
+      );
+    });
+
+    container.querySelector('[data-mabar-form="join"]')?.addEventListener("submit", e => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      void handleJoinMabarRoom(String(fd.get("code") || ""));
+    });
+
+    container.querySelectorAll("[data-mabar-join]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        void handleJoinMabarRoom(btn.dataset.mabarJoin || "");
+      });
+    });
+  }
+
+  function renderMabarModal(body) {
+    const user = window.DHOL_AUTH?.getUser() || null;
+    const pageGame = new URLSearchParams(location.search).get("game") || "";
+    const defaultGameId = GAME_MAP[pageGame] ? pageGame : "neon";
+
+    if (!user) {
+      body.innerHTML = `
+        <span class="econ-kicker">DHØL // ONLINE MULTIPLAYER</span>
+        <h3 id="dhol-modal-title">⚔ MABAR ARENA</h3>
+        <p>Login dengan akun Google terlebih dahulu untuk membuat room, mengajak teman lewat kode 6 digit, dan bertanding skor real-time.</p>
+        ${mabarError ? `<div class="dhol-modal-error">${escHtml(mabarError)}</div>` : ""}
+        <div class="my-rank-actions">
+          <button class="rank-btn pink" type="button" data-mabar-act="login" ${isLoggingIn ? "disabled" : ""}>${isLoggingIn ? "⏳ MEMBUKA GOOGLE LOGIN..." : "LOGIN WITH GOOGLE"}</button>
+        </div>
+      `;
+      wireMabarHandlers(body);
+      return;
+    }
+
+    const inner = activeMabarRoomId && mabarRoomData
+      ? buildMabarRoomViewHtml(mabarRoomData, mabarPlayers, user)
+      : buildMabarLobbyHtml(defaultGameId);
+
+    body.innerHTML = `
+      <span class="econ-kicker">DHØL // ONLINE MULTIPLAYER</span>
+      <h3 id="dhol-modal-title">${activeMabarRoomId && mabarRoomData ? `⚔ MABAR ROOM ${escHtml(activeMabarRoomId)}` : "⚔ MABAR ARENA"}</h3>
+      ${inner}
+    `;
+    wireMabarHandlers(body);
+  }
+
+  function renderMabarSection() {
+    const mount = document.getElementById("mabar-lobby-mount");
+    if (!mount) return;
+    const user = window.DHOL_AUTH?.getUser() || null;
+    if (!user) {
+      mount.innerHTML = `
+        <div class="mabar-guest-box">
+          <div>
+            <span class="econ-kicker">REAL-TIME MULTIPLAYER BATTLE</span>
+            <h4>MAIN BARENG TEMAN SECARA LIVE</h4>
+            <p>Login dengan Google untuk membuat room, masuk ke room publik, atau tanding skor 2–4 pemain secara real-time di 11 game.</p>
+          </div>
+          <button class="rank-btn pink" type="button" data-mabar-act="login" ${isLoggingIn ? "disabled" : ""}>${isLoggingIn ? "⏳ MEMBUKA GOOGLE LOGIN..." : "LOGIN WITH GOOGLE"}</button>
+        </div>
+      `;
+      wireMabarHandlers(mount);
+      return;
+    }
+
+    mount.innerHTML = activeMabarRoomId && mabarRoomData
+      ? buildMabarRoomViewHtml(mabarRoomData, mabarPlayers, user)
+      : buildMabarLobbyHtml("neon");
+    wireMabarHandlers(mount);
+  }
+
+  function renderMabarBattleBar() {
+    const cabinet = document.querySelector(".cabinet");
+    const mount = document.getElementById("mount");
+    if (!cabinet || !mount) return;
+
+    let bar = document.getElementById("mabar-battle-bar");
+    const toggleBtn = document.getElementById("mabar-toggle");
+    const focusMabarBtn = document.getElementById("focus-mabar-btn");
+
+    if (toggleBtn) {
+      toggleBtn.textContent = activeMabarRoomId ? `⚔ ROOM ${activeMabarRoomId}` : "⚔ MABAR";
+      toggleBtn.classList.toggle("active", Boolean(activeMabarRoomId));
+    }
+    if (focusMabarBtn) {
+      focusMabarBtn.textContent = activeMabarRoomId ? `⚔ ${activeMabarRoomId}` : "⚔ MABAR";
+    }
+
+    const user = window.DHOL_AUTH?.getUser() || null;
+    const urlRoom = normalizeMabarCode(new URLSearchParams(location.search).get("room") || "");
+    if (!activeMabarRoomId && !urlRoom) {
+      if (bar) bar.remove();
+      return;
+    }
+
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "mabar-battle-bar";
+      bar.className = "mabar-battle-bar";
+      mount.insertAdjacentElement("beforebegin", bar);
+    }
+
+    if (!user) {
+      bar.innerHTML = `
+        <div class="mabar-bb-left">
+          <span class="mabar-bb-code">⚔ ROOM ${escHtml(urlRoom || activeMabarRoomId)}</span>
+          <span class="mabar-bb-note">Login dengan Google untuk bergabung ke match Mabar!</span>
+        </div>
+        <button class="mabar-bb-btn pink" type="button" data-mabar-act="login">LOGIN WITH GOOGLE</button>
+      `;
+      wireMabarHandlers(bar);
+      return;
+    }
+
+    if (!mabarRoomData) {
+      bar.innerHTML = `
+        <div class="mabar-bb-left">
+          <span class="mabar-bb-code">⚔ ROOM ${escHtml(activeMabarRoomId || urlRoom)}</span>
+          <span class="mabar-bb-note">${mabarError ? escHtml(mabarError) : "Menghubungkan ke room Mabar..."}</span>
+        </div>
+        <button class="mabar-bb-btn" type="button" data-mabar-act="open-lobby">LOBBY</button>
+      `;
+      bar.querySelector('[data-mabar-act="open-lobby"]')?.addEventListener("click", () => openModal("mabar"));
+      return;
+    }
+
+    const status = String(mabarRoomData.status || "waiting");
+    const isHost = user.uid === mabarRoomData.hostUid;
+    const me = mabarPlayers.find(p => p.uid === user.uid);
+    const remaining = getMabarRemainingSec(mabarRoomData);
+    const gameMeta = GAME_MAP[mabarRoomData.gameId] || GAMES[0];
+    const sorted = [...mabarPlayers].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+
+    const chipsHtml = sorted.map((p, i) => {
+      const isMe = p.uid === user.uid;
+      const unit = gameMeta.unit === "m" ? "m" : "";
+      return `
+        <div class="mabar-bb-chip ${isMe ? "is-me" : ""} ${i === 0 && status !== "waiting" ? "is-lead" : ""}">
+          <span class="mabar-bb-pos">${status === "waiting" ? (p.ready ? "✓" : "⏳") : `#${i + 1}`}</span>
+          <span class="mabar-bb-name">${escHtml(String(p.displayName || "P").slice(0, 14))}</span>
+          <b class="mabar-bb-score">${status === "waiting" ? (CREW[p.activeBuddy]?.name || "BIT") : `${Number(p.score || 0).toLocaleString("en-US")}${unit}`}</b>
+        </div>
+      `;
+    }).join("");
+
+    let actionBtn = "";
+    if (status === "waiting") {
+      if (isHost) {
+        actionBtn = `<button class="mabar-bb-btn pink" type="button" data-mabar-act="start" ${mabarPlayers.length < 2 || mabarBusy ? "disabled" : ""}>${mabarPlayers.length < 2 ? "WAIT 2+..." : "▶ START"}</button>`;
+      } else {
+        actionBtn = `<button class="mabar-bb-btn ${me?.ready ? "" : "pink"}" type="button" data-mabar-act="ready">${me?.ready ? "✓ READY" : "READY?"}</button>`;
+      }
+    }
+
+    bar.innerHTML = `
+      <div class="mabar-bb-left">
+        <span class="mabar-bb-code">⚔ ${escHtml(mabarRoomData.roomId)}</span>
+        <span class="mabar-bb-timer ${status === "playing" && remaining <= 10 ? "urgent" : ""}" id="mabar-live-clock">
+          ${status === "waiting" ? "WAITING" : status === "finished" ? "FINISHED" : formatMabarClock(remaining)}
+        </span>
+      </div>
+      <div class="mabar-bb-players">${chipsHtml}</div>
+      <div class="mabar-bb-actions">
+        ${actionBtn}
+        <button class="mabar-bb-btn" type="button" data-mabar-act="copy">${mabarCopied ? "✓ COPIED" : "📋 INVITE"}</button>
+        <button class="mabar-bb-btn" type="button" data-mabar-act="open-lobby">ROOM</button>
+      </div>
+    `;
+    wireMabarHandlers(bar);
+    bar.querySelector('[data-mabar-act="open-lobby"]')?.addEventListener("click", () => openModal("mabar"));
+  }
+
+  function renderMabarUi() {
+    renderMabarSection();
+    renderMabarBattleBar();
+    if (activeModalKind === "mabar") {
+      renderModalContent();
+    }
+  }
+
   window.DHOL_CREW = {
     getBuddy,
     setBuddy,
@@ -2576,13 +3469,15 @@
     getLevelInfo,
     drawEvolutionFx,
     openGuide: () => openModal("guide"),
-    openAccount: () => openModal("account")
+    openAccount: () => openModal("account"),
+    openMabar: () => openModal("mabar")
   };
 
   window.addEventListener("dhol:auth-changed", () => {
     renderDevChip();
     void handleAuthStateChange();
     initLeaderboardSubscription();
+    subscribeOpenRoomsIfNeeded();
   });
 
   window.addEventListener("pagehide", () => {
@@ -2604,9 +3499,16 @@
     renderCabinetBuddy();
     setupFocusMode();
     renderRanksBoard();
+    renderMabarUi();
 
     document.getElementById("open-system-guide")?.addEventListener("click", () => {
       openModal("guide");
+    });
+    document.getElementById("mabar-toggle")?.addEventListener("click", () => {
+      openModal("mabar");
+    });
+    document.getElementById("open-mabar-btn")?.addEventListener("click", () => {
+      openModal("mabar");
     });
 
     if (window.DHOL_AUTH?.isReady?.()) {

@@ -10,6 +10,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidRoomCode(id) {
+      return id is string && id.size() == 6 && id.matches('^[A-Z0-9]{6}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -32,6 +36,13 @@ service cloud.firestore {
 
     function isValidBuddyId(b) {
       return b is string && b in ['bit', 'glow', 'spark', 'rex', 'nova', 'void'];
+    }
+
+    function isValidGameId(g) {
+      return g is string && g in [
+        'neon', 'break-void', 'orbit-core', 'runner', 'sky',
+        'turbo', 'snake', 'bubble', 'croak', 'color', 'forest'
+      ];
     }
 
     function isValidUnlockedList(list) {
@@ -128,6 +139,68 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidMabarRoom(data, roomId) {
+      return data.keys().hasAll([
+          'roomId', 'hostUid', 'hostName', 'gameId', 'gameTitle',
+          'isPublic', 'lobbyKey', 'status', 'durationSec', 'maxPlayers',
+          'playerCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomId', 'hostUid', 'hostName', 'gameId', 'gameTitle',
+          'isPublic', 'lobbyKey', 'status', 'durationSec', 'maxPlayers',
+          'playerCount', 'startedAt', 'finishedAt', 'winnerUid', 'winnerName',
+          'winnerScore', 'createdAt', 'updatedAt'
+        ])
+        && isValidRoomCode(data.roomId)
+        && data.roomId == roomId
+        && isValidId(data.hostUid)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40
+        && isValidGameId(data.gameId)
+        && data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 40
+        && data.isPublic is bool
+        && data.lobbyKey is string && data.lobbyKey in ['open', 'closed']
+        && (
+          (data.isPublic == true && data.status == 'waiting' && data.playerCount > 0 && data.lobbyKey == 'open')
+          || ((data.isPublic == false || data.status != 'waiting' || data.playerCount == 0) && data.lobbyKey == 'closed')
+        )
+        && data.status is string && data.status in ['waiting', 'playing', 'finished']
+        && data.durationSec is number && data.durationSec >= 30 && data.durationSec <= 300
+        && data.maxPlayers is number && data.maxPlayers >= 2 && data.maxPlayers <= 4
+        && data.playerCount is number && data.playerCount >= 0 && data.playerCount <= data.maxPlayers
+        && (!('startedAt' in data) || data.startedAt is timestamp)
+        && (!('finishedAt' in data) || data.finishedAt is timestamp)
+        && (!('winnerUid' in data) || isValidId(data.winnerUid))
+        && (!('winnerName' in data) || (data.winnerName is string && data.winnerName.size() >= 1 && data.winnerName.size() <= 40))
+        && (!('winnerScore' in data) || (data.winnerScore is number && data.winnerScore >= 0 && data.winnerScore <= 10000000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMabarPlayer(data, roomId, playerId) {
+      return data.keys().hasAll([
+          'uid', 'roomId', 'displayName', 'activeBuddy', 'buddyLevel',
+          'ready', 'score', 'finished', 'joinedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'roomId', 'displayName', 'photoURL', 'activeBuddy', 'buddyLevel',
+          'ready', 'score', 'finished', 'joinedAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == playerId
+        && isValidRoomCode(data.roomId)
+        && data.roomId == roomId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && isValidBuddyId(data.activeBuddy)
+        && data.buddyLevel is number && data.buddyLevel >= 1 && data.buddyLevel <= 5
+        && data.ready is bool
+        && data.score is number && data.score >= 0 && data.score <= 10000000
+        && data.finished is bool
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Private per-player save profile (no list allowed to prevent enumeration)
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -170,6 +243,130 @@ service cloud.firestore {
           'totalScore', 'gamesPlayed', 'rankTier', 'topGame', 'topScore', 'updatedAt'
         ]);
       allow delete: if false;
+    }
+
+    // Real-time Mabar rooms (private rooms unreachable via list; public waiting rooms bounded)
+    match /rooms/{roomId} {
+      allow get: if isValidRoomCode(roomId) && isVerified();
+      allow list: if isVerified()
+        && resource.data.lobbyKey == 'open'
+        && request.query.limit != null
+        && request.query.limit >= 1
+        && request.query.limit <= 20;
+      allow create: if isValidRoomCode(roomId)
+        && isVerified()
+        && isValidMabarRoom(incoming(), roomId)
+        && incoming().hostUid == request.auth.uid
+        && incoming().status == 'waiting'
+        && incoming().playerCount == 1
+        && !('startedAt' in incoming())
+        && !('finishedAt' in incoming())
+        && !('winnerUid' in incoming())
+        && !('winnerName' in incoming())
+        && !('winnerScore' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/rooms/$(roomId)/players/$(request.auth.uid));
+      allow update: if isValidRoomCode(roomId)
+        && isVerified()
+        && isValidMabarRoom(incoming(), roomId)
+        && existing().status != 'finished'
+        && incoming().roomId == existing().roomId
+        && incoming().hostUid == existing().hostUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Host edits waiting room settings
+          (existing().status == 'waiting'
+            && isOwner(existing().hostUid)
+            && incoming().status == 'waiting'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['gameId', 'gameTitle', 'isPublic', 'lobbyKey', 'durationSec', 'updatedAt']))
+          ||
+          // Action 2: Player atomically joins waiting room (+1 seat)
+          (existing().status == 'waiting'
+            && incoming().status == 'waiting'
+            && incoming().playerCount == existing().playerCount + 1
+            && !exists(/databases/$(database)/documents/rooms/$(roomId)/players/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/rooms/$(roomId)/players/$(request.auth.uid))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'lobbyKey', 'updatedAt']))
+          ||
+          // Action 3: Player atomically leaves waiting room (-1 seat)
+          (existing().status == 'waiting'
+            && incoming().status == 'waiting'
+            && incoming().playerCount == existing().playerCount - 1
+            && exists(/databases/$(database)/documents/rooms/$(roomId)/players/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/rooms/$(roomId)/players/$(request.auth.uid))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'lobbyKey', 'updatedAt']))
+          ||
+          // Action 4: Host starts the match (waiting -> playing)
+          (existing().status == 'waiting'
+            && isOwner(existing().hostUid)
+            && incoming().status == 'playing'
+            && existing().playerCount >= 2
+            && incoming().lobbyKey == 'closed'
+            && incoming().startedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lobbyKey', 'startedAt', 'updatedAt']))
+          ||
+          // Action 5: Active participant records final match result (playing -> finished)
+          (existing().status == 'playing'
+            && incoming().status == 'finished'
+            && exists(/databases/$(database)/documents/rooms/$(roomId)/players/$(request.auth.uid))
+            && incoming().lobbyKey == 'closed'
+            && incoming().finishedAt == request.time
+            && 'winnerUid' in incoming()
+            && 'winnerName' in incoming()
+            && 'winnerScore' in incoming()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'lobbyKey', 'finishedAt', 'winnerUid', 'winnerName', 'winnerScore', 'updatedAt'
+            ]))
+        );
+      allow delete: if isValidRoomCode(roomId)
+        && isOwner(existing().hostUid)
+        && existing().status == 'waiting'
+        && existing().playerCount <= 1;
+
+      // Mabar participant seats & live scores (Master Gate checks parent room)
+      match /players/{playerId} {
+        allow get: if isValidRoomCode(roomId)
+          && isValidId(playerId)
+          && isVerified()
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+        allow list: if isValidRoomCode(roomId)
+          && isVerified()
+          && resource.data.roomId == roomId
+          && request.query.limit != null
+          && request.query.limit >= 1
+          && request.query.limit <= 8
+          && exists(/databases/$(database)/documents/rooms/$(roomId));
+        allow create: if isValidRoomCode(roomId)
+          && isValidId(playerId)
+          && isOwner(playerId)
+          && isValidMabarPlayer(incoming(), roomId, playerId)
+          && incoming().score == 0
+          && incoming().finished == false
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'waiting'
+          && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.playerCount <= getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.maxPlayers;
+        allow update: if isValidRoomCode(roomId)
+          && isValidId(playerId)
+          && isOwner(playerId)
+          && isValidMabarPlayer(incoming(), roomId, playerId)
+          && incoming().uid == existing().uid
+          && incoming().roomId == existing().roomId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.status != 'finished'
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'activeBuddy', 'buddyLevel',
+            'ready', 'score', 'finished', 'updatedAt'
+          ]);
+        allow delete: if isValidRoomCode(roomId)
+          && isValidId(playerId)
+          && isOwner(playerId)
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'waiting';
+      }
     }
   }
 }

@@ -972,7 +972,7 @@ footer a:hover{text-decoration:underline}
 /* Modals (Login / Player Rank Card & System Rules) */
 .dhol-modal-backdrop{position:fixed;inset:0;background:rgba(5,8,28,.82);backdrop-filter:blur(4px);display:grid;place-items:center;padding:18px;z-index:100}
 .dhol-modal-backdrop[hidden]{display:none}
-.dhol-modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:#0d1133;border:2px solid var(--cyan);box-shadow:8px 8px 0 var(--purple);padding:22px;position:relative;color:var(--text)}
+.dhol-modal{width:min(680px,100%);max-height:90vh;overflow:auto;background:#0d1133;border:2px solid var(--cyan);box-shadow:8px 8px 0 var(--purple);padding:22px;position:relative;color:var(--text)}
 .dhol-modal-close{position:absolute;top:12px;right:12px;width:30px;height:30px;background:#141a4a;border:1px solid #353f7a;color:#ffffff;font:12px "DM Mono",monospace;cursor:pointer}
 .dhol-modal-close:hover{border-color:var(--pink);color:var(--pink)}
 .dhol-modal h3{font-family:"Press Start 2P",monospace;font-size:14px;line-height:1.5;margin:6px 0 10px;color:#ffffff}
@@ -1011,3 +1011,92 @@ footer a:hover{text-decoration:underline}
 .dev-toast{padding:8px 10px;margin:0 0 10px;background:rgba(140,241,38,.12);border:1px solid var(--lime);color:var(--lime);font:9px "DM Mono",monospace}
 [data-theme="light"] .dev-section{background:#f4f6ff;border-color:#d6defa}
 [data-theme="light"] .dev-btn{background:#ffffff;color:#10143a;border-color:#c6cff5}
+
+/* =========================================================
+   MABAR ONLINE MULTIPLAYER (Lobby Section & Room Modal)
+   ========================================================= */
+.mabar-section{border-top:1px solid var(--line);background:linear-gradient(180deg,#090e30,#070a23)}
+.mabar-guest-box{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:20px 22px;background:var(--panel);border:1px solid var(--cyan);box-shadow:6px 6px 0 var(--purple)}
+.mabar-guest-box h4{font-family:"Press Start 2P",monospace;font-size:13px;line-height:1.5;margin:4px 0 8px;color:#ffffff}
+.mabar-guest-box p{margin:0;max-width:560px;font-size:13px;line-height:1.6;color:var(--muted)}
+.mabar-guest-box .rank-btn{flex:0 0 auto}
+
+.mabar-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.mabar-card{background:var(--panel);border:1px solid var(--line);box-shadow:6px 6px 0 var(--purple);padding:18px}
+.mabar-card h4{font-family:"Press Start 2P",monospace;font-size:12px;line-height:1.5;margin:2px 0 14px;color:#ffffff}
+.mabar-form{display:flex;flex-direction:column;gap:11px}
+.mabar-form label,.mabar-settings-grid label{display:flex;flex-direction:column;gap:5px;font:8px "DM Mono",monospace;color:var(--muted);letter-spacing:.06em}
+.mabar-form select,.mabar-settings-grid select,.mabar-join-form input,.mabar-share-box input{width:100%;box-sizing:border-box;padding:9px 10px;background:#090d27;border:1px solid #2b3570;color:#ffffff;font:10px "DM Mono",monospace}
+.mabar-form select:focus,.mabar-settings-grid select:focus,.mabar-join-form input:focus{outline:none;border-color:var(--cyan)}
+.mabar-form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.mabar-join-form{display:flex;gap:8px;margin-bottom:14px}
+.mabar-join-form input{flex:1;text-transform:uppercase;letter-spacing:.12em}
+.mabar-join-form .rank-btn{flex:0 0 auto;min-width:92px}
+
+.mabar-open-head{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#0b1033;border:1px solid #262e63;border-bottom:0;font:8px "DM Mono",monospace;color:var(--cyan);letter-spacing:.08em}
+.mabar-open-head span:last-child{color:var(--lime)}
+.mabar-open-list{display:flex;flex-direction:column;border:1px solid #262e63;background:#090d27;max-height:220px;overflow-y:auto}
+.mabar-open-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #1d234a}
+.mabar-open-row:last-child{border-bottom:0}
+.mabar-open-info{min-width:0}
+.mabar-open-info strong{display:block;font:10px "DM Mono",monospace;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mabar-open-info strong b{color:var(--yellow)}
+.mabar-open-info span{display:block;font:8px "DM Mono",monospace;color:var(--muted);margin-top:3px}
+.mabar-join-btn{flex-shrink:0;padding:7px 11px;background:var(--cyan);border:0;color:#080b29;font:9px "DM Mono",monospace;font-weight:700;cursor:pointer;transition:background .14s,transform .14s}
+.mabar-join-btn:hover:not(:disabled){background:var(--pink);color:#ffffff;transform:translateY(-1px)}
+.mabar-join-btn:disabled{opacity:.5;cursor:not-allowed}
+.mabar-open-empty{padding:18px 12px;text-align:center;font:9px "DM Mono",monospace;color:var(--muted);line-height:1.5}
+
+.mabar-room-panel{background:var(--panel);border:1px solid var(--cyan);box-shadow:6px 6px 0 var(--purple);padding:18px;display:flex;flex-direction:column;gap:12px}
+.mabar-room-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mabar-code-row{display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap}
+.mabar-code{font-family:"Press Start 2P",monospace;font-size:18px;letter-spacing:.12em;color:var(--yellow);text-shadow:3px 3px 0 var(--purple)}
+.mabar-mini-btn{padding:6px 10px;background:#131947;border:1px solid #353f7a;color:var(--cyan);font:8px "DM Mono",monospace;cursor:pointer;transition:border-color .14s,color .14s}
+.mabar-mini-btn:hover{border-color:var(--pink);color:var(--pink)}
+.mabar-status-pill{padding:6px 11px;border:1px solid currentColor;font:9px "DM Mono",monospace;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.mabar-status-pill.status-waiting{color:var(--yellow);background:rgba(255,209,26,.1)}
+.mabar-status-pill.status-playing{color:var(--lime);background:rgba(140,241,38,.12)}
+.mabar-status-pill.status-finished{color:var(--pink);background:rgba(255,33,140,.14)}
+
+.mabar-share-box{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#090d27;border:1px solid #262e63}
+.mabar-share-box small{font:8px "DM Mono",monospace;color:var(--muted);white-space:nowrap}
+.mabar-share-box input{padding:4px 6px;border:0;background:transparent;font-size:9px;color:var(--cyan)}
+
+.mabar-settings-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mabar-match-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#090d27;border:1px solid #262e63;font:9px "DM Mono",monospace;color:var(--muted)}
+.mabar-match-meta b{color:#ffffff}
+
+.mabar-result-banner{padding:12px 14px;background:linear-gradient(135deg,#251142,#111744);border:1px solid var(--yellow);box-shadow:4px 4px 0 var(--pink)}
+.mabar-result-banner h4{font-family:"Press Start 2P",monospace;font-size:12px;line-height:1.5;color:var(--yellow);margin:2px 0 6px}
+.mabar-result-banner p{margin:0;font:10px "DM Mono",monospace;color:var(--lime)}
+
+.mabar-player-list{display:flex;flex-direction:column;gap:8px}
+.mabar-player-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;background:#090d27;border:1px solid #232a58}
+.mabar-player-row.is-me{border-color:var(--cyan);background:rgba(8,217,255,.08)}
+.mabar-player-left{display:flex;align-items:center;gap:10px;min-width:0}
+.mabar-p-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid #3c467e;background:#121742;display:grid;place-items:center;font:10px "Press Start 2P",monospace;color:var(--cyan);flex-shrink:0}
+.mabar-player-meta{min-width:0}
+.mabar-player-meta strong{display:block;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mabar-player-meta span{display:block;font:8px "DM Mono",monospace;color:var(--muted);margin-top:2px}
+.mabar-p-badge{padding:4px 8px;border:1px solid #3c467e;font:8px "DM Mono",monospace;color:var(--muted);white-space:nowrap}
+.mabar-p-badge.is-ready{border-color:var(--lime);color:var(--lime);background:rgba(140,241,38,.1)}
+.mabar-p-score{font:10px "Press Start 2P",monospace;color:var(--cyan);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mabar-p-score.top{color:var(--yellow)}
+.mabar-room-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+@media(max-width:760px){.mabar-grid{grid-template-columns:1fr}.mabar-settings-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.mabar-form-row{grid-template-columns:1fr}.mabar-join-form{flex-direction:column}.mabar-share-box{flex-direction:column;align-items:flex-start}}
+
+[data-theme="light"] .mabar-section{background:#f3f5ff}
+[data-theme="light"] .mabar-guest-box,[data-theme="light"] .mabar-card,[data-theme="light"] .mabar-room-panel{background:#ffffff;border-color:#c6cff5}
+[data-theme="light"] .mabar-guest-box h4,[data-theme="light"] .mabar-card h4,[data-theme="light"] .mabar-open-info strong,[data-theme="light"] .mabar-match-meta b{color:#10143a}
+[data-theme="light"] .mabar-form select,[data-theme="light"] .mabar-settings-grid select,[data-theme="light"] .mabar-join-form input,[data-theme="light"] .mabar-open-list,[data-theme="light"] .mabar-share-box,[data-theme="light"] .mabar-match-meta,[data-theme="light"] .mabar-player-row{background:#f4f6ff;border-color:#d6defa;color:#10143a}
+[data-theme="light"] .mabar-open-head{background:#e9eeff;border-color:#d6defa}
+[data-theme="light"] .mabar-open-row{border-bottom-color:#dde4ff}
+[data-theme="light"] .mabar-mini-btn{background:#ffffff;border-color:#c6cff5}
+[data-theme="light"] .mabar-share-box input{color:#0073a8}
+[data-theme="light"] .mabar-result-banner{background:#fff8db;border-color:#d99a00}
+[data-theme="light"] .mabar-result-banner h4{color:#996800}
+[data-theme="light"] .mabar-result-banner p{color:#3b8c00}
+

@@ -52,5 +52,11 @@
 [data-theme="light"] .play-best.has-best{color:#3b8c00}
 [data-theme="light"] .launch{color:#ffffff;background:var(--cyan)}
 [data-theme="light"] .launch:hover{background:var(--pink)}
+.games-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:32px}
+.games-toolbar .game-filter{margin-top:0}
+.mabar-launch-btn{font:9px "DM Mono",monospace;font-weight:700;letter-spacing:.05em;padding:10px 15px;background:#1b0f35;border:1px solid var(--pink);color:var(--pink);cursor:pointer;white-space:nowrap;box-shadow:4px 4px 0 var(--purple);transition:transform .14s,background .14s,color .14s}
+.mabar-launch-btn:hover{background:var(--pink);color:#ffffff;transform:translateY(-2px)}
+[data-theme="light"] .mabar-launch-btn{background:#fff0f7}
 @media(max-width:860px){.library{grid-template-columns:1fr}}
-@media(max-width:700px){.games-hero{padding:65px 6vw 35px}.play-art{height:205px}.play-meta{flex-wrap:wrap}}
+@media(max-width:700px){.games-hero{padding:65px 6vw 35px}.games-toolbar{margin-top:22px}.play-art{height:205px}.play-meta{flex-wrap:wrap}}
+

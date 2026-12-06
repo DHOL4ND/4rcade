@@ -155,6 +155,198 @@
         "topScore",
         "updatedAt"
       ]
+    },
+    "MabarRoom": {
+      "title": "MabarRoom",
+      "description": "Real-time multiplayer Mabar battle room supporting up to 4 players competing live on any arcade game.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "description": "6-character uppercase room code",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the room host",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Display name of the host player",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "gameId": {
+          "type": "string",
+          "description": "Selected arcade game ID",
+          "enum": ["neon", "break-void", "orbit-core", "runner", "sky", "turbo", "snake", "bubble", "croak", "color", "forest"],
+          "maxLength": 24
+        },
+        "gameTitle": {
+          "type": "string",
+          "description": "Selected arcade game title",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether room appears in open Mabar lobby"
+        },
+        "lobbyKey": {
+          "type": "string",
+          "description": "Open lobby index key ('open' only when public, waiting, and non-empty; otherwise 'closed')",
+          "enum": ["open", "closed"],
+          "maxLength": 12
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the match",
+          "enum": ["waiting", "playing", "finished"],
+          "maxLength": 16
+        },
+        "durationSec": {
+          "type": "number",
+          "description": "Match duration in seconds (30..300)"
+        },
+        "maxPlayers": {
+          "type": "number",
+          "description": "Maximum allowed players in room (2..4)"
+        },
+        "playerCount": {
+          "type": "number",
+          "description": "Current active player count in room (0..4)"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when match transitioned to playing"
+        },
+        "finishedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when match transitioned to finished"
+        },
+        "winnerUid": {
+          "type": "string",
+          "description": "UID of the winning player",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "winnerName": {
+          "type": "string",
+          "description": "Display name of the winning player",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "winnerScore": {
+          "type": "number",
+          "description": "Winning score achieved in the match"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server room creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "roomId",
+        "hostUid",
+        "hostName",
+        "gameId",
+        "gameTitle",
+        "isPublic",
+        "lobbyKey",
+        "status",
+        "durationSec",
+        "maxPlayers",
+        "playerCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MabarPlayer": {
+      "title": "MabarPlayer",
+      "description": "Player seat and real-time score entry inside a MabarRoom.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the participant",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Parent MabarRoom ID",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional avatar URL",
+          "maxLength": 500
+        },
+        "activeBuddy": {
+          "type": "string",
+          "description": "Active mascot ID",
+          "enum": ["bit", "glow", "spark", "rex", "nova", "void"],
+          "maxLength": 16
+        },
+        "buddyLevel": {
+          "type": "number",
+          "description": "Mascot evolution level (1..5)"
+        },
+        "ready": {
+          "type": "boolean",
+          "description": "Whether player is ready to start"
+        },
+        "score": {
+          "type": "number",
+          "description": "Best score recorded in this Mabar match"
+        },
+        "finished": {
+          "type": "boolean",
+          "description": "Whether player completed/submitted their run"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when player joined the room"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest score or ready update"
+        }
+      },
+      "required": [
+        "uid",
+        "roomId",
+        "displayName",
+        "activeBuddy",
+        "buddyLevel",
+        "ready",
+        "score",
+        "finished",
+        "joinedAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -165,6 +357,14 @@
     "/leaderboard/{userId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },
       "description": "Public player rankings and Hall of Fame leaderboard entries."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MabarRoom" },
+      "description": "Real-time multiplayer Mabar rooms."
+    },
+    "/rooms/{roomId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/MabarPlayer" },
+      "description": "Real-time Mabar room participant seats and live scores."
     }
   }
 }

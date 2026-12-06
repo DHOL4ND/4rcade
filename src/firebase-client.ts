@@ -16,11 +16,16 @@ import {
   getDoc,
   getDocFromServer,
   setDoc,
+  updateDoc,
+  deleteDoc,
   collection,
   query,
+  where,
   orderBy,
   limit,
   onSnapshot,
+  writeBatch,
+  runTransaction,
   serverTimestamp
 } from "firebase/firestore";
 import firebaseConfig from "../firebase-applet-config.json";
@@ -464,6 +469,430 @@ function subscribeLeaderboard(onData: (entries: Record<string, unknown>[]) => vo
   );
 }
 
+/* =========================================================
+   MABAR REAL-TIME MULTIPLAYER ROOMS (Firestore Sync)
+   ========================================================= */
+const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function normalizeRoomCode(raw: string): string {
+  return String(raw || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 6);
+}
+
+function isValidRoomCodeStr(code: string): boolean {
+  return /^[A-Z0-9]{6}$/.test(code);
+}
+
+function requireVerifiedMabarUser(): User {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error("Silakan login dengan Google terlebih dahulu untuk main Mabar.");
+  }
+  return user;
+}
+
+function normalizeBuddyMeta(meta?: { activeBuddy?: string; buddyLevel?: number }) {
+  const activeBuddy = meta?.activeBuddy && VALID_BUDDIES.has(meta.activeBuddy) ? meta.activeBuddy : "bit";
+  const buddyLevel = Math.max(1, Math.min(5, Math.floor(Number(meta?.buddyLevel) || 1)));
+  return { activeBuddy, buddyLevel };
+}
+
+function randomRoomCode(): string {
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
+  }
+  return code;
+}
+
+export interface MabarRoomInput {
+  gameId: string;
+  gameTitle: string;
+  durationSec?: number;
+  isPublic?: boolean;
+  activeBuddy?: string;
+  buddyLevel?: number;
+}
+
+async function createMabarRoom(input: MabarRoomInput) {
+  const user = requireVerifiedMabarUser();
+  const gameId = VALID_GAMES.includes(input.gameId) ? input.gameId : "neon";
+  const gameTitle = (String(input.gameTitle || gameId.toUpperCase()).trim().slice(0, 40)) || "ARCADE";
+  const durationSec = Math.max(30, Math.min(300, Math.floor(Number(input.durationSec) || 90)));
+  const isPublic = input.isPublic !== false;
+  const { activeBuddy, buddyLevel } = normalizeBuddyMeta(input);
+
+  let roomId = "";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = randomRoomCode();
+    const snap = await getDoc(doc(db, "rooms", candidate));
+    if (!snap.exists()) {
+      roomId = candidate;
+      break;
+    }
+  }
+  if (!roomId) {
+    throw new Error("Gagal membuat kode room unik. Coba lagi.");
+  }
+
+  const roomRef = doc(db, "rooms", roomId);
+  const playerRef = doc(db, "rooms", roomId, "players", user.uid);
+  const batch = writeBatch(db);
+
+  batch.set(roomRef, {
+    roomId,
+    hostUid: user.uid,
+    hostName: sanitizeDisplayName(user),
+    gameId,
+    gameTitle,
+    isPublic,
+    lobbyKey: isPublic ? "open" : "closed",
+    status: "waiting",
+    durationSec,
+    maxPlayers: 4,
+    playerCount: 1,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+
+  batch.set(playerRef, {
+    uid: user.uid,
+    roomId,
+    displayName: sanitizeDisplayName(user),
+    photoURL: sanitizePhotoUrl(user),
+    activeBuddy,
+    buddyLevel,
+    ready: true,
+    score: 0,
+    finished: false,
+    joinedAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+
+  try {
+    await batch.commit();
+    return { roomId };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `rooms/${roomId}`);
+  }
+}
+
+async function joinMabarRoom(
+  rawCode: string,
+  meta?: { activeBuddy?: string; buddyLevel?: number }
+) {
+  const user = requireVerifiedMabarUser();
+  const roomId = normalizeRoomCode(rawCode);
+  if (!isValidRoomCodeStr(roomId)) {
+    throw new Error("Kode room harus 6 karakter huruf/angka.");
+  }
+  const { activeBuddy, buddyLevel } = normalizeBuddyMeta(meta);
+  const roomRef = doc(db, "rooms", roomId);
+  const playerRef = doc(db, "rooms", roomId, "players", user.uid);
+
+  try {
+    return await runTransaction(db, async (tx) => {
+      const roomSnap = await tx.get(roomRef);
+      if (!roomSnap.exists()) {
+        throw new Error(`Room ${roomId} tidak ditemukan.`);
+      }
+      const room = roomSnap.data();
+      const playerSnap = await tx.get(playerRef);
+
+      if (playerSnap.exists()) {
+        return { roomId, room, alreadyIn: true };
+      }
+      if (room.status !== "waiting") {
+        throw new Error(
+          room.status === "playing"
+            ? "Pertandingan di room ini sudah berjalan."
+            : "Pertandingan di room ini sudah selesai."
+        );
+      }
+      const curCount = Number(room.playerCount) || 0;
+      const maxPlayers = Number(room.maxPlayers) || 4;
+      if (curCount >= maxPlayers) {
+        throw new Error(`Room ${roomId} sudah penuh (${curCount}/${maxPlayers}).`);
+      }
+
+      tx.set(playerRef, {
+        uid: user.uid,
+        roomId,
+        displayName: sanitizeDisplayName(user),
+        photoURL: sanitizePhotoUrl(user),
+        activeBuddy,
+        buddyLevel,
+        ready: false,
+        score: 0,
+        finished: false,
+        joinedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+
+      const nextCount = curCount + 1;
+      tx.update(roomRef, {
+        playerCount: nextCount,
+        lobbyKey: room.isPublic ? "open" : "closed",
+        updatedAt: serverTimestamp()
+      });
+
+      return { roomId, room: { ...room, playerCount: nextCount }, alreadyIn: false };
+    });
+  } catch (error) {
+    if (error instanceof Error && !error.message.includes("Missing or insufficient permissions")) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.WRITE, `rooms/${roomId}`);
+  }
+}
+
+async function leaveMabarRoom(rawCode: string) {
+  const user = requireVerifiedMabarUser();
+  const roomId = normalizeRoomCode(rawCode);
+  if (!isValidRoomCodeStr(roomId)) return;
+
+  const roomRef = doc(db, "rooms", roomId);
+  const playerRef = doc(db, "rooms", roomId, "players", user.uid);
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const roomSnap = await tx.get(roomRef);
+      if (!roomSnap.exists()) return;
+      const room = roomSnap.data();
+      if (room.status !== "waiting") return;
+      const playerSnap = await tx.get(playerRef);
+      if (!playerSnap.exists()) return;
+
+      const curCount = Number(room.playerCount) || 1;
+      tx.delete(playerRef);
+      if (room.hostUid === user.uid && curCount <= 1) {
+        tx.delete(roomRef);
+      } else {
+        const nextCount = Math.max(0, curCount - 1);
+        tx.update(roomRef, {
+          playerCount: nextCount,
+          lobbyKey: room.isPublic && nextCount > 0 ? "open" : "closed",
+          updatedAt: serverTimestamp()
+        });
+      }
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `rooms/${roomId}`);
+  }
+}
+
+async function setMabarReady(
+  rawCode: string,
+  ready: boolean,
+  meta?: { activeBuddy?: string; buddyLevel?: number }
+) {
+  const user = requireVerifiedMabarUser();
+  const roomId = normalizeRoomCode(rawCode);
+  if (!isValidRoomCodeStr(roomId)) return;
+  const { activeBuddy, buddyLevel } = normalizeBuddyMeta(meta);
+
+  try {
+    await updateDoc(doc(db, "rooms", roomId, "players", user.uid), {
+      displayName: sanitizeDisplayName(user),
+      photoURL: sanitizePhotoUrl(user),
+      activeBuddy,
+      buddyLevel,
+      ready: Boolean(ready),
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `rooms/${roomId}/players/${user.uid}`);
+  }
+}
+
+async function updateMabarRoomSettings(
+  rawCode: string,
+  settings: { gameId: string; gameTitle: string; durationSec: number; isPublic: boolean }
+) {
+  requireVerifiedMabarUser();
+  const roomId = normalizeRoomCode(rawCode);
+  if (!isValidRoomCodeStr(roomId)) return;
+  const gameId = VALID_GAMES.includes(settings.gameId) ? settings.gameId : "neon";
+  const gameTitle = (String(settings.gameTitle || gameId.toUpperCase()).trim().slice(0, 40)) || "ARCADE";
+  const durationSec = Math.max(30, Math.min(300, Math.floor(Number(settings.durationSec) || 90)));
+  const isPublic = Boolean(settings.isPublic);
+
+  try {
+    await updateDoc(doc(db, "rooms", roomId), {
+      gameId,
+      gameTitle,
+      durationSec,
+      isPublic,
+      lobbyKey: isPublic ? "open" : "closed",
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `rooms/${roomId}`);
+  }
+}
+
+async function startMabarMatch(rawCode: string) {
+  requireVerifiedMabarUser();
+  const roomId = normalizeRoomCode(rawCode);
+  if (!isValidRoomCodeStr(roomId)) return;
+  try {
+    await updateDoc(doc(db, "rooms", roomId), {
+      status: "playing",
+      lobbyKey: "closed",
+      startedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `rooms/${roomId}`);
+  }
+}
+
+async function syncMabarScore(
+  rawCode: string,
+  score: number,
+  finished = false,
+  meta?: { activeBuddy?: string; buddyLevel?: number }
+) {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  const roomId = normalizeRoomCode(rawCode);
+  if (!isValidRoomCodeStr(roomId)) return;
+  const { activeBuddy, buddyLevel } = normalizeBuddyMeta(meta);
+  const safeScore = Math.max(0, Math.min(10000000, Math.floor(Number(score) || 0)));
+
+  try {
+    await updateDoc(doc(db, "rooms", roomId, "players", user.uid), {
+      displayName: sanitizeDisplayName(user),
+      photoURL: sanitizePhotoUrl(user),
+      activeBuddy,
+      buddyLevel,
+      score: safeScore,
+      finished: Boolean(finished),
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `rooms/${roomId}/players/${user.uid}`);
+  }
+}
+
+async function finishMabarMatch(
+  rawCode: string,
+  winner: { winnerUid: string; winnerName: string; winnerScore: number }
+) {
+  requireVerifiedMabarUser();
+  const roomId = normalizeRoomCode(rawCode);
+  if (!isValidRoomCodeStr(roomId)) return;
+  const roomRef = doc(db, "rooms", roomId);
+
+  const safeWinnerUid = String(winner.winnerUid || auth.currentUser?.uid || "player").slice(0, 128);
+  const safeWinnerName = (String(winner.winnerName || "PLAYER").trim().slice(0, 40)) || "PLAYER";
+  const safeWinnerScore = Math.max(0, Math.min(10000000, Math.floor(Number(winner.winnerScore) || 0)));
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(roomRef);
+      if (!snap.exists()) return;
+      const room = snap.data();
+      if (room.status !== "playing") return;
+      tx.update(roomRef, {
+        status: "finished",
+        lobbyKey: "closed",
+        finishedAt: serverTimestamp(),
+        winnerUid: safeWinnerUid,
+        winnerName: safeWinnerName,
+        winnerScore: safeWinnerScore,
+        updatedAt: serverTimestamp()
+      });
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `rooms/${roomId}`);
+  }
+}
+
+function subscribeOpenMabarRooms(
+  onData: (rooms: Record<string, unknown>[]) => void,
+  onErr?: (err: unknown) => void
+) {
+  if (!auth.currentUser || !auth.currentUser.emailVerified) {
+    onData([]);
+    return () => {};
+  }
+  const q = query(collection(db, "rooms"), where("lobbyKey", "==", "open"), limit(16));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a: Record<string, unknown>, b: Record<string, unknown>) => {
+          const at = (a.updatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() || 0;
+          const bt = (b.updatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() || 0;
+          return bt - at;
+        });
+      onData(list);
+    },
+    (error) => {
+      onErr?.(error);
+      handleFirestoreError(error, OperationType.LIST, "rooms");
+    }
+  );
+}
+
+function subscribeMabarRoom(
+  rawCode: string,
+  onRoom: (room: Record<string, unknown> | null) => void,
+  onPlayers: (players: Record<string, unknown>[]) => void,
+  onErr?: (err: unknown) => void
+) {
+  const roomId = normalizeRoomCode(rawCode);
+  if (!isValidRoomCodeStr(roomId) || !auth.currentUser || !auth.currentUser.emailVerified) {
+    onRoom(null);
+    onPlayers([]);
+    return () => {};
+  }
+  const roomUnsub = onSnapshot(
+    doc(db, "rooms", roomId),
+    (snap) => {
+      onRoom(snap.exists() ? { id: snap.id, ...snap.data() } : null);
+    },
+    (error) => {
+      onErr?.(error);
+      handleFirestoreError(error, OperationType.GET, `rooms/${roomId}`);
+    }
+  );
+  const playersQuery = query(
+    collection(db, "rooms", roomId, "players"),
+    where("roomId", "==", roomId),
+    limit(8)
+  );
+  const playersUnsub = onSnapshot(
+    playersQuery,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a: Record<string, unknown>, b: Record<string, unknown>) => {
+          const diff = Number(b.score || 0) - Number(a.score || 0);
+          if (diff !== 0) return diff;
+          const aj = (a.joinedAt as { toMillis?: () => number } | undefined)?.toMillis?.() || 0;
+          const bj = (b.joinedAt as { toMillis?: () => number } | undefined)?.toMillis?.() || 0;
+          return aj - bj;
+        });
+      onPlayers(list);
+    },
+    (error) => {
+      onErr?.(error);
+      handleFirestoreError(error, OperationType.LIST, `rooms/${roomId}/players`);
+    }
+  );
+
+  return () => {
+    roomUnsub();
+    playersUnsub();
+  };
+}
+
 declare global {
   interface Window {
     DHOL_AUTH?: {
@@ -484,6 +913,16 @@ declare global {
       writeProfileToCloud: typeof writeProfileToCloud;
       scheduleSync: typeof scheduleSync;
       subscribeLeaderboard: typeof subscribeLeaderboard;
+      createMabarRoom: typeof createMabarRoom;
+      joinMabarRoom: typeof joinMabarRoom;
+      leaveMabarRoom: typeof leaveMabarRoom;
+      setMabarReady: typeof setMabarReady;
+      updateMabarRoomSettings: typeof updateMabarRoomSettings;
+      startMabarMatch: typeof startMabarMatch;
+      syncMabarScore: typeof syncMabarScore;
+      finishMabarMatch: typeof finishMabarMatch;
+      subscribeOpenMabarRooms: typeof subscribeOpenMabarRooms;
+      subscribeMabarRoom: typeof subscribeMabarRoom;
     };
   }
 }
@@ -508,7 +947,17 @@ const dholAuthApi = Object.freeze({
   loadUserProfile,
   writeProfileToCloud,
   scheduleSync,
-  subscribeLeaderboard
+  subscribeLeaderboard,
+  createMabarRoom,
+  joinMabarRoom,
+  leaveMabarRoom,
+  setMabarReady,
+  updateMabarRoomSettings,
+  startMabarMatch,
+  syncMabarScore,
+  finishMabarMatch,
+  subscribeOpenMabarRooms,
+  subscribeMabarRoom
 });
 
 Object.defineProperty(window, "DHOL_AUTH", {
