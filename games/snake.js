@@ -1,13 +1,13 @@
 const key = "snake";
 
 function readScore(id) {
-  try { return +localStorage.getItem("dhol_" + id) || 0; } catch (e) { return 0; }
+  try { return +localStorage.getItem("dhol_" + id) || 0; } catch { return 0; }
 }
 
 function save(score) {
   const old = readScore(key);
   if (score > old) {
-    try { localStorage.setItem("dhol_" + key, score); } catch (e) {}
+    try { localStorage.setItem("dhol_" + key, score); } catch {}
     const high = document.getElementById("high");
     if (high) high.textContent = score;
     return true;
@@ -28,17 +28,17 @@ function shell(html, help) {
   const mount = document.getElementById("mount");
   const controls = document.getElementById("controls");
   mount.innerHTML = `<div class="screen"><div class="play-ui">${html}</div></div>`;
-  controls.textContent = help;
+  if (controls) controls.textContent = help;
 }
 
 export const gameInfo = {
   id: "snake",
   title: "PIXEL SNAKE",
   name: "Pixel Snake",
-  description: "Chain combos, grab Slow-Mo & Phase Shield berries, and slither with your mascot.",
+  description: "Cyber grid serpent with Turbo Slither, Phase wall-wrap & Slow-Mo pickups.",
   category: "arcade",
   art: "SNAKE",
-  thumbnail: "",
+  thumbnail: "/src/assets/images/pixel_snake_art_1796799602977.jpg",
   version: "2.0.0"
 };
 
@@ -46,7 +46,7 @@ let cleanupFn = null;
 
 export function init() {
   cleanupFn?.();
-  cleanupFn = snake();
+  cleanupFn = pixelSnake();
 }
 
 export function update() {}
@@ -57,115 +57,111 @@ export function destroy() {
   cleanupFn = null;
 }
 
-function snake() {
+function pixelSnake() {
   shell(`
     <div class="hud">
-      <span>SCORE <b id="ss">0</b></span>
-      <span>LENGTH <b id="len">3</b></span>
-      <span>COMBO <b id="scombo">x1</b></span>
-      <span>STATUS <b id="sstat">READY</b></span>
-      <span>BEST <b id="sbest">${readScore("snake")}</b></span>
+      <span>SCORE <b id="sns">0</b></span>
+      <span>LENGTH <b id="snlen">4</b></span>
+      <span>PHASE <b id="snph">OFF</b></span>
+      <span>TURBO <b id="sntb">READY</b></span>
+      <span>BEST <b id="snbest">${readScore(key)}</b></span>
     </div>
     <div class="neon-wrap">
-      <canvas id="sc" class="game-canvas" width="420" height="420"></canvas>
-      <div class="center-message" id="so">
-        <div class="pixel-title small-title">PIXEL<br>SNAKE</div>
-        <div class="message-sub">CHAIN BERRIES · HOLD SHIFT TO BOOST</div>
-        <div class="snake-hint">◆ PINK +100 · GOLD +300 · ❄ SLOW-MO · 🛡 PHASE</div>
-        <button class="action-btn" id="sn">START</button>
+      <canvas id="snc" class="game-canvas" width="600" height="450"></canvas>
+      <div class="center-message" id="sno">
+        <div class="pixel-title">PIXEL SNAKE</div>
+        <div class="message-sub">TURBO SLITHER · PHASE WALL-WRAP · SLOW-MO ORBS</div>
+        <button class="action-btn" id="snst">ENTER GRID</button>
       </div>
     </div>
+    <div class="game-touch">
+      <button data-sn="left" aria-label="Turn Left">←</button>
+      <button data-sn="up" aria-label="Turn Up">↑</button>
+      <button data-sn="down" aria-label="Turn Down">↓</button>
+      <button data-sn="right" aria-label="Turn Right">→</button>
+      <button data-sn="turbo" aria-label="Turbo">⚡</button>
+    </div>
     <div class="game-actions">
-      <button class="action-btn small ghost" id="sboost">⚡ BOOST (SHIFT)</button>
-      <button class="action-btn small ghost" id="spause">PAUSE (P)</button>
+      <button class="action-btn small ghost" id="snpause">PAUSE (P)</button>
+      <button class="action-btn small ghost" id="snrestart">RESTART</button>
     </div>
-    <div class="touch">
-      <button data-d="up">↑</button>
-      <button data-d="left">←</button>
-      <button data-d="down">↓</button>
-      <button data-d="right">→</button>
-    </div>
-  `, "Controls: Arrow keys / WASD (rapid 2-turn buffer) · Hold SHIFT / SPACE for Turbo Slither (+5/step) · P to pause · Grab ❄ Slow-Mo and 🛡 Wall-Phase berries!");
+  `, "Controls: WASD / Arrows Turn · Hold SHIFT / SPACE for Turbo Slither · Grab Phase (wall wrap) & Slow-Mo orbs · P pauses.");
 
-  const c = document.getElementById("sc");
-  const x = c.getContext("2d");
-  const s = document.getElementById("ss");
-  const len = document.getElementById("len");
-  const comboEl = document.getElementById("scombo");
-  const statEl = document.getElementById("sstat");
-  const bestEl = document.getElementById("sbest");
-  const o = document.getElementById("so");
-  const pauseBtn = document.getElementById("spause");
-  const boostBtn = document.getElementById("sboost");
+  const c = document.getElementById("snc");
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const W = c.width, H = c.height;
+  const CELL = 25;
+  const COLS = Math.floor(W / CELL); // 24
+  const ROWS = Math.floor(H / CELL); // 18
+
+  const sEl = document.getElementById("sns");
+  const lenEl = document.getElementById("snlen");
+  const phEl = document.getElementById("snph");
+  const tbEl = document.getElementById("sntb");
+  const bestEl = document.getElementById("snbest");
+  const oEl = document.getElementById("sno");
+  const pauseBtn = document.getElementById("snpause");
+  const restartBtn = document.getElementById("snrestart");
 
   const MASCOT_THEMES = {
-    bit: { primary: "#08d9ff", bodyA: "#08d9ff", bodyB: "#009fd1", glow: "rgba(8, 217, 255, 0.25)" },
-    glow: { primary: "#ff218c", bodyA: "#ff218c", bodyB: "#be185d", glow: "rgba(255, 33, 140, 0.25)" },
-    spark: { primary: "#8cf126", bodyA: "#8cf126", bodyB: "#5ba815", glow: "rgba(140, 241, 38, 0.25)" },
-    rex: { primary: "#ff9e18", bodyA: "#ff9e18", bodyB: "#c96f0a", glow: "rgba(255, 158, 24, 0.25)" },
-    nova: { primary: "#ffd11a", bodyA: "#ffd11a", bodyB: "#ca8a04", glow: "rgba(255, 209, 26, 0.28)" },
-    void: { primary: "#a855f7", bodyA: "#a855f7", bodyB: "#6b21a8", glow: "rgba(168, 85, 247, 0.28)" }
+    bit: { primary: "#08d9ff", tail: "#0284c7" },
+    glow: { primary: "#ff218c", tail: "#9333ea" },
+    spark: { primary: "#8cf126", tail: "#16a34a" },
+    rex: { primary: "#ff9e18", tail: "#ea580c" },
+    nova: { primary: "#ffd11a", tail: "#eab308" },
+    void: { primary: "#a855f7", tail: "#6b21a8" },
+    panda: { primary: "#22c55e", tail: "#15803d" },
+    werewolf: { primary: "#ef4444", tail: "#991b1b" },
+    rabbit: { primary: "#f472b6", tail: "#be185d" },
+    skull: { primary: "#2dd4bf", tail: "#0f766e" }
   };
 
   function getActiveBuddy() {
     try {
       const b = window.DHOL_CREW?.getBuddy?.() || document.documentElement.dataset.buddy || localStorage.getItem("dhol_buddy");
       return MASCOT_THEMES[b] ? b : "bit";
-    } catch {
-      return "bit";
+    } catch { return "bit"; }
+  }
+
+  let snake, dir, dirQueue, food, specialOrb, score, best = readScore(key);
+  let phaseT = 0, slowT = 0, turboHeld = false;
+  let stepAcc = 0, animT = 0, run = false, paused = false, destroyed = false, raf = 0, last = 0;
+
+  function freeCell() {
+    for (let tries = 0; tries < 200; tries++) {
+      const x = Math.floor(Math.random() * COLS);
+      const y = Math.floor(Math.random() * ROWS);
+      if (!snake.some(s => s.x === x && s.y === y) && (!food || food.x !== x || food.y !== y)) {
+        return { x, y };
+      }
     }
+    return { x: 0, y: 0 };
   }
 
-  let body, dir, dirQueue, food, bonus, powerOrb, eatenCount, score, best = readScore("snake");
-  let combo, comboT, slowT, shield, boostHeld = false, shake = 0;
-  let raf = 0, last = 0, stepAcc = 0, animT = 0, run = false, paused = false, destroyed = false;
-  let particles = [], rings = [], popups = [];
-
-  function randomCell() {
-    let f;
-    let guard = 0;
-    do {
-      f = [Math.floor(Math.random() * 21), Math.floor(Math.random() * 21)];
-      guard++;
-    } while (
-      guard < 420 &&
-      ((body && body.some(p => p[0] === f[0] && p[1] === f[1])) ||
-        (food && food[0] === f[0] && food[1] === f[1]) ||
-        (bonus && bonus.x === f[0] && bonus.y === f[1]) ||
-        (powerOrb && powerOrb.x === f[0] && powerOrb.y === f[1]))
-    );
-    return f;
-  }
-
-  function stepInterval() {
-    const extra = Math.max(0, body.length - 3);
-    let base = Math.max(0.068, 0.114 - extra * 0.0014);
-    if (slowT > 0) base *= 1.45;
-    if (boostHeld) base *= 0.62;
-    return base;
-  }
-
-  function burst(xp, yp, color, n = 10) {
-    if (particles.length > 130) particles.splice(0, particles.length - 95);
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, sp = 28 + Math.random() * 105;
-      particles.push({ x: xp, y: yp, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.3 + Math.random() * 0.32, color });
-    }
-  }
-
-  function addRing(xp, yp, color, maxR = 28) {
-    rings.push({ x: xp, y: yp, r: 4, maxR, color, life: 0.32, maxLife: 0.32 });
+  function initState() {
+    snake = [
+      { x: 10, y: 9 },
+      { x: 9, y: 9 },
+      { x: 8, y: 9 },
+      { x: 7, y: 9 }
+    ];
+    dir = { x: 1, y: 0 };
+    dirQueue = [];
+    score = 0; phaseT = 0; slowT = 0; turboHeld = false;
+    stepAcc = 0; paused = false;
+    food = freeCell();
+    specialOrb = null;
+    updateHud();
   }
 
   function updateHud() {
-    s.textContent = score;
-    len.textContent = body.length;
-    comboEl.textContent = "x" + combo;
-    const parts = [];
-    if (shield) parts.push("🛡");
-    if (slowT > 0) parts.push(`❄${Math.ceil(slowT)}s`);
-    if (boostHeld) parts.push("⚡");
-    statEl.textContent = parts.length ? parts.join(" ") : (0.114 / stepInterval()).toFixed(1) + "x";
+    sEl.textContent = score;
+    lenEl.textContent = snake.length;
+    phEl.textContent = phaseT > 0 ? `${phaseT.toFixed(1)}s` : "OFF";
+    phEl.style.color = phaseT > 0 ? "#c084fc" : "";
+    tbEl.textContent = turboHeld ? "TURBO!" : slowT > 0 ? "SLOW-MO" : "READY";
+    tbEl.style.color = turboHeld ? "#ffd11a" : "";
     if (score > best) {
       best = score;
       bestEl.textContent = best;
@@ -174,411 +170,253 @@ function snake() {
     pauseBtn.textContent = paused ? "RESUME (P)" : "PAUSE (P)";
   }
 
-  function initBoard() {
-    body = [[10, 10], [9, 10], [8, 10]];
-    dir = [1, 0];
-    dirQueue = [];
-    food = null; bonus = null; powerOrb = null;
-    food = randomCell();
-    eatenCount = 0; score = 0; stepAcc = 0; combo = 1; comboT = 0; slowT = 0; shield = false;
-    boostHeld = false; shake = 0; paused = false;
-    particles = []; rings = []; popups = [];
+  function queueDir(nx, ny) {
+    const lastDir = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
+    if (lastDir.x + nx === 0 && lastDir.y + ny === 0) return;
+    if (lastDir.x === nx && lastDir.y === ny) return;
+    if (dirQueue.length < 2) dirQueue.push({ x: nx, y: ny });
+  }
+
+  function stepSnake() {
+    if (dirQueue.length) dir = dirQueue.shift();
+
+    let nx = snake[0].x + dir.x;
+    let ny = snake[0].y + dir.y;
+
+    if (phaseT > 0) {
+      nx = (nx + COLS) % COLS;
+      ny = (ny + ROWS) % ROWS;
+    } else if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) {
+      gameOver();
+      return;
+    }
+
+    const willEat = nx === food.x && ny === food.y;
+    const bodyCheck = willEat ? snake : snake.slice(0, -1);
+    if (bodyCheck.some(s => s.x === nx && s.y === ny)) {
+      gameOver();
+      return;
+    }
+
+    snake.unshift({ x: nx, y: ny });
+
+    if (willEat) {
+      score += turboHeld ? 35 : 20;
+      sfx("coin");
+      food = freeCell();
+      if (!specialOrb && Math.random() < 0.28) {
+        const pos = freeCell();
+        specialOrb = { x: pos.x, y: pos.y, kind: Math.random() < 0.5 ? "phase" : "slow", life: 8 };
+      }
+    } else {
+      snake.pop();
+    }
+
+    if (specialOrb && nx === specialOrb.x && ny === specialOrb.y) {
+      sfx("powerup");
+      if (specialOrb.kind === "phase") phaseT = 8.5;
+      else slowT = 8.5;
+      score += 45;
+      specialOrb = null;
+    }
+
     updateHud();
   }
 
   function start() {
     cancelAnimationFrame(raf);
-    initBoard();
+    initState();
     run = true;
-    o.classList.add("hidden");
+    oEl.classList.add("hidden");
     last = performance.now();
-    sfx("powerup");
+    sfx("jump");
     raf = requestAnimationFrame(loop);
   }
 
   function togglePause() {
     if (!run) return;
     paused = !paused;
-    pauseBtn.textContent = paused ? "RESUME (P)" : "PAUSE (P)";
-    if (paused) {
-      o.classList.remove("hidden");
-      o.innerHTML = `<div class="pixel-title small-title">PAUSED</div>
-        <div class="message-sub">LENGTH ${body.length} · SCORE ${score}</div>
-        <button class="action-btn" id="sres">RESUME</button>`;
-      document.getElementById("sres").onclick = togglePause;
-    } else {
-      o.classList.add("hidden");
-      last = performance.now();
-    }
-  }
-
-  function step() {
-    if (dirQueue.length) dir = dirQueue.shift();
-    let nx = body[0][0] + dir[0];
-    let ny = body[0][1] + dir[1];
-
-    // Wall hit check (Phase Shield wraps safely once)
-    if (nx < 0 || nx >= 21 || ny < 0 || ny >= 21) {
-      if (shield) {
-        shield = false;
-        nx = (nx + 21) % 21;
-        ny = (ny + 21) % 21;
-        sfx("pop");
-        shake = 6;
-        const wx = nx * 20 + 10, wy = ny * 20 + 10;
-        addRing(wx, wy, "#08d9ff", 32);
-        burst(wx, wy, "#08d9ff", 14);
-        popups.push({ x: wx, y: wy - 8, text: "PHASE WRAP!", color: "#08d9ff", life: 0.9 });
-      } else {
-        end();
-        return;
-      }
-    }
-
-    const h = [nx, ny];
-    if (body.some(p => p[0] === h[0] && p[1] === h[1])) {
-      end();
-      return;
-    }
-
-    body.unshift(h);
-    if (boostHeld) score += 5;
-
-    if (h[0] === food[0] && h[1] === food[1]) {
-      combo = comboT > 0 ? Math.min(5, combo + 1) : 1;
-      comboT = 4.2;
-      const pts = 100 * combo;
-      score += pts;
-      eatenCount++;
-      sfx("coin");
-      const fx = food[0] * 20 + 10, fy = food[1] * 20 + 10;
-      burst(fx, fy, "#ff218c", 12);
-      addRing(fx, fy, "#ff218c", 26);
-      popups.push({ x: fx, y: fy - 6, text: combo > 1 ? `+${pts} x${combo}` : `+${pts}`, color: "#ff77b7", life: 0.75 });
-      food = randomCell();
-
-      if (eatenCount % 5 === 0 && !bonus) {
-        const bc = randomCell();
-        bonus = { x: bc[0], y: bc[1], life: 7.5, maxLife: 7.5 };
-      } else if (eatenCount % 4 === 0 && !powerOrb) {
-        const pc = randomCell();
-        const kind = (!shield && Math.random() < 0.5) ? "shield" : "slow";
-        powerOrb = { x: pc[0], y: pc[1], kind, life: 9, maxLife: 9 };
-      }
-    } else {
-      body.pop();
-    }
-
-    if (bonus && h[0] === bonus.x && h[1] === bonus.y) {
-      const pts = 300 * combo;
-      score += pts;
-      comboT = 4.2;
-      sfx("powerup");
-      const bx = bonus.x * 20 + 10, by = bonus.y * 20 + 10;
-      burst(bx, by, "#ffd11a", 16);
-      addRing(bx, by, "#ffd11a", 34);
-      popups.push({ x: bx, y: by - 8, text: `+${pts} GOLD!`, color: "#ffd11a", life: 0.9 });
-      bonus = null;
-    }
-
-    if (powerOrb && h[0] === powerOrb.x && h[1] === powerOrb.y) {
-      const px = powerOrb.x * 20 + 10, py = powerOrb.y * 20 + 10;
-      score += 150;
-      sfx("powerup");
-      if (powerOrb.kind === "shield") {
-        shield = true;
-        addRing(px, py, "#08d9ff", 30);
-        burst(px, py, "#08d9ff", 14);
-        popups.push({ x: px, y: py - 8, text: "🛡 PHASE SHIELD!", color: "#08d9ff", life: 0.9 });
-      } else {
-        slowT = 6.5;
-        addRing(px, py, "#38bdf8", 30);
-        burst(px, py, "#38bdf8", 14);
-        popups.push({ x: px, y: py - 8, text: "❄ SLOW-MO!", color: "#38bdf8", life: 0.9 });
-      }
-      powerOrb = null;
-    }
-
+    sfx("pop");
     updateHud();
   }
 
-  function drawMascotHead(px, py, buddy) {
-    const theme = MASCOT_THEMES[buddy];
-    const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
-    window.DHOL_CREW?.drawEvolutionFx?.(x, px + 8, py + 8, evoLv, theme.primary, animT, 12);
-
-    x.fillStyle = theme.glow;
-    x.fillRect(px - 2, py - 2, 20, 20);
-    x.fillStyle = "#071020";
-    x.fillRect(px, py, 16, 16);
-
-    if (buddy === "bit") {
-      x.fillStyle = "#08d9ff";
-      x.fillRect(px + 1, py + 1, 14, 14);
-      x.fillStyle = "#7ef0ff";
-      x.fillRect(px + 2, py + 2, 6, 3);
-    } else if (buddy === "glow") {
-      x.fillStyle = "#ff218c";
-      x.fillRect(px + 1, py + 1, 14, 14);
-      x.fillStyle = "#ff77b7";
-      x.fillRect(px + 2, py + 2, 6, 3);
-    } else if (buddy === "spark") {
-      x.fillStyle = "#8cf126";
-      x.fillRect(px + 1, py + 1, 14, 14);
-      x.fillStyle = "#ffd11a";
-      x.fillRect(px + 3, py + 1, 10, 3);
-    } else if (buddy === "nova") {
-      x.fillStyle = "#ffd11a";
-      x.fillRect(px + 1, py + 1, 14, 14);
-      x.fillStyle = "#08d9ff";
-      x.fillRect(px + 3, py + 1, 10, 3);
-    } else if (buddy === "void") {
-      x.fillStyle = "#a855f7";
-      x.fillRect(px + 1, py + 1, 14, 14);
-      x.fillStyle = "#d8b4fe";
-      x.fillRect(px + 2, py + 1, 3, 4);
-      x.fillRect(px + 11, py + 1, 3, 4);
-    } else {
-      x.fillStyle = "#ff9e18";
-      x.fillRect(px + 1, py + 1, 14, 14);
-      x.fillStyle = "#ffd11a";
-      x.fillRect(px + 2, py + 2, 5, 3);
-    }
-
-    let e1 = [px + 4, py + 4], e2 = [px + 10, py + 4];
-    if (dir[0] === 1) { e1 = [px + 10, py + 3]; e2 = [px + 10, py + 10]; }
-    if (dir[0] === -1) { e1 = [px + 3, py + 3]; e2 = [px + 3, py + 10]; }
-    if (dir[1] === 1) { e1 = [px + 3, py + 10]; e2 = [px + 10, py + 10]; }
-    if (dir[1] === -1) { e1 = [px + 3, py + 3]; e2 = [px + 10, py + 3]; }
-    x.fillStyle = "#08101f";
-    x.fillRect(e1[0], e1[1], 3, 3);
-    x.fillRect(e2[0], e2[1], 3, 3);
-
-    // Neon tongue
-    x.fillStyle = buddy === "glow" ? "#08d9ff" : "#ff218c";
-    if (dir[0] === 1) { x.fillRect(px + 15, py + 7, 4, 2); x.fillRect(px + 19, py + 5, 2, 2); x.fillRect(px + 19, py + 9, 2, 2); }
-    else if (dir[0] === -1) { x.fillRect(px - 3, py + 7, 4, 2); x.fillRect(px - 5, py + 5, 2, 2); x.fillRect(px - 5, py + 9, 2, 2); }
-    else if (dir[1] === 1) { x.fillRect(px + 7, py + 15, 2, 4); x.fillRect(px + 5, py + 19, 2, 2); x.fillRect(px + 9, py + 19, 2, 2); }
-    else { x.fillRect(px + 7, py - 3, 2, 4); x.fillRect(px + 5, py - 5, 2, 2); x.fillRect(px + 9, py - 5, 2, 2); }
-
-    if (shield) {
-      x.strokeStyle = "#08d9ff";
-      x.lineWidth = 2;
-      x.strokeRect(px - 2, py - 2, 20, 20);
-    }
-  }
-
-  function drawScene(t = 0) {
-    x.save();
-    const sx = shake ? (Math.random() - 0.5) * shake : 0;
-    const sy = shake ? (Math.random() - 0.5) * shake : 0;
-    x.translate(sx, sy);
-
-    x.fillStyle = "#05081c";
-    x.fillRect(-10, -10, 440, 440);
-
-    // Arena border glow if Phase Shield active
-    if (shield) {
-      x.strokeStyle = "rgba(8, 217, 255, 0.45)";
-      x.lineWidth = 4;
-      x.strokeRect(2, 2, 416, 416);
-    }
-
-    x.strokeStyle = slowT > 0 ? "#13294d" : "#101538";
-    x.lineWidth = 1;
-    for (let i = 0; i <= 420; i += 20) {
-      x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 420); x.stroke();
-      x.beginPath(); x.moveTo(0, i); x.lineTo(420, i); x.stroke();
-    }
-
-    // Pink berry
-    const pulse = 1 + Math.sin(t / 160) * 0.13;
-    const fx = food[0] * 20 + 10, fy = food[1] * 20 + 10;
-    x.save(); x.translate(fx, fy); x.scale(pulse, pulse);
-    x.fillStyle = "rgba(255,33,140,0.24)";
-    x.beginPath(); x.arc(0, 0, 12, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#ff218c"; x.fillRect(-7, -7, 14, 14);
-    x.fillStyle = "#ff77b7"; x.fillRect(-4, -4, 4, 4);
-    x.fillStyle = "#8cf126"; x.fillRect(3, -9, 4, 4);
-    x.restore();
-
-    // Golden bonus berry with timer arc
-    if (bonus) {
-      const bx = bonus.x * 20 + 10, by = bonus.y * 20 + 10;
-      const frac = Math.max(0, bonus.life / bonus.maxLife);
-      x.save(); x.translate(bx, by);
-      x.strokeStyle = "#ffd11a"; x.lineWidth = 2;
-      x.beginPath(); x.arc(0, 0, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); x.stroke();
-      x.fillStyle = "#ffd11a"; x.fillRect(-6, -6, 12, 12);
-      x.fillStyle = "#fff6b3"; x.fillRect(-3, -3, 4, 4);
-      x.restore();
-    }
-
-    // Power Orb (Slow-Mo or Phase Shield)
-    if (powerOrb) {
-      const px = powerOrb.x * 20 + 10, py = powerOrb.y * 20 + 10;
-      const frac = Math.max(0, powerOrb.life / powerOrb.maxLife);
-      const col = powerOrb.kind === "shield" ? "#08d9ff" : "#38bdf8";
-      x.save(); x.translate(px, py);
-      x.strokeStyle = col; x.lineWidth = 2;
-      x.beginPath(); x.arc(0, 0, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); x.stroke();
-      x.fillStyle = col;
-      x.beginPath(); x.arc(0, 0, 7, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#ffffff";
-      x.font = 'bold 8px "Press Start 2P", monospace';
-      x.textAlign = "center"; x.textBaseline = "middle";
-      x.fillText(powerOrb.kind === "shield" ? "S" : "*", 0, 1);
-      x.restore();
-    }
-
-    // Mascot Snake Body
-    const buddy = getActiveBuddy();
-    const theme = MASCOT_THEMES[buddy];
-    for (let i = body.length - 1; i >= 0; i--) {
-      const p = body[i];
-      const px = p[0] * 20 + 2, py = p[1] * 20 + 2;
-      if (i === 0) {
-        drawMascotHead(px, py, buddy);
-      } else {
-        const taper = i > body.length - 3 ? 2 : 0;
-        x.fillStyle = theme.glow;
-        x.fillRect(px - 1 + taper / 2, py - 1 + taper / 2, 18 - taper, 18 - taper);
-        x.fillStyle = "#071020";
-        x.fillRect(px + taper / 2, py + taper / 2, 16 - taper, 16 - taper);
-        x.fillStyle = i % 2 === 0 ? theme.bodyA : theme.bodyB;
-        x.fillRect(px + 2 + taper / 2, py + 2 + taper / 2, 12 - taper, 12 - taper);
-        x.fillStyle = "rgba(255,255,255,0.35)";
-        x.fillRect(px + 4 + taper / 2, py + 4 + taper / 2, 4, 3);
-      }
-    }
-
-    // Combo bar at top of arena
-    if (comboT > 0 && combo > 1) {
-      x.fillStyle = "rgba(255, 209, 26, 0.85)";
-      x.fillRect(0, 0, 420 * (comboT / 4.2), 3);
-    }
-
-    rings.forEach(r => {
-      const prog = 1 - r.life / r.maxLife;
-      x.globalAlpha = Math.max(0, r.life / r.maxLife);
-      x.strokeStyle = r.color; x.lineWidth = 2;
-      x.beginPath(); x.arc(r.x, r.y, r.r + prog * r.maxR, 0, Math.PI * 2); x.stroke();
-    });
-    x.globalAlpha = 1;
-
-    particles.forEach(p => {
-      x.globalAlpha = Math.max(0, p.life / 0.6);
-      x.fillStyle = p.color;
-      x.fillRect(p.x, p.y, 3, 3);
-    });
-    x.globalAlpha = 1;
-
-    popups.forEach(pp => {
-      x.globalAlpha = Math.max(0, pp.life / 0.9);
-      x.font = '8px "Press Start 2P"'; x.textAlign = "center"; x.fillStyle = pp.color;
-      x.fillText(pp.text, pp.x, pp.y);
-    });
-    x.globalAlpha = 1;
-
-    x.restore();
+  function gameOver() {
+    run = false;
+    sfx("gameover");
+    const rec = save(score);
+    if (rec) best = score;
+    updateHud();
+    oEl.classList.remove("hidden");
+    oEl.innerHTML = `
+      <div class="pixel-title small-title">${rec ? "NEW RECORD!" : "GRID CRASH"}</div>
+      <div class="final-score">${score.toLocaleString("en-US")}</div>
+      <div class="message-sub">LENGTH ${snake.length}</div>
+      <button class="action-btn" id="snagain">SLITHER AGAIN</button>`;
+    document.getElementById("snagain").onclick = start;
   }
 
   function loop(t) {
     if (destroyed) return;
-    const dt = Math.min(0.04, (t - last) / 1000);
+    const dt = Math.min(0.05, Math.max(0.001, (t - (last || t)) / 1000));
     last = t;
-    animT = t;
-    if (run && !paused) {
-      if (comboT > 0) {
-        comboT = Math.max(0, comboT - dt);
-        if (comboT === 0 && combo > 1) { combo = 1; updateHud(); }
-      }
-      if (slowT > 0) slowT = Math.max(0, slowT - dt);
-      shake = Math.max(0, shake - dt * 28);
+    animT += dt;
 
+    if (run && !paused) {
+      if (phaseT > 0) phaseT = Math.max(0, phaseT - dt);
+      if (slowT > 0) slowT = Math.max(0, slowT - dt);
+      if (specialOrb) {
+        specialOrb.life -= dt;
+        if (specialOrb.life <= 0) specialOrb = null;
+      }
+
+      const baseInterval = Math.max(0.068, 0.14 - Math.min(0.06, (snake.length - 4) * 0.002));
+      const interval = turboHeld ? baseInterval * 0.56 : slowT > 0 ? baseInterval * 1.45 : baseInterval;
       stepAcc += dt;
-      const interval = stepInterval();
       while (stepAcc >= interval && run) {
         stepAcc -= interval;
-        step();
+        stepSnake();
       }
-      if (bonus) {
-        bonus.life -= dt;
-        if (bonus.life <= 0) bonus = null;
-      }
-      if (powerOrb) {
-        powerOrb.life -= dt;
-        if (powerOrb.life <= 0) powerOrb = null;
-      }
-      rings.forEach(r => { r.life -= dt; });
-      rings = rings.filter(r => r.life > 0);
-      particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
-      particles = particles.filter(p => p.life > 0);
-      popups.forEach(pp => { pp.y -= 26 * dt; pp.life -= dt; });
-      popups = popups.filter(pp => pp.life > 0);
       updateHud();
     }
-    drawScene(t);
+
+    drawScene();
     raf = requestAnimationFrame(loop);
   }
 
-  function end() {
-    run = false; paused = false; boostHeld = false;
-    sfx("crash"); sfx("gameover");
-    const record = save(score);
-    o.classList.remove("hidden");
-    o.innerHTML = `<div class="pixel-title small-title">${record ? "NEW RECORD!" : "GAME OVER"}</div>
-      <div class="final-score">${score}</div>
-      <div class="message-sub">LENGTH ${body.length}</div>
-      <button class="action-btn" id="sagain">PLAY AGAIN</button>`;
-    document.getElementById("sagain").onclick = start;
-  }
+  function drawScene() {
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#05081c";
+    ctx.fillRect(0, 0, W, H);
 
-  function setDir(d) {
-    if (paused) return;
-    const m = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, n = m[d];
-    const lastPlanned = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
-    if ((n[0] !== -lastPlanned[0] || n[1] !== -lastPlanned[1]) && (n[0] !== lastPlanned[0] || n[1] !== lastPlanned[1]) && dirQueue.length < 2) {
-      dirQueue.push(n);
+    // Cyber grid lines
+    ctx.fillStyle = phaseT > 0 ? "#241345" : "#0e1538";
+    for (let x = 0; x <= W; x += CELL) ctx.fillRect(x, 0, 1, H);
+    for (let y = 0; y <= H; y += CELL) ctx.fillRect(0, y, W, 1);
+
+    // Phase outer wall border cue
+    if (phaseT > 0) {
+      ctx.strokeStyle = "#c084fc";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+    }
+
+    // Food apple with subtle pulse aura
+    const fx = food.x * CELL, fy = food.y * CELL;
+    const pulsePad = Math.floor(animT * 5) % 2;
+    ctx.fillStyle = "#ff218c33";
+    ctx.fillRect(fx + 2 - pulsePad, fy + 3 - pulsePad, CELL - 4 + pulsePad * 2, CELL - 4 + pulsePad * 2);
+    ctx.fillStyle = "#ff218c";
+    ctx.fillRect(fx + 4, fy + 5, CELL - 8, CELL - 8);
+    ctx.fillStyle = "#8cf126";
+    ctx.fillRect(fx + 10, fy + 1, 5, 4);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(fx + 6, fy + 7, 4, 4);
+
+    // Special Orb
+    if (specialOrb) {
+      const sx = specialOrb.x * CELL + CELL / 2;
+      const sy = specialOrb.y * CELL + CELL / 2;
+      const col = specialOrb.kind === "phase" ? "#c084fc" : "#08d9ff";
+      ctx.fillStyle = col + "33";
+      ctx.fillRect(sx - 11, sy - 11, 22, 22);
+      ctx.fillStyle = col;
+      ctx.fillRect(sx - 8, sy - 8, 16, 16);
+      ctx.fillStyle = "#05081c";
+      ctx.font = '8px "Press Start 2P"';
+      ctx.textAlign = "center";
+      ctx.fillText(specialOrb.kind === "phase" ? "P" : "S", sx + 1, sy + 4);
+    }
+
+    // Snake Body
+    const buddy = getActiveBuddy();
+    const theme = MASCOT_THEMES[buddy];
+    const lv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
+
+    for (let i = snake.length - 1; i >= 1; i--) {
+      const seg = snake[i];
+      const pad = i === snake.length - 1 ? 5 : 3;
+      ctx.fillStyle = "#040614";
+      ctx.fillRect(seg.x * CELL + pad - 1, seg.y * CELL + pad - 1, CELL - pad * 2 + 2, CELL - pad * 2 + 2);
+      ctx.fillStyle = i % 2 === 0 ? theme.primary : theme.tail;
+      ctx.fillRect(seg.x * CELL + pad, seg.y * CELL + pad, CELL - pad * 2, CELL - pad * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fillRect(seg.x * CELL + pad + 2, seg.y * CELL + pad + 2, CELL - pad * 2 - 4, 3);
+    }
+
+    // Mascot Head
+    const hd = snake[0];
+    const hx = hd.x * CELL + CELL / 2;
+    const hy = hd.y * CELL + CELL / 2;
+    window.DHOL_CREW?.drawMascotSprite?.(ctx, buddy, lv, hx, hy, CELL + 4, animT * 1000, {
+      bobAmp: 0,
+      flipX: dir.x < 0
+    });
+
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    ctx.font = '7px "Silkscreen", monospace';
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#dfe5f4";
+    ctx.fillText(`${buddy.toUpperCase()} · LV${lv}`, W - 8, H - 7);
+    ctx.restore();
+
+    if (paused && run) {
+      ctx.fillStyle = "rgba(5,8,28,0.72)";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#ffd11a";
+      ctx.font = '18px "Press Start 2P"';
+      ctx.textAlign = "center";
+      ctx.fillText("PAUSED", W / 2, H / 2);
     }
   }
 
-  function onKeyDown(e) {
+  const onKeyDown = e => {
     if (isTyping(e)) return;
     const k = e.key.toLowerCase();
-    if (k === "p") { e.preventDefault(); togglePause(); return; }
-    if (k === "shift" || (k === " " && run)) {
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", " ", "shift", "p", "enter"].includes(k)) {
       e.preventDefault();
-      boostHeld = true;
-      return;
     }
-    const m = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" };
-    if (m[k]) {
-      e.preventDefault();
+    if (k === "p") togglePause();
+    else if ((k === "arrowup" || k === "w") && run) queueDir(0, -1);
+    else if ((k === "arrowdown" || k === "s") && run) queueDir(0, 1);
+    else if ((k === "arrowleft" || k === "a") && run) queueDir(-1, 0);
+    else if ((k === "arrowright" || k === "d") && run) queueDir(1, 0);
+    else if (k === " " || k === "shift") {
       if (!run) start();
-      setDir(m[k]);
-    } else if ((k === "enter" || k === " ") && !run) {
-      e.preventDefault();
-      start();
-    }
-  }
+      else turboHeld = true;
+    } else if (k === "enter" && !run) start();
+  };
 
-  function onKeyUp(e) {
+  const onKeyUp = e => {
     const k = e.key.toLowerCase();
-    if (k === "shift" || k === " ") boostHeld = false;
-  }
+    if (k === " " || k === "shift") turboHeld = false;
+  };
+
+  document.getElementById("snst").onclick = start;
+  pauseBtn.onclick = () => { pauseBtn.blur(); togglePause(); };
+  restartBtn.onclick = () => { restartBtn.blur(); start(); };
+
+  document.querySelectorAll("[data-sn]").forEach(b => {
+    const act = b.dataset.sn;
+    b.onpointerdown = () => {
+      if (!run) { start(); return; }
+      if (act === "up") queueDir(0, -1);
+      else if (act === "down") queueDir(0, 1);
+      else if (act === "left") queueDir(-1, 0);
+      else if (act === "right") queueDir(1, 0);
+      else if (act === "turbo") turboHeld = true;
+    };
+    if (act === "turbo") {
+      b.onpointerup = () => { turboHeld = false; };
+      b.onpointercancel = () => { turboHeld = false; };
+      b.onpointerleave = () => { turboHeld = false; };
+    }
+  });
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
-  document.querySelectorAll(".touch button").forEach(b => b.onclick = () => { if (!run) start(); setDir(b.dataset.d); });
-  boostBtn.onpointerdown = () => { if (run) boostHeld = true; };
-  boostBtn.onpointerup = () => { boostHeld = false; };
-  boostBtn.onpointercancel = () => { boostHeld = false; };
-  boostBtn.onpointerleave = () => { boostHeld = false; };
-  pauseBtn.onclick = togglePause;
-  document.getElementById("sn").onclick = start;
 
-  initBoard();
+  initState();
   last = performance.now();
   raf = requestAnimationFrame(loop);
 

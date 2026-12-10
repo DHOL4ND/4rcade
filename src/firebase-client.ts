@@ -111,7 +111,18 @@ async function testConnection(): Promise<void> {
 }
 void testConnection();
 
-const VALID_BUDDIES = new Set(["bit", "glow", "spark", "rex", "nova", "void"]);
+const VALID_BUDDIES = new Set([
+  "bit",
+  "glow",
+  "spark",
+  "rex",
+  "nova",
+  "void",
+  "panda",
+  "werewolf",
+  "rabbit",
+  "skull"
+]);
 const VALID_GAMES = [
   "neon",
   "break-void",
@@ -123,7 +134,8 @@ const VALID_GAMES = [
   "bubble",
   "croak",
   "color",
-  "forest"
+  "forest",
+  "starshield"
 ];
 
 export const RANK_TIERS = [
@@ -169,6 +181,9 @@ export interface LocalSyncPayload {
   gamesPlayed: number;
   topGame: string;
   topScore: number;
+  streakCount?: number;
+  bestStreak?: number;
+  lastStreakDate?: string;
 }
 
 function sanitizeDisplayName(user: User): string {
@@ -188,7 +203,7 @@ function sanitizePayload(uid: string, user: User, state: LocalSyncPayload) {
     ? state.unlocked.filter((id) => VALID_BUDDIES.has(id))
     : ["bit"];
   if (!unlockedRaw.includes("bit")) unlockedRaw.unshift("bit");
-  const unlocked = [...new Set(unlockedRaw)].slice(0, 6);
+  const unlocked = [...new Set(unlockedRaw)].slice(0, 10);
 
   const xpMap: Record<string, number> = {};
   for (const b of VALID_BUDDIES) {
@@ -218,6 +233,10 @@ function sanitizePayload(uid: string, user: User, state: LocalSyncPayload) {
   const rankTier = getRankInfo(totalScore).tier.slice(0, 32);
   const coins = Math.max(0, Math.min(10000000, Math.floor(Number(state.coins) || 0)));
   const buddyLevel = Math.max(1, Math.min(5, Math.floor(Number(state.buddyLevel) || 1)));
+  const streakCount = Math.max(0, Math.min(100000, Math.floor(Number(state.streakCount) || 0)));
+  const bestStreak = Math.max(streakCount, Math.min(100000, Math.floor(Number(state.bestStreak) || 0)));
+  const rawStreakDate = typeof state.lastStreakDate === "string" ? state.lastStreakDate.trim() : "";
+  const lastStreakDate = /^\d{4}-\d{2}-\d{2}$/.test(rawStreakDate) ? rawStreakDate : "";
 
   return {
     uid,
@@ -230,10 +249,13 @@ function sanitizePayload(uid: string, user: User, state: LocalSyncPayload) {
     xpMap,
     scores,
     totalScore: Math.min(100000000, totalScore),
-    gamesPlayed: Math.min(11, gamesPlayed),
+    gamesPlayed: Math.min(12, gamesPlayed),
     rankTier,
     topGame: topGame || "NONE",
-    topScore
+    topScore,
+    streakCount,
+    bestStreak,
+    lastStreakDate
   };
 }
 
@@ -362,80 +384,91 @@ async function loadUserProfile(uid: string) {
   }
 }
 
-async function writeProfileToCloud(state: LocalSyncPayload) {
-  const user = auth.currentUser;
-  if (!user || !user.emailVerified) return null;
-  const uid = user.uid;
-  const clean = sanitizePayload(uid, user, state);
+let profileWriteQueue: Promise<unknown> = Promise.resolve();
 
-  syncStatus = "syncing";
-  emitAuthChange();
+function writeProfileToCloud(state: LocalSyncPayload) {
+  const run = async () => {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) return null;
+    const uid = user.uid;
+    const clean = sanitizePayload(uid, user, state);
 
-  const userPath = `users/${uid}`;
-  const lbPath = `leaderboard/${uid}`;
+    syncStatus = "syncing";
+    emitAuthChange();
 
-  try {
-    if (!lastKnownCreatedAt) {
-      const existingSnap = await getDoc(doc(db, "users", uid));
-      if (existingSnap.exists()) {
-        lastKnownCreatedAt = existingSnap.data().createdAt || null;
-      }
-    }
-
-    const userDocPayload: Record<string, unknown> = {
-      uid: clean.uid,
-      displayName: clean.displayName,
-      photoURL: clean.photoURL,
-      activeBuddy: clean.activeBuddy,
-      coins: clean.coins,
-      unlocked: clean.unlocked,
-      xpMap: clean.xpMap,
-      scores: clean.scores,
-      totalScore: clean.totalScore,
-      gamesPlayed: clean.gamesPlayed,
-      rankTier: clean.rankTier,
-      createdAt: lastKnownCreatedAt || serverTimestamp(),
-      updatedAt: serverTimestamp()
-    };
+    const userPath = `users/${uid}`;
+    const lbPath = `leaderboard/${uid}`;
 
     try {
-      await setDoc(doc(db, "users", uid), userDocPayload);
       if (!lastKnownCreatedAt) {
-        const fresh = await getDoc(doc(db, "users", uid));
-        if (fresh.exists()) lastKnownCreatedAt = fresh.data().createdAt || null;
+        const existingSnap = await getDoc(doc(db, "users", uid));
+        if (existingSnap.exists()) {
+          lastKnownCreatedAt = existingSnap.data().createdAt || null;
+        }
       }
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, userPath);
+
+      const userDocPayload: Record<string, unknown> = {
+        uid: clean.uid,
+        displayName: clean.displayName,
+        photoURL: clean.photoURL,
+        activeBuddy: clean.activeBuddy,
+        coins: clean.coins,
+        unlocked: clean.unlocked,
+        xpMap: clean.xpMap,
+        scores: clean.scores,
+        totalScore: clean.totalScore,
+        gamesPlayed: clean.gamesPlayed,
+        rankTier: clean.rankTier,
+        streakCount: clean.streakCount,
+        bestStreak: clean.bestStreak,
+        lastStreakDate: clean.lastStreakDate,
+        createdAt: lastKnownCreatedAt || serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+
+      try {
+        await setDoc(doc(db, "users", uid), userDocPayload);
+        if (!lastKnownCreatedAt) {
+          const fresh = await getDoc(doc(db, "users", uid));
+          if (fresh.exists()) lastKnownCreatedAt = fresh.data().createdAt || null;
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, userPath);
+      }
+
+      const lbPayload: Record<string, unknown> = {
+        uid: clean.uid,
+        displayName: clean.displayName,
+        photoURL: clean.photoURL,
+        activeBuddy: clean.activeBuddy,
+        buddyLevel: clean.buddyLevel,
+        totalScore: clean.totalScore,
+        gamesPlayed: clean.gamesPlayed,
+        rankTier: clean.rankTier,
+        topGame: clean.topGame,
+        topScore: clean.topScore,
+        updatedAt: serverTimestamp()
+      };
+
+      try {
+        await setDoc(doc(db, "leaderboard", uid), lbPayload);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, lbPath);
+      }
+
+      syncStatus = "saved";
+      emitAuthChange();
+      return clean;
+    } catch (err) {
+      syncStatus = "error";
+      emitAuthChange();
+      throw err;
     }
+  };
 
-    const lbPayload: Record<string, unknown> = {
-      uid: clean.uid,
-      displayName: clean.displayName,
-      photoURL: clean.photoURL,
-      activeBuddy: clean.activeBuddy,
-      buddyLevel: clean.buddyLevel,
-      totalScore: clean.totalScore,
-      gamesPlayed: clean.gamesPlayed,
-      rankTier: clean.rankTier,
-      topGame: clean.topGame,
-      topScore: clean.topScore,
-      updatedAt: serverTimestamp()
-    };
-
-    try {
-      await setDoc(doc(db, "leaderboard", uid), lbPayload);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, lbPath);
-    }
-
-    syncStatus = "saved";
-    emitAuthChange();
-    return clean;
-  } catch (err) {
-    syncStatus = "error";
-    emitAuthChange();
-    throw err;
-  }
+  const next = profileWriteQueue.then(run, run);
+  profileWriteQueue = next.catch(() => {});
+  return next;
 }
 
 function scheduleSync(stateProvider: () => LocalSyncPayload, immediate = false) {

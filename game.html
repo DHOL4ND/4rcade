@@ -1,11 +1,94 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="theme-color" content="#070a20"><meta name="description" content="DHØL ARCADE — a collection of small browser games."><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DHØL ARCADE — Play</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="game.css"><script>try{var d=document.documentElement,t=localStorage.getItem("dhol_theme"),s=localStorage.getItem("dhol_scanlines"),b=localStorage.getItem("dhol_buddy");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="off")d.dataset.scanlines="off";if(b==="bit"||b==="glow"||b==="spark"||b==="rex"||b==="nova"||b==="void")d.dataset.buddy=b;}catch(e){}</script></head>
-<body><div class="scanlines"></div><div class="pixel-field" aria-hidden="true"></div><header class="header"><a class="logo" href="index.html"><span class="logo-mark">D</span><span>DHØL <b>ARCADE</b></span></a><nav><a href="index.html">HOME</a><a class="active" href="games.html">GAMES</a><a href="index.html#crew">CREW</a><a href="index.html#ranks">RANKS</a><a href="index.html#mabar">MABAR</a></nav><form class="header-search" role="search" action="games.html" method="get"><label class="sr-only" for="game-search">Search games by title or genre</label><input id="game-search" name="q" type="search" placeholder="SEARCH TITLE / GENRE..." autocomplete="off" spellcheck="false"><button class="search-clear" type="button" aria-label="Clear search" hidden>×</button><div class="search-results" id="search-results" hidden></div></form><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light neon theme" aria-pressed="false">☀ LIGHT</button><button class="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></header>
-<main class="game-page"><a class="back" href="games.html">← BACK TO GAMES</a><div class="game-heading"><div><span class="label">DHØL / PLAYABLE</span><h1 id="title">GAME</h1><p id="desc"></p></div><div class="heading-meta"><button class="mabar-toggle" id="mabar-toggle" type="button" title="Main Bareng (Multiplayer Room)">⚔ MABAR</button><button class="focus-toggle" id="focus-toggle" type="button" aria-pressed="false" title="Focus Fullscreen Mode (F)">⛶ FOCUS FULL</button><button class="sfx-toggle" id="sfx-toggle" type="button" aria-pressed="true">🔊 SFX ON</button><div class="scorebox">HIGH SCORE <b id="high">0</b></div></div></div><div class="cabinet"><div id="mount"></div></div><div class="controls" id="controls"></div></main><footer><span>© 2026 DHØL ARCADE · v1.2.1</span><strong>GAME ON.</strong><a href="games.html">← BACK TO GAMES</a></footer><script>
-const field=document.querySelector(".pixel-field");
-if(field){for(let i=0;i<18;i++){const p=document.createElement("i");p.style.left=Math.random()*100+"%";p.style.top=Math.random()*100+"%";p.style.animationDelay=(-Math.random()*9)+"s";p.style.animationDuration=(6+Math.random()*7)+"s";field.appendChild(p)}}
-</script><script>document.addEventListener("keydown",e=>{if(e.key==="Escape"){const modal=document.getElementById("dhol-modal-backdrop");if((modal&&!modal.hidden)||document.documentElement.dataset.focusMode==="on")return;if(!document.activeElement?.closest(".header-search"))location.href="games.html"}});</script><script src="sfx.js"></script><script type="module" src="firebase-client.js"></script><script src="crew.js"></script><script type="module" src="game.js"></script><script src="app.js"></script></body></html>
+<html lang="en" data-buddy="bit" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arcade Cabinet — DHØL ARCADE</title>
+  <meta name="description" content="Play retro-pixel arcade games in DHØL ARCADE with full-viewport presentation, mascot evolution bonuses, and Mabar multiplayer.">
+  <meta property="og:title" content="DHØL ARCADE — Play Cabinet">
+  <meta property="og:description" content="Play retro-pixel arcade games in DHØL ARCADE with full-viewport presentation, mascot evolution bonuses, and Mabar multiplayer.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="game.css">
+  <script>
+    (() => {
+      try {
+        const valid = ["bit", "glow", "spark", "rex", "nova", "void", "panda", "werewolf", "rabbit", "skull"];
+        const b = localStorage.getItem("dhol_buddy");
+        if (b && valid.includes(b)) document.documentElement.dataset.buddy = b;
+        const t = localStorage.getItem("dhol_theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="gs-shell" id="gs-shell" data-state="TITLE_MENU">
+    <!-- Full-Viewport Title Screen -->
+    <section class="gs-title-screen" aria-label="Game Title Screen">
+      <div class="gs-keyart-wrap">
+        <img class="gs-keyart-img" id="gs-keyart-img" alt="Arcade Game Key Art" referrerpolicy="no-referrer" hidden>
+        <canvas class="gs-backdrop-canvas" id="gs-backdrop-canvas"></canvas>
+        <div class="gs-keyart-scrim"></div>
+      </div>
+
+      <div class="gs-title-top">
+        <a class="gs-exit-link" href="games.html">← ARCADE</a>
+        <div class="gs-title-top-right">
+          <button class="gs-title-util" id="gs-title-mabar" type="button">⚔ MABAR</button>
+          <button class="gs-title-util" id="gs-title-mute" type="button">AUDIO ON</button>
+        </div>
+      </div>
+
+      <div class="gs-title-body">
+        <div class="gs-title-lockup">
+          <div id="gs-emblem-slot"></div>
+          <p class="gs-title-kicker" id="gs-title-kicker">DHØL ARCADE</p>
+          <h1 id="gs-title-lockup">LOADING<span>ARCADE</span></h1>
+          <p class="gs-title-best" id="gs-title-best" hidden></p>
+        </div>
+
+        <button class="gs-start-cta" id="gs-start-btn" type="button">START GAME</button>
+        <p class="gs-control-hint" id="gs-control-hint">Arrow Keys / WASD Move · Space Action · P Pause</p>
+      </div>
+    </section>
+
+    <!-- Full-Viewport Active Play Stage -->
+    <section class="gs-play-stage" aria-label="Active Game Cabinet">
+      <div class="gs-play-top">
+        <div class="gs-play-left">
+          <h2 class="gs-play-title" id="title">ARCADE</h2>
+          <div class="gs-play-best">BEST <b id="high">0</b></div>
+        </div>
+        <div class="gs-play-actions">
+          <button class="gs-play-btn mabar" id="mabar-toggle" type="button">⚔ MABAR</button>
+          <button class="gs-play-btn" id="sfx-toggle" type="button">🔊 SFX ON</button>
+          <button class="gs-play-btn" id="gs-fullscreen-btn" type="button">[ ] FULL</button>
+          <button class="gs-play-btn" id="gs-back-title" type="button">TITLE</button>
+          <a class="gs-play-btn exit" href="games.html">← ARCADE</a>
+        </div>
+      </div>
+
+      <div id="mabar-battle-mount"></div>
+
+      <div class="cabinet">
+        <div id="mount"></div>
+      </div>
+
+      <p id="desc" hidden></p>
+      <div id="controls" hidden></div>
+      <div class="cabinet-buddy" id="cabinet-buddy" hidden></div>
+    </section>
+  </div>
+
+  <div class="dhol-modal-backdrop" id="dhol-modal-backdrop" hidden></div>
+
+  <script src="sfx.js"></script>
+  <script src="mascots-extra.js"></script>
+  <script src="crew.js"></script>
+  <script type="module" src="game.js"></script>
+  <script type="module" src="firebase-client.js"></script>
+</body>
+</html>

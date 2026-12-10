@@ -94,6 +94,7 @@ function forest() {
 
   const canvas = document.getElementById("fcv");
   const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
   const overlay = document.getElementById("fo");
   const stEl = document.getElementById("fst");
   const gmEl = document.getElementById("fgm");
@@ -176,7 +177,11 @@ function forest() {
     spark: { primary: "#8cf126", aura: "rgba(140, 241, 38, 0.26)", dashRgb: "140, 241, 38", label: "SPARK" },
     rex: { primary: "#ff9e18", aura: "rgba(255, 158, 24, 0.26)", dashRgb: "255, 158, 24", label: "REX" },
     nova: { primary: "#ffd11a", aura: "rgba(255, 209, 26, 0.28)", dashRgb: "255, 209, 26", label: "NOVA" },
-    void: { primary: "#a855f7", aura: "rgba(168, 85, 247, 0.28)", dashRgb: "168, 85, 247", label: "VOID" }
+    void: { primary: "#a855f7", aura: "rgba(168, 85, 247, 0.28)", dashRgb: "168, 85, 247", label: "VOID" },
+    panda: { primary: "#22c55e", aura: "rgba(34, 197, 94, 0.28)", dashRgb: "34, 197, 94", label: "PANDA" },
+    werewolf: { primary: "#ef4444", aura: "rgba(239, 68, 68, 0.28)", dashRgb: "239, 68, 68", label: "WEREWOLF" },
+    rabbit: { primary: "#f472b6", aura: "rgba(244, 114, 182, 0.28)", dashRgb: "244, 114, 182", label: "RABBIT" },
+    skull: { primary: "#2dd4bf", aura: "rgba(45, 212, 191, 0.30)", dashRgb: "45, 212, 191", label: "SKULL" }
   };
 
   function getActiveBuddy() {
@@ -185,6 +190,20 @@ function forest() {
       return MASCOT_THEMES[b] ? b : "bit";
     } catch {
       return "bit";
+    }
+  }
+
+  function pxRing(cx, cy, r, col, px = 2, dashed = false, rot = 0) {
+    if (window.DHOL_CREW?.drawPixelRing) {
+      window.DHOL_CREW.drawPixelRing(ctx, cx, cy, r, col, px, dashed, rot);
+      return;
+    }
+    const seg = Math.max(12, Math.round(r * 0.9));
+    ctx.fillStyle = col;
+    for (let i = 0; i < seg; i++) {
+      if (dashed && i % 2 === 1) continue;
+      const a = rot + (i * Math.PI * 2) / seg;
+      ctx.fillRect(Math.round(cx + Math.cos(a) * r - px / 2), Math.round(cy + Math.sin(a) * r - px / 2), px, px);
     }
   }
 
@@ -806,548 +825,284 @@ function forest() {
 
   function drawGame() {
     ctx.save();
+    ctx.imageSmoothingEnabled = false;
     if (shake > 0) {
-      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      ctx.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake));
     }
 
-    // Deep forest floor backdrop
-    const bgGrad = ctx.createRadialGradient(SIZE * 0.5, SIZE * 0.45, 20, SIZE * 0.5, SIZE * 0.5, SIZE * 0.72);
-    bgGrad.addColorStop(0, "#123426");
-    bgGrad.addColorStop(0.65, "#0a1c1d");
-    bgGrad.addColorStop(1, "#050b18");
-    ctx.fillStyle = bgGrad;
+    // Banded 16-bit pixel forest floor backdrop
+    ctx.fillStyle = "#050b18";
     ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.fillStyle = "#0a1c1d";
+    ctx.fillRect(24, 24, SIZE - 48, SIZE - 48);
+    ctx.fillStyle = "#102b22";
+    ctx.fillRect(68, 64, SIZE - 136, SIZE - 136);
 
-    // Draw forest tile grid
+    // Draw 16-bit forest tile grid
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
-        const px = x * cell;
-        const py = y * cell;
+        const px = Math.round(x * cell);
+        const py = Math.round(y * cell);
+        const cw = Math.round(cell);
         const k = kOf(x, y);
         const isWall = walls.has(k);
         const checker = (x + y) % 2 === 0;
 
         if (isWall) {
-          ctx.fillStyle = "#190e2c";
-          ctx.fillRect(px + 2, py + 2, cell - 4, cell - 4);
-          ctx.strokeStyle = "#562573";
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(px + 2.5, py + 2.5, cell - 5, cell - 5);
+          // Stepped pixel bramble block
+          ctx.fillStyle = "#140924";
+          ctx.fillRect(px + 2, py + 2, cw - 4, cw - 4);
+          ctx.fillStyle = "#2b1245";
+          ctx.fillRect(px + 4, py + 4, cw - 8, cw - 8);
+          ctx.fillStyle = "#562573";
+          ctx.fillRect(px + 2, py + 2, cw - 4, 2);
+          ctx.fillRect(px + 2, py + cw - 4, cw - 4, 2);
+          ctx.fillRect(px + 2, py + 2, 2, cw - 4);
+          ctx.fillRect(px + cw - 4, py + 2, 2, cw - 4);
 
-          // Glowing bramble thorn cross-spikes
-          const cx = px + cell / 2;
-          const cy = py + cell / 2;
-          const r = cell * 0.28;
-          ctx.strokeStyle = "#ff218c";
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r);
-          ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r);
-          ctx.moveTo(cx, cy - r * 1.15); ctx.lineTo(cx, cy + r * 1.15);
-          ctx.moveTo(cx - r * 1.15, cy); ctx.lineTo(cx + r * 1.15, cy);
-          ctx.stroke();
-
-          ctx.fillStyle = "#ff5ca8";
-          ctx.beginPath();
-          ctx.arc(cx, cy, cell * 0.08, 0, Math.PI * 2);
-          ctx.fill();
+          // Pixel bramble cross spikes
+          const cx = Math.round(px + cw / 2);
+          const cy = Math.round(py + cw / 2);
+          const r = Math.round(cw * 0.28);
+          ctx.fillStyle = "#ff218c";
+          for (let d = -r; d <= r; d += 3) {
+            ctx.fillRect(cx + d - 1, cy + d - 1, 3, 3);
+            ctx.fillRect(cx + d - 1, cy - d - 1, 3, 3);
+          }
+          ctx.fillRect(cx - 2, cy - r - 2, 4, (r + 2) * 2);
+          ctx.fillRect(cx - r - 2, cy - 2, (r + 2) * 2, 4);
+          ctx.fillStyle = "#ffd1e8";
+          ctx.fillRect(cx - 3, cy - 3, 6, 6);
         } else {
           ctx.fillStyle = checker ? "#0e261f" : "#0b1f1c";
-          ctx.fillRect(px + 2, py + 2, cell - 4, cell - 4);
-          ctx.strokeStyle = "#1b3d30";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(px + 2.5, py + 2.5, cell - 5, cell - 5);
+          ctx.fillRect(px + 2, py + 2, cw - 4, cw - 4);
+          ctx.fillStyle = "#193b2f";
+          ctx.fillRect(px + 2, py + 2, cw - 4, 2);
+          ctx.fillRect(px + 2, py + 2, 2, cw - 4);
+          ctx.fillStyle = "#061411";
+          ctx.fillRect(px + 2, py + cw - 4, cw - 4, 2);
+          ctx.fillRect(px + cw - 4, py + 2, 2, cw - 4);
 
-          // Subtle grass tufts
-          ctx.fillStyle = "#1c4a35";
-          ctx.fillRect(px + cell * 0.2, py + cell * 0.72, 2, 5);
-          ctx.fillRect(px + cell * 0.75, py + cell * 0.24, 2, 4);
+          // Pixel grass clusters
+          ctx.fillStyle = "#22573c";
+          ctx.fillRect(px + Math.round(cw * 0.2), py + Math.round(cw * 0.72), 2, 5);
+          ctx.fillRect(px + Math.round(cw * 0.2) + 3, py + Math.round(cw * 0.74), 2, 4);
+          ctx.fillRect(px + Math.round(cw * 0.74), py + Math.round(cw * 0.22), 2, 4);
+          ctx.fillRect(px + Math.round(cw * 0.74) - 3, py + Math.round(cw * 0.25), 2, 3);
         }
       }
     }
 
-    // Auto-path breadcrumbs
+    // Auto-path pixel breadcrumbs
     if (autoPath.length) {
-      ctx.fillStyle = "rgba(8, 217, 255, 0.45)";
+      ctx.fillStyle = "rgba(8, 217, 255, 0.55)";
       for (const [ax, ay] of autoPath) {
-        ctx.beginPath();
-        ctx.arc((ax + 0.5) * cell, (ay + 0.5) * cell, 3.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(Math.round((ax + 0.5) * cell - 3), Math.round((ay + 0.5) * cell - 3), 6, 6);
       }
     }
 
-    // Ancient Exit Portal
+    // Ancient Exit Portal (pixel vortex gate)
     {
-      const ex = (exit.x + 0.5) * cell;
-      const ey = (exit.y + 0.5) * cell;
-      const pr = cell * 0.34;
-      ctx.save();
-      ctx.translate(ex, ey);
+      const ex = Math.round((exit.x + 0.5) * cell);
+      const ey = Math.round((exit.y + 0.5) * cell);
+      const pr = Math.round(cell * 0.34);
       if (portalAwake) {
-        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, pr * 1.45);
-        g.addColorStop(0, "rgba(196, 108, 255, 0.85)");
-        g.addColorStop(0.55, "rgba(8, 217, 255, 0.35)");
-        g.addColorStop(1, "transparent");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, pr * 1.45, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.rotate(globalTime * 2.8);
-        ctx.strokeStyle = "#08d9ff";
-        ctx.lineWidth = 3;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        ctx.arc(0, 0, pr, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.rotate(-globalTime * 4.5);
-        ctx.strokeStyle = "#c46cff";
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(-pr * 0.52, -pr * 0.52, pr * 1.04, pr * 1.04);
+        ctx.fillStyle = "rgba(196, 108, 255, 0.22)";
+        ctx.fillRect(ex - pr, ey - pr, pr * 2, pr * 2);
+        pxRing(ex, ey, pr, "#08d9ff", 3, true, globalTime * 3);
+        pxRing(ex, ey, Math.round(pr * 0.68), "#c46cff", 3, true, -globalTime * 4.5);
+        const core = Math.round(6 + Math.sin(globalTime * 8) * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(ex - Math.round(core / 2), ey - Math.round(core / 2), core, core);
       } else {
-        ctx.strokeStyle = "#5c3485";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.arc(0, 0, pr * 0.85, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        pxRing(ex, ey, Math.round(pr * 0.85), "#6f3ea1", 2, true, globalTime * 0.7);
         ctx.fillStyle = "#8d63b8";
-        ctx.font = `bold ${Math.round(cell * 0.2)}px "DM Mono", monospace`;
+        ctx.font = `bold ${Math.round(cell * 0.2)}px "Silkscreen", monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         const left = gemGoal - gems.filter(g => g.got).length;
-        ctx.fillText(`${left}`, 0, 1);
+        ctx.fillText(`${left}`, ex, ey + 1);
       }
-      ctx.restore();
     }
 
-    // Hourglass Pickup
+    // Hourglass Pixel Pickup
     if (clockItem && !clockItem.got) {
-      const cx = (clockItem.x + 0.5) * cell;
-      const cy = (clockItem.y + 0.5) * cell + Math.sin(globalTime * 4) * 2.5;
-      const s = cell * 0.2;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.fillStyle = "rgba(255, 209, 26, 0.22)";
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 1.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#ffd11a";
+      const cx = Math.round((clockItem.x + 0.5) * cell);
+      const cy = Math.round((clockItem.y + 0.5) * cell + Math.sin(globalTime * 4) * 2.5);
+      ctx.fillStyle = "rgba(255, 209, 26, 0.2)";
+      ctx.fillRect(cx - 12, cy - 12, 24, 24);
       ctx.fillStyle = "#ffd11a";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.75, -s); ctx.lineTo(s * 0.75, -s); ctx.lineTo(0, 0); ctx.closePath();
-      ctx.moveTo(-s * 0.75, s); ctx.lineTo(s * 0.75, s); ctx.lineTo(0, 0); ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      ctx.fillRect(cx - 8, cy - 10, 16, 3);
+      ctx.fillRect(cx - 8, cy + 7, 16, 3);
+      ctx.fillStyle = "#fff199";
+      ctx.fillRect(cx - 6, cy - 7, 12, 4);
+      ctx.fillRect(cx - 3, cy - 3, 6, 3);
+      ctx.fillRect(cx - 3, cy + 1, 6, 3);
+      ctx.fillRect(cx - 6, cy + 4, 12, 3);
     }
 
-    // Spirit Shield Pickup
+    // Spirit Shield Pixel Pickup
     if (shieldItem && !shieldItem.got) {
-      const sx = (shieldItem.x + 0.5) * cell;
-      const sy = (shieldItem.y + 0.5) * cell + Math.sin(globalTime * 4.2 + 1) * 2.5;
-      const r = cell * 0.22;
-      ctx.save();
-      ctx.translate(sx, sy);
+      const sx = Math.round((shieldItem.x + 0.5) * cell);
+      const sy = Math.round((shieldItem.y + 0.5) * cell + Math.sin(globalTime * 4.2 + 1) * 2.5);
       ctx.fillStyle = "rgba(8, 217, 255, 0.2)";
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(sx - 13, sy - 13, 26, 26);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(sx - 9, sy - 9, 18, 12);
+      ctx.fillRect(sx - 6, sy + 3, 12, 5);
+      ctx.fillRect(sx - 3, sy + 8, 6, 3);
       ctx.fillStyle = "#08d9ff";
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(0, -r);
-      ctx.lineTo(r * 0.9, -r * 0.45);
-      ctx.lineTo(r * 0.7, r * 0.55);
-      ctx.lineTo(0, r * 1.05);
-      ctx.lineTo(-r * 0.7, r * 0.55);
-      ctx.lineTo(-r * 0.9, -r * 0.45);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      ctx.fillRect(sx - 7, sy - 7, 14, 10);
+      ctx.fillRect(sx - 4, sy + 3, 8, 4);
+      ctx.fillRect(sx - 2, sy + 7, 4, 2);
+      ctx.fillStyle = "#aef6ff";
+      ctx.fillRect(sx - 5, sy - 5, 4, 4);
     }
 
-    // Golden Relic Bonus
+    // Golden Relic Pixel Bonus
     if (relicItem) {
-      const rx = (relicItem.x + 0.5) * cell;
-      const ry = (relicItem.y + 0.5) * cell + Math.sin(globalTime * 5) * 3;
-      const r = cell * 0.24;
-      ctx.save();
-      ctx.translate(rx, ry);
-      // Countdown ring
-      ctx.strokeStyle = "#ffd11a";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (relicItem.life / relicItem.maxLife));
-      ctx.stroke();
-      // Star shape
+      const rx = Math.round((relicItem.x + 0.5) * cell);
+      const ry = Math.round((relicItem.y + 0.5) * cell + Math.sin(globalTime * 5) * 3);
+      const r = Math.round(cell * 0.26);
+      const totalSeg = 16;
+      const litSeg = Math.ceil(totalSeg * (relicItem.life / relicItem.maxLife));
       ctx.fillStyle = "#ffd11a";
-      ctx.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const ang = (i * Math.PI) / 5 - Math.PI / 2;
-        const rad = i % 2 === 0 ? r : r * 0.45;
-        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
-        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      for (let i = 0; i < litSeg; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / totalSeg;
+        ctx.fillRect(Math.round(rx + Math.cos(a) * r * 1.45) - 1, Math.round(ry + Math.sin(a) * r * 1.45) - 1, 3, 3);
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      // Pixel star crest
+      ctx.fillStyle = "#ffd11a";
+      ctx.fillRect(rx - 3, ry - 10, 6, 20);
+      ctx.fillRect(rx - 10, ry - 3, 20, 6);
+      ctx.fillRect(rx - 6, ry - 6, 12, 12);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(rx - 2, ry - 2, 4, 4);
     }
 
-    // Emerald Gems
+    // Emerald Pixel Gems
     for (const gem of gems) {
       if (gem.got) continue;
-      const gx = (gem.x + 0.5) * cell;
-      const gy = (gem.y + 0.5) * cell + Math.sin(globalTime * 3.8 + gem.phase) * 2.5;
-      const r = cell * 0.25;
+      const gx = Math.round((gem.x + 0.5) * cell);
+      const gy = Math.round((gem.y + 0.5) * cell + Math.sin(globalTime * 3.8 + gem.phase) * 2.5);
+      ctx.fillStyle = "rgba(140, 241, 38, 0.22)";
+      ctx.fillRect(gx - 12, gy - 12, 24, 24);
 
-      const glow = ctx.createRadialGradient(gx, gy, 2, gx, gy, r * 1.7);
-      glow.addColorStop(0, "rgba(140, 241, 38, 0.36)");
-      glow.addColorStop(1, "transparent");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(gx, gy, r * 1.7, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.save();
-      ctx.translate(gx, gy);
+      // Stepped pixel diamond
+      ctx.fillStyle = "#48990b";
+      ctx.fillRect(gx - 3, gy - 12, 6, 24);
+      ctx.fillRect(gx - 7, gy - 8, 14, 16);
+      ctx.fillRect(gx - 11, gy - 4, 22, 8);
       ctx.fillStyle = "#8cf126";
-      ctx.beginPath();
-      ctx.moveTo(0, -r);
-      ctx.lineTo(r * 0.78, 0);
-      ctx.lineTo(0, r);
-      ctx.lineTo(-r * 0.78, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = "#e6ffbf";
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 0.65);
-      ctx.lineTo(r * 0.38, 0);
-      ctx.lineTo(0, r * 0.25);
-      ctx.lineTo(-r * 0.38, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      ctx.fillRect(gx - 2, gy - 10, 4, 20);
+      ctx.fillRect(gx - 6, gy - 6, 12, 12);
+      ctx.fillRect(gx - 9, gy - 3, 18, 6);
+      ctx.fillStyle = "#eaffcc";
+      ctx.fillRect(gx - 4, gy - 5, 4, 4);
     }
 
-    // Dash Afterimages
+    // Dash Pixel Afterimages
     for (const a of afterimages) {
-      const alpha = Math.max(0, a.life / 0.34) * 0.45;
+      const alpha = Math.max(0, a.life / 0.34) * 0.5;
+      const ax = Math.round((a.x + 0.5) * cell);
+      const ay = Math.round((a.y + 0.5) * cell);
+      const sz = Math.round(cell * 0.44);
       ctx.fillStyle = `rgba(${a.rgb || "8, 217, 255"}, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc((a.x + 0.5) * cell, (a.y + 0.5) * cell, cell * 0.24, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(ax - Math.round(sz / 2), ay - Math.round(sz / 2), sz, sz);
     }
 
-    // Patrolling Shadow Wisps
+    // Patrolling Pixel Shadow Wisps
     for (const w of wisps) {
-      const wx = (w.vx + 0.5) * cell;
-      const wy = (w.vy + 0.5) * cell;
-      const r = cell * 0.25;
+      const wx = Math.round((w.vx + 0.5) * cell);
+      const wy = Math.round((w.vy + 0.5) * cell + Math.sin(globalTime * 6) * 2);
+      const r = Math.round(cell * 0.24);
 
-      // Telegraph next tile
       if (typeof w.nextGx === "number" && (w.nextGx !== w.gx || w.nextGy !== w.gy)) {
-        ctx.strokeStyle = "rgba(255, 158, 24, 0.42)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc((w.nextGx + 0.5) * cell, (w.nextGy + 0.5) * cell, cell * 0.14, 0, Math.PI * 2);
-        ctx.stroke();
+        const tx = Math.round((w.nextGx + 0.5) * cell);
+        const ty = Math.round((w.nextGy + 0.5) * cell);
+        ctx.strokeStyle = "rgba(255, 158, 24, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tx - 8, ty - 8, 16, 16);
       }
 
-      const wg = ctx.createRadialGradient(wx, wy, 2, wx, wy, r * 1.7);
-      wg.addColorStop(0, "rgba(255, 33, 140, 0.55)");
-      wg.addColorStop(1, "transparent");
-      ctx.fillStyle = wg;
-      ctx.beginPath();
-      ctx.arc(wx, wy, r * 1.7, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.fillStyle = "rgba(255, 33, 140, 0.24)";
+      ctx.fillRect(wx - r - 4, wy - r - 4, (r + 4) * 2, (r + 4) * 2);
       ctx.fillStyle = "#ff218c";
-      ctx.beginPath();
-      ctx.arc(wx, wy + Math.sin(globalTime * 6) * 2, r, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.fillRect(wx - r, wy - r + 2, r * 2, r * 2 - 4);
+      ctx.fillRect(wx - r + 3, wy - r - 2, r * 2 - 6, r * 2);
+      ctx.fillStyle = "#94084c";
+      ctx.fillRect(wx - r + 2, wy + r - 3, 4, 4);
+      ctx.fillRect(wx + r - 6, wy + r - 3, 4, 4);
       ctx.fillStyle = "#ffd11a";
-      ctx.fillRect(wx - r * 0.42, wy - 2, 4, 4);
-      ctx.fillRect(wx + r * 0.16, wy - 2, 4, 4);
+      ctx.fillRect(wx - 6, wy - 3, 4, 4);
+      ctx.fillRect(wx + 2, wy - 3, 4, 4);
     }
 
-    // Active Mascot Player Sprite + Lantern Aura
+    // Active Mascot Player Sprite + Pixel Lantern Aura
     {
       const buddy = getActiveBuddy();
       const theme = MASCOT_THEMES[buddy];
-      const px = (player.vx + 0.5) * cell;
-      const py = (player.vy + 0.5) * cell;
+      const px = Math.round((player.vx + 0.5) * cell);
+      const py = Math.round((player.vy + 0.5) * cell);
       const blinkSkip = player.invuln > 0 && Math.floor(globalTime * 16) % 2 === 0;
 
-      // Soft lantern illumination tinted to chosen mascot
-      const lantern = ctx.createRadialGradient(px, py, 4, px, py, cell * 1.38);
-      lantern.addColorStop(0, theme.aura);
-      lantern.addColorStop(1, "transparent");
-      ctx.fillStyle = lantern;
-      ctx.beginPath();
-      ctx.arc(px, py, cell * 1.38, 0, Math.PI * 2);
-      ctx.fill();
+      // Pixel lantern illumination square
+      const lRad = Math.round(cell * 0.92);
+      ctx.fillStyle = theme.aura;
+      ctx.fillRect(px - lRad, py - lRad, lRad * 2, lRad * 2);
 
       if (!blinkSkip) {
         const s = cell * 0.27;
-        const bob = Math.sin(globalTime * 7) * 1.4;
-        const ox = player.fx * 2.2;
-        const oy = player.fy * 1.4;
+        const bob = Math.round(Math.sin(globalTime * 7) * 1.5);
+        const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
+        const evoScale = [0.9, 1.0, 1.06, 1.12, 1.2][evoLv - 1] || 1;
 
         if (hasShield) {
-          ctx.strokeStyle = "#08d9ff";
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(px, py, s * 1.52, 0, Math.PI * 2);
-          ctx.stroke();
+          pxRing(px, py, Math.round(s * 1.58), "#08d9ff", 2, false, globalTime * 2);
         }
 
-        ctx.save();
-        const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
-        const evoScale = [0.84, 1.0, 1.08, 1.15, 1.24][evoLv - 1] || 1;
-        window.DHOL_CREW?.drawEvolutionFx?.(ctx, px, py + bob, evoLv, theme.trail || "#08d9ff", globalTime * 1000, s * 1.1);
-        ctx.translate(px, py + bob);
-        ctx.scale(evoScale, evoScale);
+        window.DHOL_CREW?.drawEvolutionFx?.(ctx, px, py + bob, evoLv, theme.primary, globalTime * 1000, s * 1.12, buddy);
 
-        if (buddy === "glow") {
-          // GLOW: Neon pink phantom ghost
-          ctx.fillStyle = "#ff218c";
-          ctx.beginPath();
-          ctx.arc(0, -s * 0.18, s * 0.9, Math.PI, 0);
-          ctx.lineTo(s * 0.9, s * 0.78);
-          ctx.lineTo(s * 0.45, s * 0.48);
-          ctx.lineTo(0, s * 0.82);
-          ctx.lineTo(-s * 0.45, s * 0.48);
-          ctx.lineTo(-s * 0.9, s * 0.78);
-          ctx.closePath();
-          ctx.fill();
+        const drawnSprite = window.DHOL_CREW?.drawMascotSprite?.(
+          ctx,
+          buddy,
+          evoLv,
+          px,
+          py + 2,
+          Math.round(cell * 0.68 * evoScale),
+          globalTime * 1000,
+          { bobAmp: 1.5, flipX: player.fx < 0, shadow: true }
+        );
 
-          // Wispy side puffs
-          ctx.fillStyle = "#ff78b8";
-          ctx.beginPath();
-          ctx.arc(-s * 0.95, s * 0.1, s * 0.2, 0, Math.PI * 2);
-          ctx.arc(s * 0.95, s * 0.1, s * 0.2, 0, Math.PI * 2);
-          ctx.fill();
-
-          // White ghost eyes + pupils
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(-s * 0.34, -s * 0.18, s * 0.24, 0, Math.PI * 2);
-          ctx.arc(s * 0.34, -s * 0.18, s * 0.24, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#0a0e29";
-          ctx.beginPath();
-          ctx.arc(-s * 0.34 + ox * 0.55, -s * 0.18 + oy * 0.55, s * 0.11, 0, Math.PI * 2);
-          ctx.arc(s * 0.34 + ox * 0.55, -s * 0.18 + oy * 0.55, s * 0.11, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (buddy === "spark") {
-          // SPARK: Electric lime imp with lightning bolt horns
-          ctx.fillStyle = "#ffd11a";
-          ctx.beginPath();
-          ctx.moveTo(-s * 0.55, -s * 0.72); ctx.lineTo(-s * 0.88, -s * 1.32); ctx.lineTo(-s * 0.25, -s * 0.9);
-          ctx.moveTo(s * 0.55, -s * 0.72); ctx.lineTo(s * 0.88, -s * 1.32); ctx.lineTo(s * 0.25, -s * 0.9);
-          ctx.fill();
-
-          // Body core
-          ctx.fillStyle = "#0a1408";
-          ctx.strokeStyle = "#8cf126";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.65, s * 0.12, s * 1.3, s * 0.78, 4);
-          ctx.fill();
-          ctx.stroke();
-
-          // Core lightning spark
-          ctx.fillStyle = "#ffd11a";
-          ctx.fillRect(-2, s * 0.34, 4, s * 0.35);
-
-          // Lime head
-          ctx.fillStyle = "#8cf126";
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.85, -s * 0.82, s * 1.7, s * 0.98, 6);
-          ctx.fill();
-
-          // Eyes
-          ctx.fillStyle = "#0a1408";
-          ctx.beginPath();
-          ctx.arc(-s * 0.32 + ox * 0.45, -s * 0.36 + oy * 0.45, s * 0.17, 0, Math.PI * 2);
-          ctx.arc(s * 0.32 + ox * 0.45, -s * 0.36 + oy * 0.45, s * 0.17, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (buddy === "rex") {
-          // REX: Turbo orange dino with yellow spikes & cyan goggles
-          const faceRight = player.fx >= 0;
-          const dirSign = faceRight ? 1 : -1;
-
-          // Back spikes
-          ctx.fillStyle = "#ffd11a";
-          for (let i = 0; i < 3; i++) {
-            const sy = -s * 0.72 + i * s * 0.35;
-            ctx.beginPath();
-            ctx.moveTo(-dirSign * s * 0.68, sy);
-            ctx.lineTo(-dirSign * s * 1.05, sy + s * 0.14);
-            ctx.lineTo(-dirSign * s * 0.68, sy + s * 0.28);
-            ctx.fill();
-          }
-
-          // Dino body + checkered scarf
-          ctx.fillStyle = "#0a0e29";
-          ctx.strokeStyle = "#ff9e18";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.65, s * 0.15, s * 1.3, s * 0.75, 4);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(-s * 0.5, s * 0.18, s * 0.32, 3);
-          ctx.fillRect(s * 0.15, s * 0.18, s * 0.32, 3);
-
-          // Head & snout
-          ctx.fillStyle = "#ff9e18";
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.72, -s * 0.86, s * 1.44, s * 1.04, 6);
-          ctx.fill();
-          ctx.fillRect(dirSign > 0 ? s * 0.3 : -s * 1.04, -s * 0.28, s * 0.74, s * 0.44);
-
-          // Cyan racing goggles
-          ctx.fillStyle = "#12163a";
-          ctx.strokeStyle = "#08d9ff";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.76, -s * 0.66, s * 1.52, s * 0.42, 4);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = "#ffd11a";
-          ctx.fillRect(-s * 0.36 + ox * 0.4, -s * 0.54 + oy * 0.35, 4, 4);
-          ctx.fillRect(s * 0.16 + ox * 0.4, -s * 0.54 + oy * 0.35, 4, 4);
-        } else if (buddy === "nova") {
-          // NOVA: Gold Star Fox with twin fox ears & star visor
-          ctx.fillStyle = "#ffd11a";
-          ctx.beginPath();
-          ctx.moveTo(-s * 0.68, -s * 0.68); ctx.lineTo(-s * 0.9, -s * 1.32); ctx.lineTo(-s * 0.22, -s * 0.86);
-          ctx.moveTo(s * 0.68, -s * 0.68); ctx.lineTo(s * 0.9, -s * 1.32); ctx.lineTo(s * 0.22, -s * 0.86);
-          ctx.fill();
-
-          ctx.fillStyle = "#161233";
-          ctx.strokeStyle = "#ffd11a";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.65, s * 0.12, s * 1.3, s * 0.78, 4);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#08d9ff";
-          ctx.fillRect(-3, s * 0.34, 6, s * 0.32);
-
-          ctx.fillStyle = "#ffd11a";
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.84, -s * 0.84, s * 1.68, s * 1.0, 6);
-          ctx.fill();
-
-          ctx.fillStyle = "#0c102e";
-          ctx.fillRect(-s * 0.68, -s * 0.56, s * 1.36, s * 0.44);
-          ctx.fillStyle = "#08d9ff";
-          ctx.fillRect(-s * 0.36 + ox * 0.4, -s * 0.42 + oy * 0.35, 4, 4);
-          ctx.fillRect(s * 0.16 + ox * 0.4, -s * 0.42 + oy * 0.35, 4, 4);
-        } else if (buddy === "void") {
-          // VOID: Abyssal Violet Wyrm with curved horns & crimson eyes
-          ctx.fillStyle = "#d8b4fe";
-          ctx.beginPath();
-          ctx.moveTo(-s * 0.58, -s * 0.72); ctx.lineTo(-s * 0.98, -s * 1.34); ctx.lineTo(-s * 0.18, -s * 0.88);
-          ctx.moveTo(s * 0.58, -s * 0.72); ctx.lineTo(s * 0.98, -s * 1.34); ctx.lineTo(s * 0.18, -s * 0.88);
-          ctx.fill();
-
-          ctx.fillStyle = "#0f0826";
-          ctx.strokeStyle = "#a855f7";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.65, s * 0.12, s * 1.3, s * 0.78, 4);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#ff218c";
-          ctx.beginPath();
-          ctx.arc(0, s * 0.5, s * 0.18, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = "#a855f7";
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.84, -s * 0.84, s * 1.68, s * 1.0, 7);
-          ctx.fill();
-
-          ctx.fillStyle = "#0b061a";
-          ctx.fillRect(-s * 0.66, -s * 0.54, s * 1.32, s * 0.44);
-          ctx.fillStyle = "#ff218c";
-          ctx.beginPath();
-          ctx.arc(-s * 0.28 + ox * 0.4, -s * 0.32 + oy * 0.35, s * 0.15, 0, Math.PI * 2);
-          ctx.arc(s * 0.28 + ox * 0.4, -s * 0.32 + oy * 0.35, s * 0.15, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // BIT: Cyan retro arcade robot
-          // Antenna
-          ctx.strokeStyle = "#08d9ff";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(0, -s * 0.85);
-          ctx.lineTo(0, -s * 1.24);
-          ctx.stroke();
-          ctx.fillStyle = "#ffd11a";
-          ctx.beginPath();
-          ctx.arc(0, -s * 1.28, s * 0.16, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Bot torso
-          ctx.fillStyle = "#0c1336";
-          ctx.strokeStyle = "#08d9ff";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.65, s * 0.12, s * 1.3, s * 0.78, 4);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#ff218c";
-          ctx.fillRect(-3, s * 0.4, 6, 4);
-
-          // Bot head
-          ctx.fillStyle = "#08d9ff";
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.86, -s * 0.86, s * 1.72, s * 1.0, 5);
-          ctx.fill();
-
-          // Dark visor & glowing cyan eyes
+        if (!drawnSprite) {
+          ctx.save();
+          ctx.translate(px, py + bob);
+          ctx.fillStyle = theme.primary;
+          ctx.fillRect(-10, -12, 20, 22);
           ctx.fillStyle = "#090f2b";
-          ctx.beginPath();
-          ctx.roundRect(-s * 0.66, -s * 0.66, s * 1.32, s * 0.6, 3);
-          ctx.fill();
-
-          ctx.fillStyle = "#08d9ff";
-          ctx.fillRect(-s * 0.4 + ox * 0.45, -s * 0.46 + oy * 0.4, 4, 5);
-          ctx.fillRect(s * 0.16 + ox * 0.45, -s * 0.46 + oy * 0.4, 4, 5);
+          ctx.fillRect(-7, -7, 14, 7);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(-5, -5, 4, 4);
+          ctx.fillRect(1, -5, 4, 4);
+          ctx.restore();
         }
-
-        ctx.restore();
       }
     }
 
-    // Fireflies
+    // Pixel Fireflies
     for (const f of fireflies) {
       const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(f.ph));
+      const fsz = Math.max(2, Math.round(f.r));
       ctx.fillStyle = `rgba(140, 241, 38, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(Math.round(f.x), Math.round(f.y), fsz, fsz);
     }
 
-    // Particles
+    // Pixel Particles
     for (const p of particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
-      ctx.fillRect(p.x - p.r * 0.5, p.y - p.r * 0.5, p.r, p.r);
+      const sz = Math.max(2, Math.round(p.r));
+      ctx.fillRect(Math.round(p.x - sz * 0.5), Math.round(p.y - sz * 0.5), sz, sz);
     }
     ctx.globalAlpha = 1;
 
@@ -1356,10 +1111,12 @@ function forest() {
     ctx.textAlign = "center";
     for (const pop of popups) {
       ctx.globalAlpha = Math.min(1, pop.life * 1.6);
+      const px = Math.round(pop.x);
+      const py = Math.round(pop.y);
       ctx.fillStyle = "#050918";
-      ctx.fillText(pop.text, pop.x + 1.5, pop.y + 1.5);
+      ctx.fillText(pop.text, px + 2, py + 2);
       ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.fillText(pop.text, px, py);
     }
     ctx.globalAlpha = 1;
 
@@ -1367,9 +1124,9 @@ function forest() {
     if (run && comboTimer > 0 && combo > 1) {
       const ratio = comboTimer / COMBO_WINDOW;
       ctx.fillStyle = "rgba(255, 209, 26, 0.22)";
-      ctx.fillRect(0, SIZE - 5, SIZE, 5);
+      ctx.fillRect(0, SIZE - 6, SIZE, 6);
       ctx.fillStyle = "#ffd11a";
-      ctx.fillRect(0, SIZE - 5, SIZE * ratio, 5);
+      ctx.fillRect(0, SIZE - 6, Math.round(SIZE * ratio), 6);
     }
 
     if (hitFlash > 0) {
@@ -1378,14 +1135,14 @@ function forest() {
     }
 
     if (paused && run) {
-      ctx.fillStyle = "rgba(5, 8, 28, 0.74)";
+      ctx.fillStyle = "rgba(5, 8, 28, 0.78)";
       ctx.fillRect(0, 0, SIZE, SIZE);
       ctx.fillStyle = "#ffd11a";
       ctx.font = `20px "Press Start 2P", monospace`;
       ctx.textAlign = "center";
       ctx.fillText("PAUSED", SIZE / 2, SIZE / 2 - 6);
       ctx.fillStyle = "#08d9ff";
-      ctx.font = `10px "DM Mono", monospace`;
+      ctx.font = `11px "Silkscreen", monospace`;
       ctx.fillText("PRESS P TO RESUME", SIZE / 2, SIZE / 2 + 22);
     }
 

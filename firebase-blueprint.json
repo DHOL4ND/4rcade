@@ -25,7 +25,7 @@
         "activeBuddy": {
           "type": "string",
           "description": "Currently active mascot ID",
-          "enum": ["bit", "glow", "spark", "rex", "nova", "void"],
+          "enum": ["bit", "glow", "spark", "rex", "nova", "void", "panda", "werewolf", "rabbit", "skull"],
           "maxLength": 16
         },
         "coins": {
@@ -34,7 +34,7 @@
         },
         "unlocked": {
           "type": "array",
-          "description": "List of unlocked mascot IDs (max 6)"
+          "description": "List of unlocked mascot IDs (max 10)"
         },
         "xpMap": {
           "type": "object",
@@ -56,6 +56,20 @@
           "type": "string",
           "description": "Computed arcade rank title",
           "maxLength": 32
+        },
+        "streakCount": {
+          "type": "number",
+          "description": "Current consecutive daily visit streak count"
+        },
+        "bestStreak": {
+          "type": "number",
+          "description": "Highest daily visit streak achieved"
+        },
+        "lastStreakDate": {
+          "type": "string",
+          "description": "Local calendar date (YYYY-MM-DD) of last claimed daily streak reward",
+          "maxLength": 10,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
         },
         "createdAt": {
           "type": "string",
@@ -108,7 +122,7 @@
         "activeBuddy": {
           "type": "string",
           "description": "Active mascot ID",
-          "enum": ["bit", "glow", "spark", "rex", "nova", "void"],
+          "enum": ["bit", "glow", "spark", "rex", "nova", "void", "panda", "werewolf", "rabbit", "skull"],
           "maxLength": 16
         },
         "buddyLevel": {
@@ -121,7 +135,7 @@
         },
         "gamesPlayed": {
           "type": "number",
-          "description": "Number of games played (0-11)"
+          "description": "Number of games played (0-12)"
         },
         "rankTier": {
           "type": "string",
@@ -183,7 +197,7 @@
         "gameId": {
           "type": "string",
           "description": "Selected arcade game ID",
-          "enum": ["neon", "break-void", "orbit-core", "runner", "sky", "turbo", "snake", "bubble", "croak", "color", "forest"],
+          "enum": ["neon", "break-void", "orbit-core", "runner", "sky", "turbo", "snake", "bubble", "croak", "color", "forest", "starshield"],
           "maxLength": 24
         },
         "gameTitle": {
@@ -305,7 +319,7 @@
         "activeBuddy": {
           "type": "string",
           "description": "Active mascot ID",
-          "enum": ["bit", "glow", "spark", "rex", "nova", "void"],
+          "enum": ["bit", "glow", "spark", "rex", "nova", "void", "panda", "werewolf", "rabbit", "skull"],
           "maxLength": 16
         },
         "buddyLevel": {

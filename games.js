@@ -15,12 +15,24 @@ const LOCAL_FALLBACK_FILES = [
   "runner.js",
   "sky.js",
   "snake.js",
+  "starshield.js",
   "turbo.js"
 ];
 
 const SCORE_UNITS = {
   sky: "m",
   turbo: "m"
+};
+
+const KEY_ART_IMAGES = {
+  starshield: "/assets/aistudio/image_b2465f38.png",
+  forest: "/src/assets/images/mystic_forest_art_1796799602856.jpg",
+  sky: "/src/assets/images/sky_bound_art_1796799602216.jpg",
+  snake: "/src/assets/images/pixel_snake_art_1796799602977.jpg",
+  croak: "/src/assets/images/croak_rush_art_1796799605303.jpg",
+  "break-void": "/src/assets/images/break_void_art_1796799881697.jpg",
+  runner: "/src/assets/images/star_runner_art_1796799882693.jpg",
+  bubble: "/src/assets/images/bubble_burst_art_1796799884422.jpg"
 };
 
 let cachedGamesPromise = null;
@@ -35,6 +47,16 @@ function readScore(id) {
 
 export function getGameSceneSvg(id) {
   switch (id) {
+    case "starshield":
+      return `<svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true">
+        <circle cx="225" cy="90" r="54" fill="none" stroke="#38e8ff" stroke-width="2" opacity="0.45"/>
+        <circle cx="225" cy="90" r="36" fill="none" stroke="#ffb627" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.5"/>
+        <polygon points="154,78 106,58 120,78 106,98" fill="#e8f2ff"/>
+        <polygon points="142,78 124,70 124,86" fill="#38e8ff"/>
+        <rect x="168" y="76" width="22" height="4" rx="2" fill="#ffb627"/>
+        <circle cx="242" cy="60" r="8" fill="#ff5268"/>
+        <circle cx="264" cy="112" r="6" fill="#c084fc"/>
+      </svg>`;
     case "neon":
       return `<svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true">
         <g fill="#ff218c">
@@ -304,13 +326,15 @@ export async function renderLibrary(container, filter = "all", query = "") {
     const best = readScore(id);
     const unit = SCORE_UNITS[id] || "";
     const bestText = best > 0 ? `BEST ${best.toLocaleString("en-US")}${unit}` : "READY TO PLAY";
-    const href = `game.html?game=${encodeURIComponent(id)}`;
+    const href = game.href || `game.html?game=${encodeURIComponent(id)}`;
+    const artSrc = KEY_ART_IMAGES[id] || game.thumbnail || "";
 
     return `
     <article class="play-card" data-game="${escapeHtml(id)}">
       <a class="play-art" href="${href}" aria-label="Play ${escapeHtml(game.name || game.title)}">
         <div class="play-grid-bg" aria-hidden="true"></div>
         ${getGameSceneSvg(id)}
+        ${artSrc ? `<img class="card-keyart" src="${escapeHtml(artSrc)}" alt="${escapeHtml(game.name || game.title)} key art" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ""}
         <div class="play-art-scrim" aria-hidden="true"></div>
         <span class="mini-score">${escapeHtml(cat)}</span>
         <div class="play-art-title">

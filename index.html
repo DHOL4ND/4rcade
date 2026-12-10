@@ -1,326 +1,184 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-buddy="bit" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080b29">
-<meta name="description" content="DHØL ARCADE — a small browser arcade collection: nine free games, no account, no downloads, local high scores.">
-<meta property="og:title" content="DHØL ARCADE — Play. Explore. Repeat.">
-<meta property="og:description" content="A growing collection of small browser games made for quick sessions, friendly competition and a little nostalgia.">
-<meta property="og:type" content="website">
-<title>DHØL ARCADE — Play. Explore. Repeat.</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<script>try{var d=document.documentElement,t=localStorage.getItem("dhol_theme"),s=localStorage.getItem("dhol_scanlines"),b=localStorage.getItem("dhol_buddy");if(t==="light"||t==="dark")d.dataset.theme=t;if(s==="off")d.dataset.scanlines="off";if(b==="bit"||b==="glow"||b==="spark"||b==="rex"||b==="nova"||b==="void")d.dataset.buddy=b;}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DHØL ARCADE — 12-in-1 Pixel Arcade &amp; Mascot Crew</title>
+  <meta name="description" content="12-in-1 pixel arcade platform with mascot evolution buddies, Playtest Lab powered by Gemini Decision 1, cloud save leaderboard, and live Mabar multiplayer rooms.">
+  <meta property="og:title" content="DHØL ARCADE">
+  <meta property="og:description" content="12-in-1 pixel arcade platform with mascot evolution buddies, Playtest Lab powered by Gemini Decision 1, cloud save leaderboard, and live Mabar multiplayer rooms.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (() => {
+      try {
+        const valid = ["bit", "glow", "spark", "rex", "nova", "void", "panda", "werewolf", "rabbit", "skull"];
+        const b = localStorage.getItem("dhol_buddy");
+        if (b && valid.includes(b)) document.documentElement.dataset.buddy = b;
+        const t = localStorage.getItem("dhol_theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    })();
+  </script>
 </head>
 <body>
-<div class="scanlines"></div><div class="pixel-field" aria-hidden="true"></div>
-
-<header class="header">
-  <a class="logo" href="index.html"><span class="logo-mark">D</span><span>DHØL <b>ARCADE</b></span></a>
-  <nav>
-    <a class="active" href="index.html" aria-current="page">HOME</a>
-    <a href="#games">GAMES</a>
-    <a href="#crew">CREW</a>
-    <a href="#ranks">RANKS</a>
-    <a href="#mabar">MABAR</a>
-    <a href="#lab">PLAYTEST LAB</a>
-  </nav>
-  <form class="header-search" role="search" action="games.html" method="get">
-    <label class="sr-only" for="game-search">Search games by title or genre</label>
-    <input id="game-search" name="q" type="search" placeholder="SEARCH TITLE / GENRE..." autocomplete="off" spellcheck="false">
-    <button class="search-clear" type="button" aria-label="Clear search" hidden>×</button>
-    <div class="search-results" id="search-results" hidden></div>
-  </form>
-  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light neon theme" aria-pressed="false">☀ LIGHT</button>
-  <button class="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
-</header>
-
-<main>
-<section class="hero">
-  <div class="hero-shapes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="hero-left">
-    <p class="kicker">INSERT COIN / 001</p>
-    <h1>PLAY.<br><span>EXPLORE.</span><br>REPEAT.</h1>
-    <p class="hero-copy">A growing collection of small browser games made for quick sessions, friendly competition and a little nostalgia.</p>
-    <div class="hero-actions">
-      <a class="button primary" href="games.html">EXPLORE GAMES <b>→</b></a>
-      <a class="button secondary" href="#mabar">⚔ MABAR ROOM</a>
+  <header class="header">
+    <a class="brand" href="index.html">DHØL <span>ARCADE</span></a>
+    <nav class="nav" aria-label="Primary Navigation">
+      <a class="active" href="index.html">Dashboard</a>
+      <a href="games.html">Arcade</a>
+      <a href="#crew-section">Mascots</a>
+      <a href="#leaderboard-section">Rankings</a>
+      <a href="#lab-section">Playtest Lab</a>
+    </nav>
+    <div class="header-actions" id="dhol-header-controls">
+      <button class="px-btn gold" id="coins-pill" type="button" title="Coin Balance &amp; Daily Rewards">🪙 <b id="coin-balance">0</b></button>
+      <button class="px-btn accent2" id="mabar-toggle" type="button">⚔ MABAR</button>
+      <button class="px-btn" id="theme-toggle" type="button" aria-label="Toggle Light or Dark Theme">☾ DARK</button>
+      <button class="px-btn" id="auth-btn" type="button">LOGIN GOOGLE</button>
     </div>
+  </header>
+
+  <div class="score-ticker" aria-label="Player Progress Strip">
+    <div class="ticker-items">
+      <span class="ticker-item">RANK: <b id="ticker-rank">ROOKIE</b></span>
+      <span aria-hidden="true">·</span>
+      <span class="ticker-item">TOTAL SCORE: <b id="ticker-total">0</b></span>
+      <span aria-hidden="true">·</span>
+      <span class="ticker-item">PLAYED: <b id="ticker-played">0</b>/12</span>
+      <span aria-hidden="true">·</span>
+      <span class="ticker-item">ACTIVE BUDDY: <b id="ticker-buddy">BIT</b></span>
+    </div>
+    <span class="ticker-item" id="sync-status-label">LOCAL SAVE</span>
   </div>
-  <div class="hero-right">
-    <div class="hero-buddy">
-      <div class="mascot bit">
-        <span class="m-antenna"></span>
-        <span class="m-ear l"></span><span class="m-ear r"></span>
-        <span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span>
-        <span class="m-body"><i class="m-badge"></i></span>
-      </div>
-      <div class="buddy-bubble">3 NEW GAMES<br>JUST DROPPED!</div>
-    </div>
-    <div class="hero-machine">
-      <div class="machine-top"><span>DHØL / 001</span><span class="online-dot">● ONLINE</span></div>
-      <div class="screen">
-        <div class="screen-grid"></div>
-        <div class="space-stars">✦　·　✧　·　✦　·　·</div>
-        <div class="pixel-alien alien-a">◆◇◆</div>
-        <div class="pixel-alien alien-b">◆◇◆</div>
-        <div class="pixel-ship">
-          <span class="wing left"></span><span class="cockpit"></span><span class="body"></span><span class="wing right"></span><span class="engine"></span>
+
+  <main class="main-wrap">
+    <section class="hero-panel" aria-label="Arcade Command Center">
+      <span class="frame-corner tl" aria-hidden="true"></span>
+      <span class="frame-corner tr" aria-hidden="true"></span>
+      <span class="frame-corner bl" aria-hidden="true"></span>
+      <span class="frame-corner br" aria-hidden="true"></span>
+      <div class="hero-copy">
+        <span class="label">01 / RETRO PIXEL PLATFORM</span>
+        <h1>INSERT COIN. <span>LEVEL UP YOUR CREW.</span></h1>
+        <p>Jump straight into 12 custom-crafted arcade, puzzle, racing, and adventure cabinets. Earn coins, evolve 10 pixel mascots from Lv.1 to Lv.5, challenge friends in live Mabar rooms, and triage notes in Playtest Lab.</p>
+        <div class="hero-ctas">
+          <a class="button primary" href="games.html">ENTER ARCADE →</a>
+          <a class="px-btn" href="starshield.html">PLAY STARSHIELD</a>
+          <button class="px-btn accent2" id="hero-mabar-btn" type="button">⚔ LIVE MABAR</button>
         </div>
-        <div class="score">SCORE 004280</div>
-        <div class="screen-title">NEON<br>INVADERS</div>
-        <div class="press">PRESS ENTER TO PLAY</div>
-      </div>
-      <div class="machine-controls"><span class="joystick"></span><span class="machine-button pink"></span><span class="machine-button yellow"></span><span class="machine-button cyan"></span></div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="games">
-  <div class="section-head">
-    <div><span class="label">01 / COLLECTION</span><h2>BROWSE BY <em>GENRE</em></h2></div>
-    <p>Find something that matches your mood.</p>
-  </div>
-  <div class="genre-grid">
-    <article class="genre pink"><span class="genre-icon">✦</span><h3>ACTION</h3><p>Fast-paced games full of challenges and thrills.</p><a href="games.html#arcade">VIEW GAMES →</a></article>
-    <article class="genre lime"><span class="genre-icon">△</span><h3>ADVENTURE</h3><p>Explore, discover and embark on quests.</p><a href="games.html#adventure">VIEW GAMES →</a></article>
-    <article class="genre cyan"><span class="genre-icon">✚</span><h3>PUZZLE</h3><p>Test your brain with clever puzzles.</p><a href="games.html#puzzle">VIEW GAMES →</a></article>
-    <article class="genre yellow"><span class="genre-icon">▦</span><h3>ARCADE</h3><p>Classic-inspired games. Instant fun.</p><a href="games.html#arcade">VIEW GAMES →</a></article>
-    <article class="genre purple"><span class="genre-icon">⚔</span><h3>RPG</h3><p>Level up and go on epic journeys.</p><a href="games.html#arcade">VIEW GAMES →</a></article>
-    <article class="genre orange"><span class="genre-icon">◉</span><h3>SPORTS</h3><p>Compete and chase the high score.</p><a href="games.html#racing">VIEW GAMES →</a></article>
-  </div>
-</section>
-
-<section class="section trending" id="top-rated">
-  <div class="section-head">
-    <div><span class="label">02 / PLAY NOW</span><h2>TRENDING <em>NOW</em></h2></div>
-    <a class="see-all" href="games.html">VIEW ALL →</a>
-  </div>
-  <div class="game-cards">
-    <a class="game-card" href="game.html?game=neon" data-game="neon">
-      <div class="game-art neon">
-        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><g fill="#ff218c"><rect x="64" y="28" width="18" height="12" rx="2"/><rect x="114" y="28" width="18" height="12" rx="2"/><rect x="164" y="28" width="18" height="12" rx="2"/><rect x="214" y="28" width="18" height="12" rx="2"/></g><g fill="#ffd11a"><rect x="88" y="54" width="16" height="10" rx="2"/><rect x="138" y="54" width="16" height="10" rx="2"/><rect x="188" y="54" width="16" height="10" rx="2"/><rect x="238" y="54" width="16" height="10" rx="2"/></g><rect x="158" y="76" width="4" height="26" rx="2" fill="#08d9ff"/><polygon points="160,114 140,144 160,138 180,144" fill="#08d9ff"/></svg>
-        <div class="game-art-title"><span>NEON</span><b>INVADERS</b></div>
-      </div>
-      <div class="card-info"><div><h3>Neon Invaders</h3><p>SHOOTER · ARCADE</p></div><strong>PLAY →</strong></div>
-    </a>
-    <a class="game-card" href="game.html?game=forest" data-game="forest">
-      <div class="game-art forest">
-        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><rect x="92" y="30" width="36" height="36" rx="4" fill="#0f2922" stroke="#255442"/><rect x="134" y="30" width="36" height="36" rx="4" fill="#163b2a" stroke="#8cf126"/><polygon points="152,39 160,48 152,57 144,48" fill="#8cf126"/><rect x="176" y="30" width="36" height="36" rx="4" fill="#251438" stroke="#ff218c"/><path d="M188 42 L200 54 M200 42 L188 54" stroke="#ff218c" stroke-width="3"/><rect x="92" y="72" width="36" height="36" rx="4" fill="#0f2922" stroke="#08d9ff"/><circle cx="110" cy="85" r="7" fill="#dfe5f4" stroke="#08d9ff" stroke-width="2"/><rect x="176" y="72" width="36" height="36" rx="4" fill="#1d1438" stroke="#8d35ff"/><circle cx="194" cy="90" r="10" fill="none" stroke="#c46cff" stroke-width="3"/></svg>
-        <div class="game-art-title"><span>MYSTIC</span><b>FOREST</b></div>
-      </div>
-      <div class="card-info"><div><h3>Mystic Forest</h3><p>ADVENTURE</p></div><strong>PLAY →</strong></div>
-    </a>
-    <a class="game-card" href="game.html?game=color" data-game="color">
-      <div class="game-art blocks">
-        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><rect x="92" y="28" width="32" height="32" rx="4" fill="#1b2048" stroke="#ff218c" stroke-width="2"/><polygon points="108,35 117,44 108,53 99,44" fill="#ff218c"/><rect x="130" y="28" width="32" height="32" rx="4" fill="#1b2048" stroke="#08d9ff" stroke-width="2"/><circle cx="146" cy="44" r="8" fill="#08d9ff"/><rect x="168" y="28" width="32" height="32" rx="4" fill="#1b2048" stroke="#8cf126" stroke-width="2"/><polygon points="184,36 193,52 175,52" fill="#8cf126"/><rect x="130" y="66" width="32" height="32" rx="4" fill="#252c63" stroke="#ffffff" stroke-width="2"/><rect x="139" y="75" width="14" height="14" fill="#ffd11a"/><rect x="168" y="66" width="32" height="32" rx="4" fill="#1b2048" stroke="#ff218c" stroke-width="2"/><polygon points="184,73 193,82 184,91 175,82" fill="#ff218c"/></svg>
-        <div class="game-art-title"><span>COLOR</span><b>SWAP</b></div>
-      </div>
-      <div class="card-info"><div><h3>Color Swap</h3><p>PUZZLE</p></div><strong>PLAY →</strong></div>
-    </a>
-    <a class="game-card" href="game.html?game=sky" data-game="sky">
-      <div class="game-art sky">
-        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><rect x="52" y="122" width="76" height="8" rx="3" fill="#8d35ff"/><rect x="184" y="100" width="76" height="8" rx="3" fill="#08d9ff"/><rect x="116" y="54" width="70" height="8" rx="3" fill="#ffd11a"/><rect x="148" y="74" width="22" height="28" rx="4" fill="#f4f5ff"/><rect x="152" y="78" width="14" height="9" rx="2" fill="#08d9ff"/><polygon points="145,103 149,117 153,103" fill="#ff218c"/><polygon points="165,103 169,117 173,103" fill="#08d9ff"/></svg>
-        <div class="game-art-title"><span>SKY</span><b>BOUND</b></div>
-      </div>
-      <div class="card-info"><div><h3>Skybound</h3><p>PLATFORMER</p></div><strong>PLAY →</strong></div>
-    </a>
-    <a class="game-card" href="game.html?game=turbo" data-game="turbo">
-      <div class="game-art road">
-        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><polygon points="118,24 202,24 280,175 40,175" fill="#171d40"/><line x1="118" y1="24" x2="40" y2="175" stroke="#ff218c" stroke-width="3"/><line x1="202" y1="24" x2="280" y2="175" stroke="#08d9ff" stroke-width="3"/><line x1="160" y1="28" x2="160" y2="170" stroke="#ffd11a" stroke-width="3" stroke-dasharray="14 12"/><rect x="112" y="54" width="24" height="32" rx="4" fill="#08d9ff"/><rect x="186" y="70" width="24" height="32" rx="4" fill="#ffd11a"/><rect x="145" y="106" width="30" height="42" rx="5" fill="#ff218c"/></svg>
-        <div class="game-art-title"><span>TURBO</span><b>DASH</b></div>
-      </div>
-      <div class="card-info"><div><h3>Turbo Dash</h3><p>RACING</p></div><strong>PLAY →</strong></div>
-    </a>
-    <a class="game-card" href="game.html?game=runner" data-game="runner">
-      <div class="game-art stars">
-        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><path d="M0 132 Q55 92 115 132 T235 132 T320 132 L320 180 L0 180 Z" fill="#191645"/><rect x="0" y="132" width="320" height="4" fill="#08d9ff" opacity="0.6"/><polygon points="178,132 188,108 198,132" fill="#ff218c"/><polygon points="198,132 208,112 218,132" fill="#ff218c"/><polygon points="154,40 157,49 166,49 159,54 161,63 154,57 147,63 149,54 142,49 151,49" fill="#08d9ff"/><rect x="84" y="78" width="22" height="22" rx="3" fill="#ffd11a"/></svg>
-        <div class="game-art-title"><span>STAR</span><b>RUNNER</b></div>
-      </div>
-      <div class="card-info"><div><h3>Star Runner</h3><p>ARCADE · NEW</p></div><strong>PLAY →</strong></div>
-    </a>
-    <a class="game-card" href="game.html?game=bubble" data-game="bubble">
-      <div class="game-art bubbles">
-        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><circle cx="96" cy="36" r="14" fill="#ff218c"/><circle cx="128" cy="36" r="14" fill="#ff218c"/><circle cx="160" cy="36" r="14" fill="#08d9ff"/><circle cx="192" cy="36" r="14" fill="#8cf126"/><circle cx="224" cy="36" r="14" fill="#ffd11a"/><circle cx="144" cy="64" r="14" fill="#ffd11a"/><circle cx="176" cy="64" r="14" fill="#ff218c"/><line x1="160" y1="136" x2="128" y2="82" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 5" opacity="0.5"/><circle cx="160" cy="136" r="13" fill="#ff218c"/></svg>
-        <div class="game-art-title"><span>BUBBLE</span><b>BURST</b></div>
-      </div>
-      <div class="card-info"><div><h3>Bubble Burst</h3><p>PUZZLE · NEW</p></div><strong>PLAY →</strong></div>
-    </a>
-    <a class="game-card" href="game.html?game=croak" data-game="croak">
-      <div class="game-art swamp">
-        <svg class="card-scene" viewBox="0 0 320 180" aria-hidden="true"><rect x="0" y="50" width="320" height="54" fill="#0b2d56" opacity="0.85"/><circle cx="96" cy="32" r="13" fill="#185432" stroke="#8cf126" stroke-width="2"/><circle cx="160" cy="32" r="13" fill="#185432" stroke="#8cf126" stroke-width="2"/><circle cx="224" cy="32" r="13" fill="#185432" stroke="#8cf126" stroke-width="2"/><rect x="52" y="60" width="80" height="15" rx="4" fill="#8d5528"/><rect x="174" y="82" width="90" height="15" rx="4" fill="#8d5528"/><circle cx="160" cy="90" r="10" fill="#8cf126"/></svg>
-        <div class="game-art-title"><span>CROAK</span><b>HOP</b></div>
-      </div>
-      <div class="card-info"><div><h3>Croak Hop</h3><p>ADVENTURE · NEW</p></div><strong>PLAY →</strong></div>
-    </a>
-  </div>
-</section>
-
-<section class="section crew" id="crew">
-  <div class="section-head">
-    <div><span class="label">03 / MASCOTS</span><h2>MEET THE <em>CREW</em></h2></div>
-    <div class="crew-head-meta">
-      <p>Play games to earn XP &amp; Coins — evolve mascots from Baby to Titan.</p>
-      <div class="crew-head-actions">
-        <button class="crew-guide-btn" id="open-system-guide" type="button">? LEVEL &amp; COIN RULES</button>
-        <div class="crew-wallet" id="crew-wallet">🪙 <b id="crew-coins">0</b> COINS</div>
-      </div>
-    </div>
-  </div>
-  <div class="economy-guide" aria-label="Level-up and coin earning rules">
-    <div class="econ-card">
-      <span class="econ-kicker">01 · UNIQUE MASCOT PATHS (LV.1 → LV.5)</span>
-      <h4>CUSTOM METAMORPHOSIS</h4>
-      <ul>
-        <li><b>BIT / SPARK</b><span>Baby Chip → Colossus Bot · Tiny Spark → Supernova</span></li>
-        <li><b>GLOW</b><span>Baby Wisp → Terror Phantom (Scary Dread Ghost)</span></li>
-        <li><b>REX</b><span>Baby Dino → Atomic Gozilla (Kaiju King)</span></li>
-        <li><b>NOVA</b><span>Baby Kit → Celestial Nine-Tail Fox</span></li>
-        <li><b>VOID</b><span>Void Hatchling → Cosmic Leviathan Dragon</span></li>
-      </ul>
-    </div>
-    <div class="econ-card">
-      <span class="econ-kicker">02 · CHARACTER XP SOURCES</span>
-      <h4>HOW TO LEVEL UP</h4>
-      <ul>
-        <li><b>SCORE PROGRESS</b><span>+3 XP / 100 pts (Max 150/run)</span></li>
-        <li><b>DISTANCE GAMES</b><span>+1 XP / 10m (Sky &amp; Turbo)</span></li>
-        <li><b>NEW RECORD</b><span>+35 XP Bonus</span></li>
-        <li><b>DAILY CHALLENGE</b><span>+120 XP (1x/Day per Buddy)</span></li>
-        <li><b>VOID BUFF</b><span>+40% Hyper XP Rate</span></li>
-      </ul>
-    </div>
-    <div class="econ-card">
-      <span class="econ-kicker">03 · COIN EARNING SOURCES</span>
-      <h4>HOW TO EARN 🪙 COINS</h4>
-      <ul>
-        <li><b>SCORE PROGRESS</b><span>+1.5 🪙 / 100 pts (Max 80/run)</span></li>
-        <li><b>NEW RECORD</b><span>+25 🪙 Bonus</span></li>
-        <li><b>DAILY CHALLENGE</b><span>+100 🪙 Bonus</span></li>
-        <li><b>EVOLUTION UP</b><span>+50 🪙 Every Level-Up</span></li>
-        <li><b>NOVA BUFF</b><span>+35% Bonus Coin Mint</span></li>
-      </ul>
-    </div>
-  </div>
-  <div class="crew-grid">
-    <article class="crew-card bit-card">
-      <span class="crew-role">01 · SCOREKEEPER</span>
-      <div class="mascot-stage">
-        <div class="mascot bit lv-1">
-          <span class="m-antenna"><i></i><i></i></span>
-          <span class="m-ear l"></span><span class="m-ear r"></span>
-          <span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span></span>
-          <span class="m-body"><i class="m-badge"></i></span>
+        <div class="hero-stats">
+          <div class="stat-box">
+            <small>ARCADE TIER</small>
+            <b id="dash-rank">ROOKIE</b>
+          </div>
+          <div class="stat-box">
+            <small>TOTAL SCORE</small>
+            <b id="dash-total-score">0</b>
+          </div>
+          <div class="stat-box">
+            <small>CABINETS CLEARED</small>
+            <b id="dash-games-played">0 / 12</b>
+          </div>
+          <div class="stat-box">
+            <small>DAILY STREAK</small>
+            <b id="dash-streak">0 DAYS</b>
+          </div>
         </div>
       </div>
-      <h3>BIT</h3><p>Keeps every high score honest.</p>
-    </article>
-    <article class="crew-card glow-card">
-      <span class="crew-role">02 · LAB PHANTOM</span>
-      <div class="mascot-stage">
-        <div class="mascot glow lv-1">
-          <span class="m-wisp l"></span><span class="m-wisp r"></span>
-          <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"><i></i><i></i><i></i></i></span>
-          <span class="m-skirt"><i></i><i></i><i></i><i></i></span>
-          <span class="m-tail"></span>
+
+      <aside class="hero-mascot-stage" aria-label="Active Mascot Spotlight">
+        <canvas class="hero-mascot-canvas" id="hero-buddy-canvas" width="172" height="172"></canvas>
+        <div class="hero-mascot-meta">
+          <strong id="hero-buddy-title">BIT · LV.1</strong>
+          <span id="hero-buddy-perk">Starter Neon Companion · Balanced Arcade Pilot</span>
+        </div>
+        <div class="crew-actions" style="width:100%;margin-top:12px">
+          <button class="px-btn" id="hero-buddy-feed" type="button">+100 XP (25 🪙)</button>
+          <a class="px-btn primary" href="#crew-section">SWAP CREW</a>
+        </div>
+      </aside>
+    </section>
+
+    <section class="streak-strip" id="streak-strip" aria-label="Daily Check-In Streak">
+      <div class="streak-info">
+        <strong id="streak-title">DAILY ARCADE BONUS</strong>
+        <span id="streak-sub">Claim daily coins &amp; mascot XP to build your streak.</span>
+      </div>
+      <div class="streak-days" id="streak-days"></div>
+      <button class="button primary" id="streak-claim-btn" type="button">CLAIM REWARD</button>
+    </section>
+
+    <section class="section-block" aria-label="Featured Cabinets">
+      <div class="section-head">
+        <div>
+          <span class="label">02 / HOT CABINETS</span>
+          <h2>FEATURED <em>ARENAS</em></h2>
+        </div>
+        <a class="px-btn" href="games.html">VIEW ALL 12 GAMES →</a>
+      </div>
+      <div class="featured-grid" id="featured-games-grid"></div>
+    </section>
+
+    <section class="section-block" id="crew-section" aria-label="Mascot Buddy Roster">
+      <div class="section-head">
+        <div>
+          <span class="label">03 / EVOLUTION ROSTER</span>
+          <h2>MASCOT <em>CREW (10)</em></h2>
+          <p>Switch active buddies to transform cabinet themes, ships, and coin/XP multipliers across all 12 games.</p>
+        </div>
+        <span class="px-btn gold" id="crew-coin-chip">BALANCE: <b id="crew-coins">0</b> 🪙</span>
+      </div>
+      <div class="crew-grid" id="crew-grid"></div>
+    </section>
+
+    <section class="section-block" id="leaderboard-section" aria-label="Hall of Fame Leaderboard">
+      <div class="section-head">
+        <div>
+          <span class="label">04 / GLOBAL RANKINGS</span>
+          <h2>HALL OF <em>FAME</em></h2>
+          <p>Sign in with Google to sync your scores, mascot evolution, and daily streak to the live Firestore leaderboard.</p>
         </div>
       </div>
-      <h3>GLOW</h3><p>Haunts the Playtest Lab for fun.</p>
-    </article>
-    <article class="crew-card spark-card">
-      <span class="crew-role">03 · POWER CORE</span>
-      <div class="mascot-stage">
-        <div class="mascot spark lv-1">
-          <span class="m-bolt l"></span><span class="m-bolt c"></span><span class="m-bolt r"></span>
-          <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-mouth"></i></span>
-          <span class="m-body"><i class="m-core">⚡</i></span>
-        </div>
+      <div class="lb-card">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>PILOT</th>
+              <th>BUDDY</th>
+              <th>TIER</th>
+              <th>TOP GAME</th>
+              <th>GAMES</th>
+              <th>TOTAL SCORE</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body">
+            <tr><td colspan="7" class="lb-empty">Connecting to Hall of Fame...</td></tr>
+          </tbody>
+        </table>
       </div>
-      <h3>SPARK</h3><p>Powers up every new release.</p>
-    </article>
-    <article class="crew-card rex-card">
-      <span class="crew-role">04 · TURBO RACER</span>
-      <div class="mascot-stage">
-        <div class="mascot rex lv-1">
-          <span class="m-dorsal"><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="m-head"><span class="m-goggles"></span><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-snout"><i></i><i></i></i></span>
-          <span class="m-body"><i class="m-scarf"></i></span>
-          <span class="m-tail"><i></i><i></i></span>
-        </div>
-      </div>
-      <h3>REX</h3><p>Turbo Dash's biggest fan.</p>
-    </article>
-    <article class="crew-card nova-card">
-      <span class="crew-role">05 · STAR FOX</span>
-      <div class="mascot-stage">
-        <div class="mascot nova lv-1">
-          <span class="m-tails"><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="m-ear l"></span><span class="m-ear r"></span>
-          <span class="m-head"><span class="m-visor"><i class="m-eye l"></i><i class="m-eye r"></i></span></span>
-          <span class="m-body"><i class="m-star">✦</i></span>
-        </div>
-      </div>
-      <h3>NOVA</h3><p>Mints +35% bonus Coins every run.</p>
-    </article>
-    <article class="crew-card void-card">
-      <span class="crew-role">06 · ABYSSAL WYRM</span>
-      <div class="mascot-stage">
-        <div class="mascot void lv-1">
-          <span class="m-horn l"></span><span class="m-horn r"></span>
-          <span class="m-head"><i class="m-eye l"></i><i class="m-eye r"></i><i class="m-fangs"></i></span>
-          <span class="m-body"><i class="m-core">◆</i></span>
-          <span class="m-tail"><i></i></span>
-        </div>
-      </div>
-      <h3>VOID</h3><p>Grants +40% Hyper XP for fast evolution.</p>
-    </article>
-  </div>
-</section>
+    </section>
 
-<section class="section ranks-section" id="ranks">
-  <div class="section-head">
-    <div><span class="label">04 / LEADERBOARD</span><h2>PLAYER <em>RANKS</em></h2></div>
-    <p>Sign in with Google to save your progress, rank tier, and compete on the global Hall of Fame.</p>
-  </div>
-  <div class="ranks-layout" id="ranks-board">
-    <div class="my-rank-card">
-      <div class="rank-loading">LOADING PLAYER RANK...</div>
-    </div>
-    <div class="leaderboard-card">
-      <div class="lb-head"><span>HALL OF FAME // TOP PLAYERS</span><span>LIVE CLOUD RANKS</span></div>
-      <div class="lb-list" id="leaderboard-list">
-        <div class="lb-empty">LOADING LEADERBOARD...</div>
-      </div>
-    </div>
-  </div>
-</section>
+    <section class="section-block" id="lab-section" aria-label="Playtest Lab">
+      <div id="lab-workbench"></div>
+    </section>
+  </main>
 
-<section class="section mabar-section" id="mabar">
-  <div class="section-head">
-    <div><span class="label">05 / MULTIPLAYER</span><h2>MABAR <em>ARENA</em></h2></div>
-    <p>Create a battle room, share the 6-digit code, and race friends live for bonus Coins &amp; XP.</p>
-  </div>
-  <div id="mabar-lobby-mount" class="mabar-lobby-mount">
-    <div class="lb-empty">LOADING MABAR ARENA...</div>
-  </div>
-</section>
+  <footer class="footer">
+    <span>DHØL ARCADE · 12 PIXEL CABINETS &amp; 10 EVOLVING BUDDIES</span>
+    <span>BUILT FOR INSTANT PLAY</span>
+  </footer>
 
-<section class="lab" id="lab">
-  <div class="lab-icon">⌁</div>
-  <div><span class="label">04 / COMMUNITY</span><h2>HELP MAKE THESE GAMES BETTER.</h2><p>Try games in progress and give feedback in the Playtest Lab.</p></div>
-  <a class="button lab-button" href="#lab">VISIT PLAYTEST LAB →</a>
-</section>
+  <div class="dhol-modal-backdrop" id="dhol-modal-backdrop" hidden></div>
 
-<section class="about" id="about">
-  <span class="label">05 / ABOUT</span>
-  <div><h2>BUILT FOR<br>THE LOVE<br>OF PLAY.</h2><p>DHØL is a small independent collection of browser games, experiments and interactive ideas.</p></div>
-</section>
-</main>
-
-<footer><div>♥<span> MADE FOR PLAY.<br>PLAYED BY YOU.<br>POWERED BY CREATIVITY.</span></div><strong>DHØL.</strong><div><a href="#about">ABOUT</a> · <a href="games.html">GAMES</a> · <a href="#ranks">RANKS</a> · <a href="#lab">PLAYTEST LAB</a></div></footer>
-<script src="sfx.js"></script><script type="module" src="firebase-client.js"></script><script src="crew.js"></script><script src="app.js"></script></body>
+  <script src="sfx.js"></script>
+  <script src="mascots-extra.js"></script>
+  <script src="crew.js"></script>
+  <script src="app.js"></script>
+  <script src="lab.js"></script>
+  <script type="module" src="firebase-client.js"></script>
+</body>
 </html>

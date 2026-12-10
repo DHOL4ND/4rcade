@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-buddy="bit" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STARSHIELD // VANGUARD — DHØL ARCADE</title>
+  <meta name="description" content="360-degree twin-stick orbital shooter with Dash-Parry shields, Nova Blasts, and the Solaris Dreadnought boss in DHØL ARCADE.">
+  <meta property="og:title" content="STARSHIELD // VANGUARD — DHØL ARCADE">
+  <meta property="og:description" content="360-degree twin-stick orbital shooter with Dash-Parry shields, Nova Blasts, and the Solaris Dreadnought boss.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="starshield.css">
+  <script>
+    (() => {
+      try {
+        const valid = ["bit", "glow", "spark", "rex", "nova", "void", "panda", "werewolf", "rabbit", "skull"];
+        const b = localStorage.getItem("dhol_buddy");
+        if (b && valid.includes(b)) document.documentElement.dataset.buddy = b;
+      } catch {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="ss-shell" id="ss-shell" data-state="TITLE_MENU">
+    <canvas class="ss-canvas" id="ss-canvas"></canvas>
+
+    <!-- Title Screen Overlay -->
+    <section class="ss-title-screen" aria-label="Starshield Title Screen">
+      <div class="ss-title-top">
+        <a class="ss-util-btn" href="games.html">← ARCADE</a>
+        <button class="ss-util-btn" id="ss-title-mute" type="button">AUDIO ON</button>
+      </div>
+
+      <div class="ss-title-body">
+        <p class="ss-kicker">SECTOR 05 BOSS DEFENSE · 360° TWIN-STICK</p>
+        <h1>STARSHIELD<span>//VANGUARD</span></h1>
+        <p class="ss-title-sub">Defend the orbital relay against five escalating void waves. Time your Shift Dash to parry enemy plasma bolts and charge a screen-clearing Nova Blast.</p>
+        <button class="ss-start-btn" id="ss-start-btn" type="button">LAUNCH SORTIE</button>
+        <p class="ss-controls-note">WASD Move · Mouse Aim &amp; Shoot · Shift Dash-Parry · E Nova Blast · P Pause</p>
+      </div>
+    </section>
+
+    <!-- Top Gameplay HUD -->
+    <header class="ss-hud" aria-label="Gameplay HUD">
+      <div class="ss-hud-group">
+        <div class="ss-meter">
+          <span>HULL</span>
+          <div class="ss-bar-track"><div class="ss-bar-fill" id="ss-hull-bar"></div></div>
+          <b id="ss-hull-val">100%</b>
+        </div>
+        <div class="ss-meter">
+          <span>NOVA</span>
+          <div class="ss-bar-track"><div class="ss-bar-fill nova" id="ss-nova-bar"></div></div>
+          <b id="ss-nova-val">35%</b>
+        </div>
+      </div>
+
+      <div class="ss-hud-group">
+        <span class="ss-stat">SECTOR <b id="ss-wave-val">01/05</b></span>
+        <span class="ss-stat">COMBO <b id="ss-combo-val">×1</b></span>
+        <span class="ss-stat">SCORE <b id="ss-score-val">0</b></span>
+        <span class="ss-stat">BEST <b id="ss-best-val">0</b></span>
+      </div>
+
+      <div class="ss-hud-group">
+        <button class="ss-hud-btn" id="ss-mute-btn" type="button" aria-label="Toggle Audio">
+          <svg id="ss-mute-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"></svg>
+        </button>
+        <button class="ss-hud-btn" id="ss-pause-btn" type="button">PAUSE</button>
+        <a class="ss-hud-btn" href="games.html">ARCADE</a>
+      </div>
+    </header>
+
+    <!-- Mobile Touch Pad -->
+    <div class="ss-touch-layer" aria-label="Touch Controls">
+      <div class="ss-move-pad" id="ss-move-pad">
+        <div class="ss-move-stick" id="ss-move-stick"></div>
+      </div>
+      <div class="ss-touch-btns">
+        <button class="ss-touch-action" id="ss-touch-dash" type="button">DASH</button>
+        <button class="ss-touch-action" id="ss-touch-nova" type="button">NOVA</button>
+      </div>
+    </div>
+
+    <!-- Pause / Victory / Game Over Modal -->
+    <div class="ss-modal-layer" id="ss-modal-layer" hidden>
+      <div class="ss-modal-card" data-variant="PAUSED">
+        <div class="ss-modal-tag" id="ss-modal-tag">PAUSED</div>
+        <h2 id="ss-modal-title">SORTIE PAUSED</h2>
+        <p class="ss-modal-sub" id="ss-modal-sub">Relay stabilizers held.</p>
+        <div class="ss-modal-stats">
+          <div class="ss-m-box"><small>SCORE</small><b id="ss-m-score">0</b></div>
+          <div class="ss-m-box"><small>BEST</small><b id="ss-m-best">0</b></div>
+          <div class="ss-m-box"><small>SECTOR</small><b id="ss-m-wave">01/05</b></div>
+          <div class="ss-m-box"><small>BONUS</small><b id="ss-m-reward">+0</b></div>
+        </div>
+        <div class="ss-modal-actions" id="ss-modal-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="mascots-extra.js"></script>
+  <script src="crew.js"></script>
+  <script type="module" src="firebase-client.js"></script>
+  <script type="module" src="starshield.js"></script>
+</body>
+</html>

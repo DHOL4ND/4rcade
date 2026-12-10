@@ -87,6 +87,7 @@ function turbo() {
 
   const c = document.getElementById("tc");
   const x = c.getContext("2d");
+  x.imageSmoothingEnabled = false;
   const d = document.getElementById("ds");
   const spd = document.getElementById("spd");
   const bstEl = document.getElementById("tbst");
@@ -105,7 +106,11 @@ function turbo() {
     spark: { name: "SPARK VOLT", body: "#8cf126", accent: "#ffd11a", flameA: "#8cf126", flameB: "#08d9ff" },
     rex: { name: "REX TURBO RIG", body: "#ff9e18", accent: "#08d9ff", flameA: "#ffd11a", flameB: "#ff218c" },
     nova: { name: "NOVA STAR GT", body: "#ffd11a", accent: "#08d9ff", flameA: "#ffd11a", flameB: "#08d9ff" },
-    void: { name: "VOID ABYSS GT", body: "#a855f7", accent: "#ff218c", flameA: "#d8b4fe", flameB: "#ff218c" }
+    void: { name: "VOID ABYSS GT", body: "#a855f7", accent: "#ff218c", flameA: "#d8b4fe", flameB: "#ff218c" },
+    panda: { name: "PANDA JADE GT", body: "#22c55e", accent: "#f8fafc", flameA: "#4ade80", flameB: "#bbf7d0" },
+    werewolf: { name: "BLOOD MOON GT", body: "#ef4444", accent: "#fde047", flameA: "#ef4444", flameB: "#fbbf24" },
+    rabbit: { name: "SAKURA HARE GT", body: "#f472b6", accent: "#38e8ff", flameA: "#f472b6", flameB: "#38e8ff" },
+    skull: { name: "SOUL REAPER GT", body: "#2dd4bf", accent: "#f1f5f9", flameA: "#2dd4bf", flameB: "#a7f3d0" }
   };
 
   function getActiveBuddy() {
@@ -212,47 +217,74 @@ function turbo() {
     updateHud();
   }
 
+  function pxRing(cx, cy, r, col, px = 2, dashed = false, rot = 0) {
+    if (window.DHOL_CREW?.drawPixelRing) {
+      window.DHOL_CREW.drawPixelRing(x, cx, cy, r, col, px, dashed, rot);
+      return;
+    }
+    const steps = 18;
+    x.fillStyle = col;
+    for (let i = 0; i < steps; i++) {
+      if (dashed && i % 2 === 1) continue;
+      const a = rot + (i * Math.PI * 2) / steps;
+      x.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), px, px);
+    }
+  }
+
   function drawTrafficCar(cx, cy, type) {
     const colors = [
-      ["#08d9ff", "#ffffff"],
-      ["#ffd11a", "#ff218c"],
-      ["#8d35ff", "#08d9ff"]
+      ["#08d9ff", "#ffffff", "#045a78"],
+      ["#ffd11a", "#ff218c", "#8f6900"],
+      ["#8d35ff", "#08d9ff", "#44158f"]
     ][type];
-    const scale = type === 2 ? 1.04 : 0.9;
+    const scale = type === 2 ? 1.04 : 0.92;
 
     x.save();
-    x.translate(cx, cy);
+    x.translate(Math.round(cx), Math.round(cy));
     x.scale(scale, scale);
 
-    x.fillStyle = "rgba(0,0,0,0.45)";
-    x.fillRect(-30, -45, 60, 94);
+    // Hard pixel drop shadow
+    x.fillStyle = "rgba(4, 6, 18, 0.55)";
+    x.fillRect(-28, -42, 60, 92);
 
-    // Wheels
-    x.fillStyle = "#090b18";
-    x.fillRect(-29, -27, 9, 26); x.fillRect(20, -27, 9, 26);
-    x.fillRect(-29, 13, 9, 26); x.fillRect(20, 13, 9, 26);
+    // Chunky pixel wheels
+    x.fillStyle = "#080b18";
+    x.fillRect(-29, -27, 8, 24); x.fillRect(21, -27, 8, 24);
+    x.fillRect(-29, 13, 8, 24); x.fillRect(21, 13, 8, 24);
+    x.fillStyle = "#333d66";
+    x.fillRect(-27, -21, 4, 12); x.fillRect(23, -21, 4, 12);
+    x.fillRect(-27, 19, 4, 12); x.fillRect(23, 19, 4, 12);
 
-    // Body
-    x.fillStyle = colors[0];
     if (type === 2) {
-      // Heavy Cyber Van
-      x.fillRect(-24, -46, 48, 92);
+      // 16-bit Heavy Cyber Van
+      x.fillStyle = "#040614";
+      x.fillRect(-25, -47, 50, 94);
+      x.fillStyle = colors[0];
+      x.fillRect(-23, -45, 46, 90);
+      x.fillStyle = colors[2];
+      x.fillRect(15, -45, 8, 90);
       x.fillStyle = colors[1];
-      x.fillRect(-20, -38, 40, 8);
-      x.fillRect(-20, 28, 40, 8);
+      x.fillRect(-20, -39, 40, 6);
+      x.fillRect(-20, 29, 40, 6);
     } else {
-      x.beginPath();
-      x.moveTo(-19, -45); x.lineTo(19, -45); x.lineTo(27, -26); x.lineTo(23, 37);
-      x.lineTo(13, 46); x.lineTo(-13, 46); x.lineTo(-23, 37); x.lineTo(-27, -26);
-      x.closePath();
-      x.fill();
+      // Stepped 16-bit Coupe
+      x.fillStyle = "#040614";
+      x.fillRect(-21, -46, 42, 92);
+      x.fillRect(-26, -30, 52, 66);
+      x.fillStyle = colors[0];
+      x.fillRect(-19, -44, 38, 88);
+      x.fillRect(-24, -28, 48, 62);
+      x.fillStyle = colors[2];
+      x.fillRect(16, -28, 8, 62);
       x.fillStyle = colors[1];
-      x.fillRect(-16, -40, 32, 7);
+      x.fillRect(-15, -40, 30, 6);
     }
 
-    // Windshield & taillights
-    x.fillStyle = "#111a38";
+    // Windshield & pixel taillights
+    x.fillStyle = "#101a3a";
     x.fillRect(-16, -24, 32, 18);
+    x.fillStyle = "#3553a8";
+    x.fillRect(-14, -22, 12, 4);
     x.fillStyle = "#ff218c";
     x.fillRect(-18, 34, 9, 5);
     x.fillRect(9, 34, 9, 5);
@@ -263,244 +295,163 @@ function turbo() {
   function drawMascotRacer(cx, cy, tilt) {
     const buddy = getActiveBuddy();
     const theme = RACER_THEMES[buddy];
-    const flameLen = nitroT > 0 ? 30 + Math.sin(animT * 45) * 6 : 16 + Math.sin(animT * 30) * 3;
+    const flameLen = Math.round(nitroT > 0 ? 30 + Math.sin(animT * 45) * 6 : 15 + Math.sin(animT * 30) * 3);
 
     const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
-    const evoScale = [0.85, 1.0, 1.07, 1.14, 1.22][evoLv - 1] || 1;
+    const evoScale = [0.9, 1.0, 1.05, 1.1, 1.16][evoLv - 1] || 1;
 
     x.save();
-    x.translate(cx, cy);
+    x.translate(Math.round(cx), Math.round(cy));
     if (tilt) x.rotate(tilt);
-    window.DHOL_CREW?.drawEvolutionFx?.(x, 0, 0, evoLv, theme.body, animT * 1000, 32);
+    window.DHOL_CREW?.drawEvolutionFx?.(x, 0, 0, evoLv, theme.body, animT * 1000, 34, buddy);
     x.scale(evoScale, evoScale);
 
-    // Underglow
+    // Pixel underglow
     x.fillStyle = (nitroT > 0 ? "#ffd11a" : theme.body) + "33";
-    x.fillRect(-33, -48, 66, 100);
+    x.fillRect(-33, -48, 66, 98);
 
     if (shield) {
-      x.strokeStyle = "#8cf126";
-      x.lineWidth = 3;
-      x.beginPath();
-      x.ellipse(0, 0, 37, 57, 0, 0, Math.PI * 2);
-      x.stroke();
+      pxRing(0, 0, 44, "#8cf126", 3, true, animT * 2.5);
     }
 
-    // Wheels
-    x.fillStyle = "#090b18";
-    x.fillRect(-29, -27, 9, 27); x.fillRect(20, -27, 9, 27);
-    x.fillRect(-29, 13, 9, 27); x.fillRect(20, 13, 9, 27);
+    // Pixel wheels
+    x.fillStyle = "#080b18";
+    x.fillRect(-29, -27, 9, 26); x.fillRect(20, -27, 9, 26);
+    x.fillRect(-29, 13, 9, 26); x.fillRect(20, 13, 9, 26);
     x.fillStyle = "#353d63";
-    x.fillRect(-27, -20, 5, 13); x.fillRect(22, -20, 5, 13);
-    x.fillRect(-27, 20, 5, 13); x.fillRect(22, 20, 5, 13);
+    x.fillRect(-27, -20, 5, 12); x.fillRect(22, -20, 5, 12);
+    x.fillRect(-27, 20, 5, 12); x.fillRect(22, 20, 5, 12);
 
-    // Flames
+    // Twin pixel nitro flames
     x.fillStyle = nitroT > 0 ? "#ffd11a" : theme.flameA;
     x.fillRect(-14, 45, 9, flameLen);
     x.fillRect(5, 45, 9, flameLen);
     x.fillStyle = theme.flameB;
-    x.fillRect(-11, 49, 4, flameLen - 5);
-    x.fillRect(7, 49, 4, flameLen - 5);
+    x.fillRect(-11, 49, 4, Math.max(4, flameLen - 5));
+    x.fillRect(7, 49, 4, Math.max(4, flameLen - 5));
+    x.fillStyle = "#ffffff";
+    x.fillRect(-12, 45, 5, 4);
+    x.fillRect(7, 45, 5, 4);
 
-    if (buddy === "glow") {
-      // GLOW Phantom GT
-      x.fillStyle = "#ff218c";
-      x.beginPath();
-      x.moveTo(0, -48); x.lineTo(25, -20); x.lineTo(24, 38); x.lineTo(12, 46);
-      x.lineTo(0, 38); x.lineTo(-12, 46); x.lineTo(-24, 38); x.lineTo(-25, -20);
-      x.closePath();
-      x.fill();
+    // 16-bit Pixel Formula / GT Chassis
+    x.fillStyle = "#040614";
+    x.fillRect(-19, -50, 38, 98);
+    x.fillRect(-26, -28, 52, 68);
 
-      // Ghost canopy + glowing eyes
-      x.fillStyle = "#180a29";
-      x.beginPath();
-      x.arc(0, -14, 15, 0, Math.PI * 2);
-      x.fill();
+    x.fillStyle = theme.body;
+    x.fillRect(-17, -48, 34, 94);
+    x.fillRect(-24, -26, 48, 64);
+
+    // Front splitter & rear wing spoiler
+    x.fillStyle = theme.accent;
+    x.fillRect(-24, -42, 48, 6);
+    x.fillStyle = "#0d1230";
+    x.fillRect(-23, 30, 46, 8);
+    x.fillStyle = theme.accent;
+    x.fillRect(-21, 32, 42, 4);
+
+    // Racing stripe
+    x.fillStyle = theme.accent;
+    x.fillRect(-4, -46, 8, 16);
+
+    // Open Cockpit bay with Active Mascot Sprite Pilot!
+    x.fillStyle = "#090f2b";
+    x.fillRect(-15, -24, 30, 28);
+    x.fillStyle = theme.body;
+    x.fillRect(-15, -24, 30, 2);
+
+    const drewPilot = window.DHOL_CREW?.drawMascotSprite?.(
+      x,
+      buddy,
+      evoLv,
+      0,
+      -10,
+      26,
+      animT * 1000,
+      { bobAmp: 0.8 }
+    );
+    if (!drewPilot) {
+      x.fillStyle = theme.body;
+      x.fillRect(-8, -19, 16, 14);
       x.fillStyle = "#ffffff";
-      x.beginPath();
-      x.arc(-5, -16, 3.5, 0, Math.PI * 2);
-      x.arc(5, -16, 3.5, 0, Math.PI * 2);
-      x.fill();
-      x.fillStyle = "#ff9ed0";
-      x.fillRect(-20, 26, 40, 5);
-    } else if (buddy === "spark") {
-      // SPARK Volt Speedster
-      x.fillStyle = "#ffd11a";
-      x.beginPath();
-      x.moveTo(-25, -44); x.lineTo(-12, -20); x.lineTo(-22, -16);
-      x.moveTo(25, -44); x.lineTo(12, -20); x.lineTo(22, -16);
-      x.fill();
-
-      x.fillStyle = "#8cf126";
-      x.beginPath();
-      x.moveTo(-16, -44); x.lineTo(16, -44); x.lineTo(24, -18);
-      x.lineTo(21, 42); x.lineTo(-21, 42); x.lineTo(-24, -18);
-      x.closePath();
-      x.fill();
-
-      // Exposed lightning reactor hood
-      x.fillStyle = "#091408";
-      x.fillRect(-13, -24, 26, 22);
-      x.fillStyle = "#ffd11a";
-      x.fillRect(-3, -20, 6, 14);
-      x.fillRect(-20, 26, 40, 5);
-    } else if (buddy === "rex") {
-      // REX Turbo Dino Rig
-      x.fillStyle = "#ff9e18";
-      x.fillRect(-23, -44, 46, 90);
-
-      // Yellow dorsal spikes down spine
-      x.fillStyle = "#ffd11a";
-      for (let i = 0; i < 3; i++) {
-        x.fillRect(-4, -2 + i * 13, 8, 8);
-      }
-
-      // Cyan goggle windshield
-      x.fillStyle = "#12163a";
-      x.fillRect(-18, -30, 36, 18);
-      x.strokeStyle = "#08d9ff";
-      x.lineWidth = 2.5;
-      x.strokeRect(-18, -30, 36, 18);
-      x.fillStyle = "#ffd11a";
-      x.fillRect(-11, -24, 7, 5);
-      x.fillRect(4, -24, 7, 5);
-
-      // Checkered racing trim
-      x.fillStyle = "#ffffff";
-      x.fillRect(-20, 32, 8, 5); x.fillRect(-4, 32, 8, 5); x.fillRect(12, 32, 8, 5);
-    } else if (buddy === "nova") {
-      // NOVA Star GT
-      x.fillStyle = "#fff199";
-      x.beginPath();
-      x.moveTo(-24, -42); x.lineTo(-13, -18); x.lineTo(-22, -14);
-      x.moveTo(24, -42); x.lineTo(13, -18); x.lineTo(22, -14);
-      x.fill();
-
-      x.fillStyle = "#ffd11a";
-      x.beginPath();
-      x.moveTo(0, -49); x.lineTo(23, -22); x.lineTo(22, 42);
-      x.lineTo(-22, 42); x.lineTo(-23, -22);
-      x.closePath();
-      x.fill();
-
-      x.fillStyle = "#0a102d";
-      x.fillRect(-14, -24, 28, 18);
-      x.fillStyle = "#08d9ff";
-      x.fillRect(-9, -17, 6, 4);
-      x.fillRect(3, -17, 6, 4);
-      x.fillRect(-20, 26, 40, 5);
-    } else if (buddy === "void") {
-      // VOID Abyss GT
-      x.fillStyle = "#d8b4fe";
-      x.beginPath();
-      x.moveTo(-22, -46); x.lineTo(-10, -22); x.lineTo(-21, -16);
-      x.moveTo(22, -46); x.lineTo(10, -22); x.lineTo(21, -16);
-      x.fill();
-
-      x.fillStyle = "#a855f7";
-      x.beginPath();
-      x.moveTo(0, -47); x.lineTo(24, -19); x.lineTo(20, 44);
-      x.lineTo(0, 37); x.lineTo(-20, 44); x.lineTo(-24, -19);
-      x.closePath();
-      x.fill();
-
-      x.fillStyle = "#0b061a";
-      x.fillRect(-14, -23, 28, 17);
-      x.fillStyle = "#ff218c";
-      x.fillRect(-8, -16, 5, 4);
-      x.fillRect(3, -16, 5, 4);
-      x.fillRect(-18, 25, 36, 5);
-    } else {
-      // BIT Cyber Formula
-      x.fillStyle = "#08d9ff";
-      x.beginPath();
-      x.moveTo(0, -49); x.lineTo(22, -26); x.lineTo(25, 36);
-      x.lineTo(14, 46); x.lineTo(-14, 46); x.lineTo(-25, 36); x.lineTo(-22, -26);
-      x.closePath();
-      x.fill();
-
-      // Front wing & rear spoiler
-      x.fillStyle = "#ffffff";
-      x.fillRect(-24, -40, 48, 5);
-      x.fillStyle = "#ff218c";
-      x.fillRect(-22, 32, 44, 6);
-
-      // Dark BIT visor cockpit with LED eyes
-      x.fillStyle = "#090f2b";
-      x.fillRect(-13, -24, 26, 18);
-      x.fillStyle = "#08d9ff";
-      x.fillRect(-8, -17, 5, 4);
-      x.fillRect(3, -17, 5, 4);
+      x.fillRect(-5, -14, 3, 3);
+      x.fillRect(2, -14, 3, 3);
     }
 
-    // Headlights
+    // Pixel Headlights
     x.fillStyle = "#ffd11a";
-    x.fillRect(-19, -44, 7, 5);
-    x.fillRect(12, -44, 7, 5);
+    x.fillRect(-19, -46, 7, 5);
+    x.fillRect(12, -46, 7, 5);
 
     x.restore();
   }
 
   function drawRoad() {
+    x.imageSmoothingEnabled = false;
     x.fillStyle = "#070a20";
     x.fillRect(0, 0, W, H);
 
-    // Synthwave skyline & neon grid on shoulders
+    // Pixel Synthwave skyline on shoulders
     for (let i = 0; i < 18; i++) {
-      const bx = ((i * 34 - skyScroll * 0.25) % (W + 40)) - 20;
+      const bx = Math.round(((i * 34 - skyScroll * 0.25) % (W + 40)) - 20);
       const bh = 32 + (i * 19) % 68;
       x.fillStyle = i % 3 === 0 ? "#12163a" : "#0d1230";
       x.fillRect(bx, 118 - bh, 24, bh);
+      x.fillStyle = "#1c2252";
+      x.fillRect(bx, 118 - bh, 24, 2);
       if (i % 2 === 0) {
-        x.fillStyle = "#08d9ff44";
+        x.fillStyle = "#08d9ff55";
         x.fillRect(bx + 5, 122 - bh, 3, 3);
         x.fillRect(bx + 14, 134 - bh, 3, 3);
       }
     }
 
-    // Asphalt highway
-    x.fillStyle = "#171c3a";
+    // Pixel Asphalt Highway
+    x.fillStyle = "#161b38";
     x.fillRect(65, 0, 390, H);
-    x.fillStyle = "#252a4b";
-    x.fillRect(65, 0, 8, H);
-    x.fillRect(447, 0, 8, H);
-    x.fillStyle = "#ff218c";
-    x.fillRect(62, 0, 3, H);
-    x.fillStyle = "#08d9ff";
-    x.fillRect(455, 0, 3, H);
 
-    x.strokeStyle = "#e8eaf2";
-    x.lineWidth = 5;
-    x.setLineDash([34, 28]);
-    x.lineDashOffset = -roadOffset;
-    [195, 325].forEach(v => {
-      x.beginPath();
-      x.moveTo(v, 0);
-      x.lineTo(v, H);
-      x.stroke();
-    });
-    x.setLineDash([]);
+    // Subtle pixel asphalt speckle bands
+    x.fillStyle = "#1e2448";
+    for (let y = -32; y < H + 32; y += 32) {
+      const sy = Math.round(y + (roadOffset % 32));
+      x.fillRect(110, sy, 3, 3);
+      x.fillRect(260, sy + 14, 3, 3);
+      x.fillRect(390, sy + 6, 3, 3);
+    }
 
+    // Pixel arcade kerbs (red/white & cyan/dark alternating blocks)
+    for (let y = -32; y < H + 32; y += 24) {
+      const ky = Math.round(y + (roadOffset % 48));
+      const alt = Math.floor((y + roadOffset) / 24) % 2 === 0;
+      x.fillStyle = alt ? "#ff218c" : "#e2e8f0";
+      x.fillRect(61, ky, 8, 24);
+      x.fillStyle = alt ? "#08d9ff" : "#e2e8f0";
+      x.fillRect(451, ky, 8, 24);
+    }
+
+    // Crisp pixel lane dashes
+    x.fillStyle = "#e8eaf2";
+    for (let y = -64; y < H + 64; y += 62) {
+      const dy = Math.round(y + (roadOffset % 62));
+      x.fillRect(193, dy, 5, 34);
+      x.fillRect(323, dy, 5, 34);
+    }
+
+    // Pixel boost chevron strips on road
     for (let i = 0; i < 5; i++) {
-      const yy = ((i * 145 + roadOffset * 1.5) % 650) - 80;
-      x.fillStyle = i % 2 ? "#08d9ff38" : "#ff218c38";
-      x.beginPath();
-      x.moveTo(105, yy); x.lineTo(120, yy + 18); x.lineTo(105, yy + 18);
-      x.lineTo(105, yy + 31); x.lineTo(92, yy + 15); x.lineTo(105, yy + 15);
-      x.closePath();
-      x.fill();
+      const yy = Math.round(((i * 145 + roadOffset * 1.5) % 650) - 80);
+      x.fillStyle = i % 2 ? "#08d9ff44" : "#ff218c44";
+      x.fillRect(102, yy, 6, 4);
+      x.fillRect(98, yy + 4, 14, 4);
+      x.fillRect(94, yy + 8, 22, 4);
     }
 
     if (nitroT > 0 || dist > 180) {
-      x.strokeStyle = nitroT > 0 ? "#ffd11a55" : "#08d9ff28";
-      x.lineWidth = 2;
+      x.fillStyle = nitroT > 0 ? "#ffd11a66" : "#08d9ff33";
       for (let i = 0; i < 8; i++) {
-        const ly = ((i * 95 + roadOffset * 2.8) % 620) - 40;
-        const lx = i % 2 === 0 ? 28 : 492;
-        x.beginPath();
-        x.moveTo(lx, ly);
-        x.lineTo(lx, ly + 42);
-        x.stroke();
+        const ly = Math.round(((i * 95 + roadOffset * 2.8) % 620) - 40);
+        const lx = i % 2 === 0 ? 28 : 490;
+        x.fillRect(lx, ly, 3, 38);
       }
     }
   }
@@ -508,23 +459,28 @@ function turbo() {
   function drawScene(tilt = 0) {
     drawRoad();
 
-    const sx = shake ? (Math.random() - 0.5) * shake : 0;
-    const sy = shake ? (Math.random() - 0.5) * shake : 0;
+    const sx = shake ? Math.round((Math.random() - 0.5) * shake) : 0;
+    const sy = shake ? Math.round((Math.random() - 0.5) * shake) : 0;
     x.save();
     x.translate(sx, sy);
 
     pickups.forEach(pk => {
-      const px = laneX(pk.lane);
+      const px = Math.round(laneX(pk.lane));
+      const py = Math.round(pk.y);
       const col = pk.kind === "shield" ? "#8cf126" : pk.kind === "nitro" ? "#ffd11a" : "#08d9ff";
       const lbl = pk.kind === "shield" ? "S" : pk.kind === "nitro" ? "N" : "◆";
       x.fillStyle = col + "33";
-      x.beginPath(); x.arc(px, pk.y, 19, 0, Math.PI * 2); x.fill();
+      x.fillRect(px - 16, py - 16, 32, 32);
       x.fillStyle = col;
-      x.beginPath(); x.arc(px, pk.y, 13, 0, Math.PI * 2); x.fill();
+      x.fillRect(px - 12, py - 12, 24, 24);
+      x.fillStyle = "#ffffff";
+      x.fillRect(px - 12, py - 12, 24, 2);
       x.fillStyle = "#05081c";
+      x.fillRect(px - 9, py - 9, 18, 18);
+      x.fillStyle = col;
       x.font = '10px "Press Start 2P"';
       x.textAlign = "center";
-      x.fillText(lbl, px, pk.y + 4);
+      x.fillText(lbl, px + 1, py + 5);
     });
 
     traffic.forEach(a => {
@@ -537,16 +493,14 @@ function turbo() {
 
     rings.forEach(r => {
       x.globalAlpha = Math.max(0, r.life / r.maxLife);
-      x.strokeStyle = r.color;
-      x.lineWidth = 2;
-      x.beginPath(); x.arc(r.x, r.y, r.r, 0, Math.PI * 2); x.stroke();
+      pxRing(r.x, r.y, r.r, r.color, 2, false, animT * 3);
     });
     x.globalAlpha = 1;
 
     particles.forEach(pt => {
       x.globalAlpha = Math.max(0, pt.life / 0.56);
       x.fillStyle = pt.color;
-      x.fillRect(pt.x, pt.y, 3, 3);
+      x.fillRect(Math.round(pt.x), Math.round(pt.y), 3, 3);
     });
     x.globalAlpha = 1;
 
@@ -555,7 +509,7 @@ function turbo() {
       x.font = '9px "Press Start 2P"';
       x.textAlign = "center";
       x.fillStyle = pp.color;
-      x.fillText(pp.text, pp.x, pp.y);
+      x.fillText(pp.text, Math.round(pp.x), Math.round(pp.y));
     });
     x.globalAlpha = 1;
 
@@ -568,7 +522,7 @@ function turbo() {
 
     // Active mascot racer label
     const theme = RACER_THEMES[getActiveBuddy()];
-    x.font = '8px "DM Mono", monospace';
+    x.font = '8px "Silkscreen", monospace';
     x.fillStyle = theme.body + "dd";
     x.textAlign = "right";
     x.fillText(theme.name, W - 12, H - 12);
@@ -581,7 +535,7 @@ function turbo() {
       x.textAlign = "center";
       x.fillText("PAUSED", W / 2, H / 2 - 4);
       x.fillStyle = "#08d9ff";
-      x.font = '10px "DM Mono"';
+      x.font = '10px "Silkscreen"';
       x.fillText("PRESS P TO RESUME", W / 2, H / 2 + 22);
     }
   }

@@ -77,7 +77,11 @@ function bubble() {
     spark: { name: "SPARK", primary: "#8cf126" },
     rex: { name: "REX", primary: "#ff9e18" },
     nova: { name: "NOVA", primary: "#ffd11a" },
-    void: { name: "VOID", primary: "#a855f7" }
+    void: { name: "VOID", primary: "#a855f7" },
+    panda: { name: "PANDA", primary: "#22c55e" },
+    werewolf: { name: "WEREWOLF", primary: "#ef4444" },
+    rabbit: { name: "RABBIT", primary: "#f472b6" },
+    skull: { name: "SKULL", primary: "#2dd4bf" }
   };
 
   function getActiveBuddy() {
@@ -119,6 +123,7 @@ function bubble() {
 
   const c = document.getElementById("bcv");
   const x = c.getContext("2d");
+  x.imageSmoothingEnabled = false;
   const sEl = document.getElementById("bs");
   const wEl = document.getElementById("bw");
   const cmEl = document.getElementById("bcm");
@@ -469,18 +474,52 @@ function bubble() {
     sfx("shoot");
   }
 
+  function pxRing(cx, cy, r, col, px = 2, dashed = false, rot = 0) {
+    if (window.DHOL_CREW?.drawPixelRing) {
+      window.DHOL_CREW.drawPixelRing(x, cx, cy, r, col, px, dashed, rot);
+      return;
+    }
+    const seg = Math.max(12, Math.round(r * 0.9));
+    x.fillStyle = col;
+    for (let i = 0; i < seg; i++) {
+      if (dashed && i % 2 === 1) continue;
+      const a = rot + (i * Math.PI * 2) / seg;
+      x.fillRect(Math.round(cx + Math.cos(a) * r - px / 2), Math.round(cy + Math.sin(a) * r - px / 2), px, px);
+    }
+  }
+
+  function drawPixelOrbBody(r, mainCol, darkCol, rimCol, glintCol) {
+    const ir = Math.round(r);
+    // Crisp stepped pixel octagon layers
+    x.fillStyle = darkCol;
+    x.fillRect(-ir + 3, -ir - 1, ir * 2 - 6, ir * 2 + 2);
+    x.fillRect(-ir - 1, -ir + 3, ir * 2 + 2, ir * 2 - 6);
+
+    x.fillStyle = mainCol;
+    x.fillRect(-ir + 3, -ir + 1, ir * 2 - 6, ir * 2 - 2);
+    x.fillRect(-ir + 1, -ir + 3, ir * 2 - 2, ir * 2 - 6);
+
+    // Bottom shade band
+    x.fillStyle = rimCol;
+    x.fillRect(-ir + 4, ir - 6, ir * 2 - 8, 4);
+    x.fillRect(ir - 5, -ir + 6, 3, ir * 2 - 12);
+
+    // Top-left pixel glint
+    x.fillStyle = glintCol;
+    x.fillRect(-ir + 5, -ir + 4, 5, 3);
+    x.fillRect(-ir + 4, -ir + 6, 3, 4);
+  }
+
   function drawBubble(px, py, colorIdx, scale = 1, alpha = 1) {
     x.save();
+    x.imageSmoothingEnabled = false;
     x.globalAlpha = alpha;
-    x.translate(px, py);
+    x.translate(Math.round(px), Math.round(py));
     x.scale(scale, scale);
 
     if (colorIdx === SPECIAL_PRISM) {
-      const hue = (animT * 180) % 360;
-      x.fillStyle = `hsla(${hue}, 100%, 65%, 0.28)`;
-      x.beginPath(); x.arc(0, 0, CELL * 0.48, 0, Math.PI * 2); x.fill();
-      x.fillStyle = `hsl(${hue}, 95%, 60%)`;
-      x.beginPath(); x.arc(0, 0, CELL * 0.41, 0, Math.PI * 2); x.fill();
+      const hue = Math.floor((animT * 180) % 360);
+      drawPixelOrbBody(CELL * 0.42, `hsl(${hue}, 95%, 58%)`, "#ffffff", `hsl(${(hue + 60) % 360}, 90%, 40%)`, "#ffffff");
       x.fillStyle = "#ffffff";
       x.font = '11px "Press Start 2P"';
       x.textAlign = "center";
@@ -490,12 +529,7 @@ function bubble() {
     }
 
     if (colorIdx === SPECIAL_BOMB) {
-      x.fillStyle = "rgba(255, 33, 140, 0.34)";
-      x.beginPath(); x.arc(0, 0, CELL * 0.49, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#1a0b24";
-      x.strokeStyle = "#ff218c";
-      x.lineWidth = 2.5;
-      x.beginPath(); x.arc(0, 0, CELL * 0.4, 0, Math.PI * 2); x.fill(); x.stroke();
+      drawPixelOrbBody(CELL * 0.42, "#1a0b24", "#ff218c", "#0c0412", "#ff7ac0");
       x.fillStyle = "#ffd11a";
       x.font = '11px "Press Start 2P"';
       x.textAlign = "center";
@@ -505,178 +539,128 @@ function bubble() {
     }
 
     const col = PALETTE[colorIdx % PALETTE.length];
-    x.fillStyle = col.c + "26";
-    x.beginPath(); x.arc(0, 0, CELL * 0.47, 0, Math.PI * 2); x.fill();
-    x.fillStyle = col.c;
-    x.beginPath(); x.arc(0, 0, CELL * 0.41, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = col.d;
-    x.lineWidth = 1.5;
-    x.stroke();
-    x.fillStyle = col.g;
-    x.globalAlpha = alpha * 0.9;
-    x.beginPath(); x.arc(-CELL * 0.13, -CELL * 0.14, CELL * 0.13, 0, Math.PI * 2); x.fill();
+    drawPixelOrbBody(CELL * 0.41, col.c, "#090d24", col.d, col.g);
     x.restore();
   }
 
   function drawMascotGunner() {
     const buddy = getActiveBuddy();
     const theme = GUNNER_THEMES[buddy];
-    const ex = Math.sin(aim) * 4;
-    const ey = -Math.cos(aim) * 2;
-    const kick = recoil * 7;
+    const kick = Math.round(recoil * 7);
 
-    // Aim trajectory line
+    // Stepped pixel aim trajectory
     x.save();
-    x.setLineDash([5, 6]);
-    const aimColor = current === SPECIAL_PRISM ? "#ffd11a77" : current === SPECIAL_BOMB ? "#ff218c88" : PALETTE[current].c + "66";
-    x.strokeStyle = aimColor;
-    x.lineWidth = 2;
-    let tx = shooterX, ty = shooterY, vx = Math.sin(aim) * 9, vy = -Math.cos(aim) * 9;
-    x.beginPath(); x.moveTo(tx, ty);
-    for (let i = 0; i < 64; i++) {
+    const aimColor = current === SPECIAL_PRISM ? "#ffd11a" : current === SPECIAL_BOMB ? "#ff218c" : PALETTE[current].c;
+    x.fillStyle = aimColor;
+    x.globalAlpha = 0.55;
+    let tx = shooterX, ty = shooterY, vx = Math.sin(aim) * 12, vy = -Math.cos(aim) * 12;
+    for (let i = 0; i < 46; i++) {
       tx += vx; ty += vy;
       if (tx < CELL * 0.42 || tx > W - CELL * 0.42) vx *= -1;
       if (ty < MY) break;
-      x.lineTo(tx, ty);
+      if (i > 2) x.fillRect(Math.round(tx) - 2, Math.round(ty) - 2, 4, 4);
     }
-    x.stroke();
-    x.setLineDash([]);
     x.restore();
 
-    // Cannon barrel
+    // 16-bit Pixel Cannon barrel
     x.save();
-    x.translate(shooterX, shooterY);
+    x.imageSmoothingEnabled = false;
+    x.translate(Math.round(shooterX), Math.round(shooterY));
     x.rotate(aim);
+    x.fillStyle = "#090d24";
+    x.fillRect(-12, -54 + kick, 24, 42);
     x.fillStyle = "#1b214d";
     x.fillRect(-10, -52 + kick, 20, 40);
+    x.fillStyle = "#2f3975";
+    x.fillRect(-6, -46 + kick, 4, 30);
     x.fillStyle = theme.primary;
-    x.fillRect(-10, -52 + kick, 20, 7);
+    x.fillRect(-12, -54 + kick, 24, 8);
+    x.fillStyle = "#ffffff";
+    x.fillRect(-8, -52 + kick, 6, 3);
     x.restore();
 
     // Mascot Pilot sitting behind cannon base
     const evoLv = window.DHOL_CREW?.getLevel?.(buddy) || 1;
-    const evoScale = [0.85, 1.0, 1.08, 1.15, 1.24][evoLv - 1] || 1;
-    x.save();
-    x.translate(shooterX, shooterY + 6);
-    window.DHOL_CREW?.drawEvolutionFx?.(x, 0, 0, evoLv, theme.primary, animT * 1000, 26);
-    x.scale(evoScale, evoScale);
-    x.fillStyle = theme.primary + "22";
-    x.beginPath(); x.arc(0, 0, 32, 0, Math.PI * 2); x.fill();
+    const evoScale = [0.9, 1.0, 1.06, 1.12, 1.18][evoLv - 1] || 1;
+    const gx = Math.round(shooterX);
+    const gy = Math.round(shooterY + 12);
 
-    if (buddy === "glow") {
-      x.fillStyle = "#ff218c";
-      x.beginPath();
-      x.arc(0, -2, 22, Math.PI, 0);
-      x.lineTo(22, 18); x.lineTo(-22, 18); x.closePath();
-      x.fill();
-      x.fillStyle = "#ffffff";
-      x.beginPath(); x.arc(-8, -3, 5, 0, Math.PI * 2); x.arc(8, -3, 5, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#0a0e29";
-      x.beginPath(); x.arc(-8 + ex * 0.6, -3 + ey, 2.4, 0, Math.PI * 2); x.arc(8 + ex * 0.6, -3 + ey, 2.4, 0, Math.PI * 2); x.fill();
-    } else if (buddy === "spark") {
-      x.fillStyle = "#ffd11a";
-      x.beginPath();
-      x.moveTo(-14, -18); x.lineTo(-22, -30); x.lineTo(-6, -20);
-      x.moveTo(14, -18); x.lineTo(22, -30); x.lineTo(6, -20);
-      x.fill();
-      x.fillStyle = "#8cf126";
-      x.fillRect(-21, -18, 42, 34);
-      x.fillStyle = "#091408";
-      x.fillRect(-11 + ex * 0.5, -8 + ey, 6, 6);
-      x.fillRect(5 + ex * 0.5, -8 + ey, 6, 6);
-    } else if (buddy === "rex") {
-      x.fillStyle = "#ffd11a";
-      x.fillRect(-25, -12, 6, 8); x.fillRect(-25, 0, 6, 8);
-      x.fillStyle = "#ff9e18";
-      x.fillRect(-20, -18, 40, 34);
-      x.fillStyle = "#12163a";
-      x.fillRect(-19, -12, 38, 12);
-      x.strokeStyle = "#08d9ff";
-      x.lineWidth = 2;
-      x.strokeRect(-19, -12, 38, 12);
-      x.fillStyle = "#ffd11a";
-      x.fillRect(-10 + ex * 0.5, -8 + ey, 5, 5);
-      x.fillRect(5 + ex * 0.5, -8 + ey, 5, 5);
-    } else if (buddy === "nova") {
-      // NOVA Star Fox Gunner
-      x.fillStyle = "#ffd11a";
-      x.beginPath();
-      x.moveTo(-14, -17); x.lineTo(-21, -32); x.lineTo(-5, -19);
-      x.moveTo(14, -17); x.lineTo(21, -32); x.lineTo(5, -19);
-      x.fill();
-      x.fillStyle = "#ffd11a";
-      x.fillRect(-21, -18, 42, 34);
-      x.fillStyle = "#0a102d";
-      x.fillRect(-15, -12, 30, 14);
-      x.fillStyle = "#08d9ff";
-      x.fillRect(-10 + ex * 0.5, -7 + ey, 5, 5);
-      x.fillRect(5 + ex * 0.5, -7 + ey, 5, 5);
-    } else if (buddy === "void") {
-      // VOID Abyssal Wyrm Gunner
-      x.fillStyle = "#d8b4fe";
-      x.beginPath();
-      x.moveTo(-14, -17); x.lineTo(-23, -33); x.lineTo(-4, -19);
-      x.moveTo(14, -17); x.lineTo(23, -33); x.lineTo(4, -19);
-      x.fill();
-      x.fillStyle = "#a855f7";
-      x.fillRect(-21, -18, 42, 34);
-      x.fillStyle = "#0b061a";
-      x.fillRect(-15, -12, 30, 14);
-      x.fillStyle = "#ff218c";
-      x.fillRect(-10 + ex * 0.5, -7 + ey, 5, 5);
-      x.fillRect(5 + ex * 0.5, -7 + ey, 5, 5);
-    } else {
-      x.strokeStyle = "#08d9ff";
-      x.lineWidth = 2;
-      x.beginPath(); x.moveTo(0, -18); x.lineTo(0, -28); x.stroke();
-      x.fillStyle = "#ffd11a";
-      x.beginPath(); x.arc(0, -29, 3.5, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#08d9ff";
-      x.fillRect(-21, -18, 42, 34);
+    x.save();
+    x.imageSmoothingEnabled = false;
+    x.fillStyle = theme.primary + "1f";
+    x.fillRect(gx - 28, gy - 26, 56, 50);
+    window.DHOL_CREW?.drawEvolutionFx?.(x, gx, gy - 4, evoLv, theme.primary, animT * 1000, 26, buddy);
+
+    const drawnSprite = window.DHOL_CREW?.drawMascotSprite?.(
+      x,
+      buddy,
+      evoLv,
+      gx,
+      gy,
+      Math.round(48 * evoScale),
+      animT * 1000,
+      { bobAmp: 1, rot: aim * 0.22, shadow: true }
+    );
+
+    if (!drawnSprite) {
+      x.translate(gx, gy - 4);
+      x.fillStyle = theme.primary;
+      x.fillRect(-18, -18, 36, 32);
       x.fillStyle = "#090f2b";
-      x.fillRect(-15, -12, 30, 14);
+      x.fillRect(-13, -11, 26, 12);
       x.fillStyle = "#ffffff";
-      x.fillRect(-10 + ex * 0.5, -7 + ey, 5, 5);
-      x.fillRect(5 + ex * 0.5, -7 + ey, 5, 5);
+      x.fillRect(-9, -7, 5, 5);
+      x.fillRect(4, -7, 5, 5);
     }
     x.restore();
 
     const bx = Math.sin(aim) * (46 - kick), by = -Math.cos(aim) * (46 - kick);
     drawBubble(shooterX + bx, shooterY + by, current);
 
-    // SWAP orb box
+    // Pixel SWAP orb box
     x.save();
-    x.translate(shooterX + 78, shooterY + 2);
-    x.strokeStyle = "#2f3666";
-    x.lineWidth = 1;
+    x.translate(Math.round(shooterX + 78), Math.round(shooterY + 2));
+    x.fillStyle = "#0c1230";
+    x.fillRect(-22, -28, 44, 48);
+    x.strokeStyle = "#3a4585";
+    x.lineWidth = 2;
     x.strokeRect(-22, -28, 44, 48);
-    x.font = "8px 'DM Mono'";
-    x.fillStyle = "#9ca5c8";
+    x.font = '8px "Silkscreen", monospace';
+    x.fillStyle = "#a9b4de";
     x.textAlign = "center";
-    x.fillText("SWAP", 0, -17);
+    x.fillText("SWAP", 0, -16);
     x.restore();
-    drawBubble(shooterX + 78, shooterY + 4, next, 0.62);
+    drawBubble(shooterX + 78, shooterY + 6, next, 0.62);
 
     // Active mascot gunner label
-    x.font = '8px "DM Mono", monospace';
-    x.fillStyle = theme.primary + "cc";
+    x.font = '9px "Silkscreen", monospace';
+    x.fillStyle = theme.primary;
     x.textAlign = "left";
-    x.fillText(`GUNNER: ${theme.name}`, 14, H - 12);
+    x.fillText(`GUNNER: ${theme.name}`, 12, H - 10);
   }
 
   function renderScene(t) {
-    x.fillStyle = "#070a20";
+    x.imageSmoothingEnabled = false;
+    x.fillStyle = "#06091c";
     x.fillRect(0, 0, W, H);
-    x.strokeStyle = "#101538";
-    x.lineWidth = 1;
+    x.fillStyle = "#090e2b";
+    x.fillRect(0, 0, W, Math.round(H * 0.55));
+    x.fillStyle = "#10163d";
     for (let i = 0; i < W; i += CELL) {
-      x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke();
+      x.fillRect(Math.round(i), 0, 1, H);
+    }
+    for (let j = 0; j < H; j += Math.round(ROWH)) {
+      x.fillRect(0, j, W, 1);
     }
 
     const nearDanger = maxRowInPlay() >= DANGER_ROW - 1;
-    const dangerAlpha = nearDanger ? (0.28 + Math.abs(Math.sin(t / 150)) * 0.5) : 0.18;
+    const dangerAlpha = nearDanger ? (0.3 + Math.abs(Math.sin(t / 150)) * 0.5) : 0.22;
+    const dangerY = Math.round(MY + DANGER_ROW * ROWH);
     x.fillStyle = `rgba(255, 33, 140, ${dangerAlpha})`;
-    x.fillRect(0, MY + DANGER_ROW * ROWH, W, 4);
+    x.fillRect(0, dangerY, W, 4);
+    for (let d = 0; d < W; d += 18) {
+      x.fillRect(d, dangerY - 2, 8, 2);
+    }
 
     for (const k in grid) {
       const [r, cIdx] = k.split(",").map(Number);
@@ -686,14 +670,12 @@ function bubble() {
 
     rings.forEach(r => {
       x.globalAlpha = Math.max(0, r.life / r.maxLife);
-      x.strokeStyle = r.color;
-      x.lineWidth = 2.5;
-      x.beginPath(); x.arc(r.x, r.y, r.r, 0, Math.PI * 2); x.stroke();
+      pxRing(r.x, r.y, Math.round(r.r), r.color, 3, true);
     });
     x.globalAlpha = 1;
 
     popFx.forEach(f => {
-      drawBubble(f.x, f.y, f.color, 1 + (1 - f.life) * 0.6, Math.max(0, f.life));
+      drawBubble(f.x, f.y, f.color, 1 + (1 - f.life) * 0.5, Math.max(0, f.life));
     });
 
     if (proj) {
@@ -706,20 +688,24 @@ function bubble() {
       x.globalAlpha = Math.max(0, pp.life);
       x.font = '9px "Press Start 2P"';
       x.textAlign = "center";
+      const px = Math.round(pp.x);
+      const py = Math.round(pp.y);
+      x.fillStyle = "#050817";
+      x.fillText(pp.text, px + 2, py + 2);
       x.fillStyle = pp.color;
-      x.fillText(pp.text, pp.x, pp.y);
+      x.fillText(pp.text, px, py);
     });
     x.globalAlpha = 1;
 
     if (paused && run) {
-      x.fillStyle = "rgba(5, 8, 28, 0.72)";
+      x.fillStyle = "rgba(5, 8, 28, 0.78)";
       x.fillRect(0, 0, W, H);
       x.fillStyle = "#ffd11a";
       x.font = '18px "Press Start 2P"';
       x.textAlign = "center";
       x.fillText("PAUSED", W / 2, H / 2 - 4);
       x.fillStyle = "#08d9ff";
-      x.font = '10px "DM Mono"';
+      x.font = '11px "Silkscreen", monospace';
       x.fillText("PRESS P TO RESUME", W / 2, H / 2 + 22);
     }
   }

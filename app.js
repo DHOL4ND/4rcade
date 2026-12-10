@@ -1,161 +1,289 @@
-/* DHØL ARCADE v1.2.1 — shared navigation & header search */
-document.addEventListener("DOMContentLoaded",()=>{
-  const menu=document.querySelector(".menu"),nav=document.querySelector(".header nav");
-  if(menu&&nav){
-    menu.setAttribute("aria-label","Open navigation");
-    menu.setAttribute("aria-expanded","false");
-    menu.addEventListener("click",()=>{
-      const open=nav.classList.toggle("mobile-open");
-      menu.setAttribute("aria-expanded",String(open));
-      menu.textContent=open?"✕":"☰";
-    });
-    nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{
-      nav.classList.remove("mobile-open");menu.setAttribute("aria-expanded","false");menu.textContent="☰";
-    }));
-  }
+// DHØL Arcade — Dashboard KPI Stats, Daily Check-In Streak, Featured Arenas & Live Hall of Fame
 
-  const themeBtn=document.getElementById("theme-toggle");
-  const applyTheme=theme=>{
-    const mode=theme==="light"?"light":"dark";
-    document.documentElement.dataset.theme=mode;
-    try{localStorage.setItem("dhol_theme",mode)}catch{}
-    const metaTheme=document.querySelector('meta[name="theme-color"]');
-    if(metaTheme)metaTheme.setAttribute("content",mode==="light"?"#f4f5ff":"#080b29");
-    if(themeBtn){
-      const isLight=mode==="light";
-      themeBtn.textContent=isLight?"☾ DARK":"☀ LIGHT";
-      themeBtn.setAttribute("aria-pressed",String(isLight));
-      themeBtn.setAttribute("aria-label",isLight?"Switch to dark neon theme":"Switch to light neon theme");
-    }
-  };
-  let savedTheme="dark";
-  try{savedTheme=localStorage.getItem("dhol_theme")||document.documentElement.dataset.theme||"dark"}catch{}
-  applyTheme(savedTheme);
-  if(themeBtn){
-    themeBtn.addEventListener("click",()=>{
-      const next=document.documentElement.dataset.theme==="light"?"dark":"light";
-      applyTheme(next);
-    });
-  }
+(function () {
+  "use strict";
 
-  const form=document.querySelector(".header-search");
-  const input=document.getElementById("game-search");
-  const clearBtn=document.querySelector(".search-clear");
-  const resultsEl=document.getElementById("search-results");
-  if(!form||!input)return;
-
-  // Prevent active game key listeners from hijacking typing in the search bar.
-  ["keydown","keyup","keypress"].forEach(type=>{
-    input.addEventListener(type,e=>{
-      e.stopPropagation();
-      if(e.key==="Escape"){
-        if(input.value){
-          input.value="";
-          input.dispatchEvent(new Event("input",{bubbles:true}));
-        }else{
-          if(resultsEl)resultsEl.hidden=true;
-          input.blur();
-        }
-      }
-    });
-  });
-
-  // On games.html, games.js directly filters #library.
-  if(document.getElementById("library")){
-    form.addEventListener("submit",e=>e.preventDefault());
-    return;
-  }
-
-  const FALLBACK_FILES=[
-    "break-void.js","bubble.js","color.js","croak.js","forest.js",
-    "neon.js","orbit-core.js","runner.js","sky.js","snake.js","turbo.js"
+  const GAME_IDS = [
+    "neon", "break-void", "orbit-core", "runner",
+    "sky", "turbo", "snake", "bubble",
+    "croak", "color", "forest", "starshield"
   ];
-  let gamesCache=null;
 
-  const esc=v=>String(v)
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;")
-    .replaceAll('"',"&quot;")
-    .replaceAll("'","&#039;");
+  const RANK_TIERS = [
+    { tier: "ROOKIE", min: 0 },
+    { tier: "CHALLENGER", min: 1000 },
+    { tier: "ACE PILOT", min: 3000 },
+    { tier: "CYBER MASTER", min: 6000 },
+    { tier: "GRANDMASTER", min: 10000 },
+    { tier: "ARCADE TITAN", min: 16000 }
+  ];
 
-  async function loadAllGames(){
-    if(gamesCache)return gamesCache;
-    let files=FALLBACK_FILES;
-    try{
-      const res=await fetch("/api/games",{cache:"no-store"});
-      if(res.ok){
-        const data=await res.json();
-        if(Array.isArray(data.files)&&data.files.length)files=data.files;
-      }
-    }catch{}
-    const loaded=[];
-    for(const file of files){
-      try{
-        const mod=await import(`./games/${encodeURIComponent(file)}`);
-        if(mod.gameInfo?.id&&mod.gameInfo?.title)loaded.push(mod.gameInfo);
-      }catch{}
+  const FEATURED = [
+    {
+      id: "starshield",
+      title: "STARSHIELD // VANGUARD",
+      desc: "Twin-stick orbital arena shooter. Parry projectiles, dash-ram foes & unleash Star Nova.",
+      href: "starshield.html",
+      img: "/assets/aistudio/image_b2465f38.png",
+      cat: "ARCADE"
+    },
+    {
+      id: "break-void",
+      title: "BREAK // VOID",
+      desc: "Smash cosmic void brick walls with Wide, Multi-Ball, Pierce & Slow capsules.",
+      href: "game.html?game=break-void",
+      img: "/src/assets/images/break_void_art_1796799881697.jpg",
+      cat: "ARCADE"
+    },
+    {
+      id: "croak",
+      title: "CROAK HOP",
+      desc: "Hop your mascot across neon highways & river log lanes to reach lilypad crowns.",
+      href: "game.html?game=croak",
+      img: "/src/assets/images/croak_rush_art_1796799605303.jpg",
+      cat: "ADVENTURE"
+    },
+    {
+      id: "forest",
+      title: "MYSTIC FOREST",
+      desc: "Navigate enchanted labyrinths, blink-dash over thorns & collect forest gems.",
+      href: "game.html?game=forest",
+      img: "/src/assets/images/mystic_forest_art_1796799602856.jpg",
+      cat: "ADVENTURE"
     }
-    gamesCache=loaded;
-    return loaded;
+  ];
+
+  function readScore(id) {
+    try {
+      const n = Number(localStorage.getItem(`dhol_${id}`));
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    } catch {
+      return 0;
+    }
   }
 
-  function filterTrendingCards(query){
-    const cards=document.querySelectorAll(".game-cards .game-card");
-    if(!cards.length)return;
-    const q=query.trim().toLowerCase();
-    cards.forEach(card=>{
-      const title=card.querySelector("h3")?.textContent||"";
-      const genre=card.querySelector("p")?.textContent||"";
-      const match=!q||title.toLowerCase().includes(q)||genre.toLowerCase().includes(q);
-      card.style.display=match?"":"none";
-    });
+  function getTier(totalScore) {
+    let tier = RANK_TIERS[0].tier;
+    for (const r of RANK_TIERS) {
+      if (totalScore >= r.min) tier = r.tier;
+    }
+    return tier;
   }
 
-  async function renderDropdown(){
-    if(!resultsEl)return;
-    const q=input.value.trim().toLowerCase();
-    if(clearBtn)clearBtn.hidden=!q;
-    filterTrendingCards(q);
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
 
-    if(!q){
-      resultsEl.hidden=true;
-      resultsEl.innerHTML="";
-      return;
+  function yesterdayStr() {
+    const d = new Date(Date.now() - 86400000);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function readStreak() {
+    try {
+      const s = JSON.parse(localStorage.getItem("dhol_daily_streak") || "{}");
+      return {
+        count: Math.max(0, Math.floor(Number(s.count) || 0)),
+        best: Math.max(0, Math.floor(Number(s.best) || 0)),
+        lastDate: typeof s.lastDate === "string" ? s.lastDate : ""
+      };
+    } catch {
+      return { count: 0, best: 0, lastDate: "" };
+    }
+  }
+
+  function saveStreak(next) {
+    try {
+      localStorage.setItem("dhol_daily_streak", JSON.stringify(next));
+    } catch {}
+  }
+
+  function renderDashboardStats() {
+    let totalScore = 0;
+    let played = 0;
+    for (const id of GAME_IDS) {
+      const s = readScore(id);
+      totalScore += s;
+      if (s > 0) played++;
+    }
+    const tier = getTier(totalScore);
+    const streak = readStreak();
+
+    const set = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+
+    set("dash-rank", tier);
+    set("ticker-rank", tier);
+    set("dash-total-score", totalScore.toLocaleString("en-US"));
+    set("ticker-total", totalScore.toLocaleString("en-US"));
+    set("dash-games-played", `${played} / 12`);
+    set("ticker-played", String(played));
+    set("dash-streak", `${streak.count} DAY${streak.count === 1 ? "" : "S"}`);
+  }
+
+  function renderStreakSection() {
+    const daysEl = document.getElementById("streak-days");
+    const claimBtn = document.getElementById("streak-claim-btn");
+    const titleEl = document.getElementById("streak-title");
+    const subEl = document.getElementById("streak-sub");
+    if (!daysEl || !claimBtn) return;
+
+    const today = todayStr();
+    const yest = yesterdayStr();
+    const st = readStreak();
+    const claimedToday = st.lastDate === today;
+    const effectiveCount = st.lastDate === today || st.lastDate === yest ? st.count : 0;
+
+    if (titleEl) {
+      titleEl.textContent = claimedToday
+        ? `STREAK ACTIVE · ${st.count} DAY${st.count === 1 ? "" : "S"}`
+        : "DAILY ARCADE BONUS";
+    }
+    if (subEl) {
+      const nextCoins = 60 + Math.min(6, effectiveCount) * 15;
+      const nextXp = 45 + Math.min(6, effectiveCount) * 10;
+      subEl.textContent = claimedToday
+        ? `Today's bonus collected (+${nextCoins} coins). Return tomorrow to keep building!`
+        : `Claim today's reward: +${nextCoins} 🪙 & +${nextXp} XP for your active buddy.`;
     }
 
-    const games=await loadAllGames();
-    if(input.value.trim().toLowerCase()!==q)return;
-    const matches=games.filter(g=>{
-      const text=[g.name,g.title,g.category,g.description].filter(Boolean).join(" ").toLowerCase();
-      return text.includes(q);
-    });
+    const cycleIndex = effectiveCount % 7;
+    daysEl.innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const dayNum = i + 1;
+      const isDone = i < (claimedToday ? ((effectiveCount - 1) % 7) + 1 : cycleIndex);
+      const isNext = !claimedToday && i === cycleIndex;
+      const rewardCoins = 60 + i * 15;
+      return `<div class="streak-day ${isDone ? "claimed" : isNext ? "today" : ""}">D${dayNum}<br>${rewardCoins}🪙</div>`;
+    }).join("");
 
-    if(!matches.length){
-      resultsEl.innerHTML=`<div class="search-result-empty">NO GAMES MATCH "${esc(input.value.trim().toUpperCase())}"</div>`;
-    }else{
-      resultsEl.innerHTML=matches.slice(0,8).map(g=>`
-        <a class="search-result-item" href="game.html?game=${encodeURIComponent(g.id)}">
-          <span class="search-result-title">${esc(g.name||g.title)}</span>
-          <span class="search-result-genre">${esc(g.category||"arcade")}</span>
+    claimBtn.disabled = claimedToday;
+    claimBtn.textContent = claimedToday ? "CLAIMED ✓" : "CLAIM REWARD";
+
+    claimBtn.onclick = () => {
+      const cur = readStreak();
+      if (cur.lastDate === todayStr()) return;
+      const prevValid = cur.lastDate === yesterdayStr();
+      const nextCount = prevValid ? cur.count + 1 : 1;
+      const nextBest = Math.max(cur.best, nextCount);
+      saveStreak({ count: nextCount, best: nextBest, lastDate: todayStr() });
+
+      const step = Math.min(6, (nextCount - 1) % 7);
+      const coins = 60 + step * 15;
+      const xp = 45 + step * 10;
+      window.DHOL_CREW?.addCoins?.(coins);
+      window.DHOL_CREW?.addXp?.(window.DHOL_CREW.getBuddy(), xp);
+      window.DHOL_SFX?.play?.("powerup");
+      window.DHOL_CREW?.syncCloud?.(true);
+
+      renderDashboardStats();
+      renderStreakSection();
+    };
+  }
+
+  function renderFeaturedGames() {
+    const grid = document.getElementById("featured-games-grid");
+    if (!grid) return;
+
+    grid.innerHTML = FEATURED.map((g) => {
+      const best = readScore(g.id);
+      return `
+        <a class="featured-card" href="${g.href}">
+          <div class="featured-thumb">
+            <img src="${g.img}" alt="${g.title} key art" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+            <div class="featured-thumb-fallback" style="display:none">${g.title}</div>
+          </div>
+          <div class="featured-body">
+            <h3>${g.title}</h3>
+            <p>${g.desc}</p>
+            <div class="featured-foot">
+              <span>${g.cat}</span>
+              <span>${best > 0 ? `BEST ${best.toLocaleString("en-US")}` : "PLAY NOW →"}</span>
+            </div>
+          </div>
         </a>
-      `).join("");
-    }
-    resultsEl.hidden=false;
+      `;
+    }).join("");
   }
 
-  input.addEventListener("input",renderDropdown);
-  input.addEventListener("focus",()=>{if(input.value.trim())renderDropdown();});
+  function escapeHtml(v) {
+    return String(v || "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
 
-  if(clearBtn){
-    clearBtn.addEventListener("click",()=>{
-      input.value="";
-      renderDropdown();
-      input.focus();
+  let lbUnsub = null;
+  function initLeaderboard() {
+    const body = document.getElementById("leaderboard-body");
+    if (!body) return;
+
+    const subscribe = () => {
+      const auth = window.DHOL_AUTH;
+      if (!auth?.subscribeLeaderboard || lbUnsub) return false;
+      lbUnsub = auth.subscribeLeaderboard((entries) => {
+        if (!entries || !entries.length) {
+          body.innerHTML = `<tr><td colspan="7" class="lb-empty">No scores synced yet. Play any game and login with Google to claim #1!</td></tr>`;
+          return;
+        }
+        body.innerHTML = entries.map((e, i) => `
+          <tr>
+            <td class="num">#${i + 1}</td>
+            <td>
+              <span class="lb-player">
+                <span>${escapeHtml(e.displayName || "PLAYER")}</span>
+              </span>
+            </td>
+            <td>${escapeHtml(String(e.activeBuddy || "bit").toUpperCase())} LV.${Number(e.buddyLevel || 1)}</td>
+            <td>${escapeHtml(e.rankTier || "ROOKIE")}</td>
+            <td>${escapeHtml(e.topGame || "NONE")}</td>
+            <td class="num">${Number(e.gamesPlayed || 0)}/12</td>
+            <td class="num">${Number(e.totalScore || 0).toLocaleString("en-US")}</td>
+          </tr>
+        `).join("");
+      });
+      return true;
+    };
+
+    if (!subscribe()) {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        if (subscribe() || tries > 25) {
+          clearInterval(timer);
+          if (!lbUnsub) {
+            body.innerHTML = `<tr><td colspan="7" class="lb-empty">Leaderboard ready — login with Google to sync your scores!</td></tr>`;
+          }
+        }
+      }, 200);
+    }
+  }
+
+  function boot() {
+    renderDashboardStats();
+    renderStreakSection();
+    renderFeaturedGames();
+    initLeaderboard();
+
+    window.addEventListener("dhol:scores-updated", () => {
+      renderDashboardStats();
+      renderFeaturedGames();
     });
   }
 
-  document.addEventListener("click",e=>{
-    if(resultsEl&&!form.contains(e.target))resultsEl.hidden=true;
-  });
-});
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

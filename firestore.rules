@@ -35,40 +35,44 @@ service cloud.firestore {
     }
 
     function isValidBuddyId(b) {
-      return b is string && b in ['bit', 'glow', 'spark', 'rex', 'nova', 'void'];
+      return b is string && b in ['bit', 'glow', 'spark', 'rex', 'nova', 'void', 'panda', 'werewolf', 'rabbit', 'skull'];
     }
 
     function isValidGameId(g) {
       return g is string && g in [
         'neon', 'break-void', 'orbit-core', 'runner', 'sky',
-        'turbo', 'snake', 'bubble', 'croak', 'color', 'forest'
+        'turbo', 'snake', 'bubble', 'croak', 'color', 'forest', 'starshield'
       ];
     }
 
     function isValidUnlockedList(list) {
       return list is list
         && list.size() >= 1
-        && list.size() <= 6
+        && list.size() <= 10
         && list[0] is string
-        && list.hasOnly(['bit', 'glow', 'spark', 'rex', 'nova', 'void']);
+        && list.hasOnly(['bit', 'glow', 'spark', 'rex', 'nova', 'void', 'panda', 'werewolf', 'rabbit', 'skull']);
     }
 
     function isValidXpMap(m) {
       return m is map
-        && m.keys().hasOnly(['bit', 'glow', 'spark', 'rex', 'nova', 'void'])
+        && m.keys().hasOnly(['bit', 'glow', 'spark', 'rex', 'nova', 'void', 'panda', 'werewolf', 'rabbit', 'skull'])
         && (!('bit' in m) || (m.bit is number && m.bit >= 0 && m.bit <= 1000000))
         && (!('glow' in m) || (m.glow is number && m.glow >= 0 && m.glow <= 1000000))
         && (!('spark' in m) || (m.spark is number && m.spark >= 0 && m.spark <= 1000000))
         && (!('rex' in m) || (m.rex is number && m.rex >= 0 && m.rex <= 1000000))
         && (!('nova' in m) || (m.nova is number && m.nova >= 0 && m.nova <= 1000000))
-        && (!('void' in m) || (m.void is number && m.void >= 0 && m.void <= 1000000));
+        && (!('void' in m) || (m.void is number && m.void >= 0 && m.void <= 1000000))
+        && (!('panda' in m) || (m.panda is number && m.panda >= 0 && m.panda <= 1000000))
+        && (!('werewolf' in m) || (m.werewolf is number && m.werewolf >= 0 && m.werewolf <= 1000000))
+        && (!('rabbit' in m) || (m.rabbit is number && m.rabbit >= 0 && m.rabbit <= 1000000))
+        && (!('skull' in m) || (m.skull is number && m.skull >= 0 && m.skull <= 1000000));
     }
 
     function isValidScoresMap(s) {
       return s is map
         && s.keys().hasOnly([
           'neon', 'break-void', 'orbit-core', 'runner', 'sky',
-          'turbo', 'snake', 'bubble', 'croak', 'color', 'forest'
+          'turbo', 'snake', 'bubble', 'croak', 'color', 'forest', 'starshield'
         ])
         && (!('neon' in s) || (s.neon is number && s.neon >= 0 && s.neon <= 10000000))
         && (!('break-void' in s) || (s['break-void'] is number && s['break-void'] >= 0 && s['break-void'] <= 10000000))
@@ -80,7 +84,8 @@ service cloud.firestore {
         && (!('bubble' in s) || (s.bubble is number && s.bubble >= 0 && s.bubble <= 10000000))
         && (!('croak' in s) || (s.croak is number && s.croak >= 0 && s.croak <= 10000000))
         && (!('color' in s) || (s.color is number && s.color >= 0 && s.color <= 10000000))
-        && (!('forest' in s) || (s.forest is number && s.forest >= 0 && s.forest <= 10000000));
+        && (!('forest' in s) || (s.forest is number && s.forest >= 0 && s.forest <= 10000000))
+        && (!('starshield' in s) || (s.starshield is number && s.starshield >= 0 && s.starshield <= 10000000));
     }
 
     function isValidUserProfile(data, userId) {
@@ -92,6 +97,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'displayName', 'photoURL', 'activeBuddy', 'coins', 'unlocked',
           'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier',
+          'streakCount', 'bestStreak', 'lastStreakDate',
           'createdAt', 'updatedAt'
         ])
         && data.uid is string
@@ -107,8 +113,11 @@ service cloud.firestore {
         && isValidXpMap(data.xpMap)
         && isValidScoresMap(data.scores)
         && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100000000
-        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 11
+        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 12
         && data.rankTier is string && data.rankTier.size() >= 1 && data.rankTier.size() <= 32
+        && (!('streakCount' in data) || (data.streakCount is number && data.streakCount >= 0 && data.streakCount <= 100000))
+        && (!('bestStreak' in data) || (data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 100000))
+        && (!('lastStreakDate' in data) || (data.lastStreakDate is string && data.lastStreakDate.size() <= 10 && data.lastStreakDate.matches('^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$')))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -132,7 +141,7 @@ service cloud.firestore {
         && isValidBuddyId(data.activeBuddy)
         && data.buddyLevel is number && data.buddyLevel >= 1 && data.buddyLevel <= 5
         && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 100000000
-        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 11
+        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 12
         && data.rankTier is string && data.rankTier.size() >= 1 && data.rankTier.size() <= 32
         && data.topGame is string && data.topGame.size() >= 1 && data.topGame.size() <= 32
         && data.topScore is number && data.topScore >= 0 && data.topScore <= 10000000
@@ -214,12 +223,37 @@ service cloud.firestore {
         && isOwner(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
-        && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName', 'photoURL', 'activeBuddy', 'coins', 'unlocked',
-          'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier', 'updatedAt'
-        ]);
+        && (
+          (
+            'createdAt' in existing()
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).addedKeys().hasOnly([
+              'displayName', 'photoURL', 'activeBuddy', 'coins', 'unlocked',
+              'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier',
+              'streakCount', 'bestStreak', 'lastStreakDate', 'updatedAt'
+            ])
+            && incoming().diff(existing()).changedKeys().hasOnly([
+              'displayName', 'photoURL', 'activeBuddy', 'coins', 'unlocked',
+              'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier',
+              'streakCount', 'bestStreak', 'lastStreakDate', 'updatedAt'
+            ])
+          )
+          || (
+            !('createdAt' in existing())
+            && incoming().createdAt == request.time
+            && incoming().diff(existing()).addedKeys().hasOnly([
+              'displayName', 'photoURL', 'activeBuddy', 'coins', 'unlocked',
+              'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier',
+              'streakCount', 'bestStreak', 'lastStreakDate', 'createdAt', 'updatedAt'
+            ])
+            && incoming().diff(existing()).changedKeys().hasOnly([
+              'displayName', 'photoURL', 'activeBuddy', 'coins', 'unlocked',
+              'xpMap', 'scores', 'totalScore', 'gamesPlayed', 'rankTier',
+              'streakCount', 'bestStreak', 'lastStreakDate', 'createdAt', 'updatedAt'
+            ])
+          )
+        );
       allow delete: if false;
     }
 

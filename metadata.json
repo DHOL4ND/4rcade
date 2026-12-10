@@ -1,5 +1,8 @@
 {
   "name": "DHØL ARCADE",
-  "description": "DHØL ARCADE — a small browser arcade collection: free retro-neon games, no account, no downloads, local high scores.",
-  "requestFramePermissions": []
+  "description": "12-in-1 pixel arcade platform with mascot evolution buddies, Playtest Lab powered by Gemini Decision 1, cloud save leaderboard, and live Mabar multiplayer rooms.",
+  "requestFramePermissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
